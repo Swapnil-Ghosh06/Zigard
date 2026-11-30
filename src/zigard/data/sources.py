@@ -7,7 +7,12 @@ use the same Kathbath speaker IDs, so speaker-disjoint splits hold across real a
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pandas as pd
+
+from zigard.data.audio import ClipTooShortError, load_clip
 
 from zigard.data.manifest import BONAFIDE, MANIFEST_COLUMNS
 
@@ -39,3 +44,27 @@ def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0) -> pd.Da
         g = g.assign(_rank=g.groupby("Target Speaker ID").cumcount())
         picks.append(g.sort_values(["_rank", "Target Speaker ID"], kind="stable").head(per_system).drop(columns="_rank"))
     return pd.concat(picks).reset_index(drop=True)
+
+
+def write_atomic(path: str | Path, data: bytes) -> None:
+    """Write via a .part file + rename, so an interrupted download never leaves a truncated clip."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_bytes(data)
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def drop_unloadable(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split rows into (loadable, dropped): drops clips that are unreadable or too short after trimming."""
+    ok = []
+    for path in df.path:
+        try:
+            load_clip(path)
+            ok.append(True)
+        except (ClipTooShortError, RuntimeError, OSError, ValueError):
+            ok.append(False)
+    mask = pd.Series(ok, index=df.index)
+    return df[mask].reset_index(drop=True), df[~mask].reset_index(drop=True)

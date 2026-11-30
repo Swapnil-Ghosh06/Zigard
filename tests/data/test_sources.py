@@ -1,3 +1,4 @@
+import pytest
 import pandas as pd
 
 from zigard.data.manifest import MANIFEST_COLUMNS, validate
@@ -54,3 +55,38 @@ def test_select_balanced_deterministic():
     a = select_balanced(_meta(), per_system=30, seed=1)
     b = select_balanced(_meta(), per_system=30, seed=1)
     assert a.equals(b)
+
+
+def test_write_atomic_writes_content(tmp_path):
+    from zigard.data.sources import write_atomic
+    p = tmp_path / "a.wav"
+    write_atomic(p, b"RIFFdata")
+    assert p.read_bytes() == b"RIFFdata"
+    assert list(tmp_path.iterdir()) == [p]
+
+
+def test_write_atomic_leaves_no_file_on_failure(tmp_path, monkeypatch):
+    import os
+    from zigard.data import sources
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(os, "replace", boom)
+    p = tmp_path / "a.wav"
+    with pytest.raises(OSError):
+        sources.write_atomic(p, b"RIFFdata")
+    assert not p.exists()
+
+
+def test_drop_unloadable_removes_short_and_broken(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    from zigard.data.sources import drop_unloadable
+    good, short, broken = tmp_path / "g.wav", tmp_path / "s.wav", tmp_path / "b.wav"
+    t = np.arange(32000) / 16000
+    sf.write(good, (0.3 * np.sin(2 * np.pi * 440 * t)).astype("float32"), 16000)
+    sf.write(short, (0.3 * np.sin(2 * np.pi * 440 * t[:8000])).astype("float32"), 16000)
+    broken.write_bytes(b"not audio")
+    df = pd.DataFrame([indicsynth_row(SYNTH, str(p)) for p in (good, short, broken)])
+    kept, dropped = drop_unloadable(df)
+    assert kept.path.tolist() == [str(good)]
+    assert sorted(dropped.path) == sorted([str(short), str(broken)])
