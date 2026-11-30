@@ -46,6 +46,9 @@ def assign_splits(
     Held-out-system fakes from train/val speakers are dropped (they would leak the speaker).
     """
     validate(df)
+    unknown = sorted(set(heldout_systems) - set(df.system))
+    if unknown:
+        raise ValueError(f"held-out systems not in the manifest: {unknown}; known: {sorted(set(df.system))}")
     speakers = np.array(sorted(df.speaker.unique()))
     rng = np.random.default_rng(seed)
     speakers = speakers[rng.permutation(len(speakers))]
@@ -68,15 +71,22 @@ def assign_splits(
     return pd.concat([seen, unseen], ignore_index=True)[MANIFEST_COLUMNS]
 
 
-def check_no_leaks(df: pd.DataFrame) -> None:
-    """Raise LeakError if a speaker spans splits or a held-out cloner appears outside test_unseen."""
+def check_no_leaks(df: pd.DataFrame, heldout_systems: list[str]) -> None:
+    """Raise LeakError if a speaker spans splits, a held-out cloner appears outside test_unseen,
+    or test_unseen has no held-out fakes at all (nothing was actually held out)."""
     spk = {s: set(df[df.split == s].speaker) for s in SPLITS}
     spk["test"] |= spk["test_unseen"]
     for a, b in [("train", "val"), ("train", "test"), ("val", "test")]:
         both = spk[a] & spk[b]
         if both:
             raise LeakError(f"speakers in both {a} and {b}: {sorted(both)[:5]}")
-    unseen_systems = set(df[(df.split == "test_unseen") & (df.label == 1)].system)
-    elsewhere = set(df[(df.split != "test_unseen") & (df.label == 1)].system)
-    if unseen_systems & elsewhere:
-        raise LeakError(f"held-out systems also outside test_unseen: {sorted(unseen_systems & elsewhere)}")
+    fakes = df[df.label == 1]
+    outside = sorted(set(fakes[(fakes.split != "test_unseen") & fakes.system.isin(heldout_systems)].system))
+    if outside:
+        raise LeakError(f"held-out systems also outside test_unseen: {outside}")
+    unseen = fakes[fakes.split == "test_unseen"]
+    if not unseen.system.isin(heldout_systems).any():
+        raise LeakError(f"test_unseen has no held-out fakes from {heldout_systems}")
+    stray = sorted(set(unseen.system) - set(heldout_systems))
+    if stray:
+        raise LeakError(f"test_unseen has fakes from non-held-out systems: {stray}")

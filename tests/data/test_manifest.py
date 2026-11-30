@@ -46,7 +46,7 @@ def test_unseen_has_real_clips():
 
 
 def test_check_no_leaks_passes_on_clean_split():
-    check_no_leaks(_split())
+    check_no_leaks(_split(), ["sysC"])
 
 
 def test_check_no_leaks_catches_speaker_leak():
@@ -55,7 +55,7 @@ def test_check_no_leaks_catches_speaker_leak():
     i = df[df.split == "train"].index[0]
     df.loc[i, "speaker"] = test_spk
     with pytest.raises(LeakError):
-        check_no_leaks(df)
+        check_no_leaks(df, ["sysC"])
 
 
 def test_check_no_leaks_catches_heldout_in_train():
@@ -63,7 +63,7 @@ def test_check_no_leaks_catches_heldout_in_train():
     i = df[df.system == "sysC"].index[0]
     df.loc[i, "split"] = "train"
     with pytest.raises(LeakError):
-        check_no_leaks(df)
+        check_no_leaks(df, ["sysC"])
 
 
 def test_read_manifest_rejects_bad_label(tmp_path):
@@ -88,3 +88,15 @@ def test_split_is_deterministic():
     a = assign_splits(_toy(), heldout_systems=["sysC"], seed=0)
     b = assign_splits(_toy(), heldout_systems=["sysC"], seed=0)
     assert a.split.tolist() == b.split.tolist()
+
+
+def test_assign_splits_rejects_unknown_heldout():
+    with pytest.raises(ValueError, match="FreeVC24"):
+        assign_splits(_toy(), heldout_systems=["FreeVC24"], seed=0)
+
+
+def test_check_no_leaks_requires_heldout_fakes_in_unseen():
+    df = _split()
+    df = df[~((df.split == "test_unseen") & (df.label == 1))]
+    with pytest.raises(LeakError, match="no held-out fakes"):
+        check_no_leaks(df, ["sysC"])

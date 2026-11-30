@@ -138,7 +138,7 @@ def main() -> None:
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
     df = df[df.speaker.isin({speaker_key(s) for s in reals.speaker_id})]  # speakers with both real and fake
     df = assign_splits(df, heldout_systems=args.heldout, seed=args.seed)
-    check_no_leaks(df)
+    check_no_leaks(df, args.heldout)
     out = d / "manifests/hindi_v1.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)
