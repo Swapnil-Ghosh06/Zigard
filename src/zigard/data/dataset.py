@@ -45,8 +45,8 @@ class ClipDataset(Dataset):
         return np.random.default_rng([self.seed, idx])
 
     def _crop(self, wav: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-        if len(wav) <= self.n:
-            return np.pad(wav, (0, self.n - len(wav)))
+        if len(wav) <= self.n:  # tile (not zero-pad) so clip length can't leak through a silent tail
+            return np.resize(wav, self.n)
         extra = len(wav) - self.n
         start = int(rng.integers(0, extra + 1)) if self.split == "train" else extra // 2
         return wav[start : start + self.n]

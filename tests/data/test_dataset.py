@@ -57,3 +57,11 @@ def test_eval_split_deterministic(manifest):
 def test_works_with_dataloader(manifest):
     batch = next(iter(DataLoader(ClipDataset(manifest, "train"), batch_size=2)))
     assert batch["wav"].shape == (2, 64000)
+
+
+def test_short_clips_are_tiled_not_zero_padded(manifest):
+    # rows 1, 3, 5 are 2 s clips; a zero tail would tell the model "this source has short clips"
+    ds = ClipDataset(manifest, "train", channel="clean")
+    item = ds[1]
+    tail = item["wav"][-8000:]
+    assert tail.abs().max() > 0.01
