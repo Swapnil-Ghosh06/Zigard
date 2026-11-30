@@ -3,13 +3,13 @@
 | # | Task | Owner | Status |
 |---|---|---|---|
 | F1 | Project setup + agent rules | Claude Code | done |
-| F2 | Clip loading and normalisation | Claude Code | todo |
-| F3 | Phone-channel simulator | Claude Code | todo |
-| F4 | Anti-spoofing metrics (EER) | Claude Code | todo |
-| F5 | Manifest + leak-free splits | Claude Code | todo |
-| F6 | PyTorch ClipDataset | Claude Code | todo |
-| F7 | Evaluation harness | Claude Code | todo |
-| F8 | IndicSynth Hindi manifest (needs HF login) | Claude Code | blocked on owner |
+| F2 | Clip loading and normalisation | Claude Code | done |
+| F3 | Phone-channel simulator | Claude Code | done |
+| F4 | Anti-spoofing metrics (EER) | Claude Code | done |
+| F5 | Manifest + leak-free splits | Claude Code | done |
+| F6 | PyTorch ClipDataset | Claude Code | done |
+| F7 | Evaluation harness | Claude Code | done |
+| F8 | Hindi manifest: IndicSynth fakes (done) + Kathbath reals (needs owner HF login) | Claude Code | in progress |
 | A1 | `docs/licences.md`: confirm licences of Svarah, MLAAD, HAV-DF, ASVspoof 2019 LA, with links | Antigravity | done |
 | A2 | `notebooks/01_explore_indicsynth.ipynb`: durations, speaker/system counts, real vs fake spectrograms | Antigravity | ready (run after F8) |
 | A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | done |

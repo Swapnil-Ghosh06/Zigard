@@ -1,0 +1,41 @@
+"""Map public dataset records to manifest rows.
+
+IndicSynth (CC BY-NC 4.0) holds only cloned clips; each one imitates a Kathbath speaker
+("Target Speaker ID"). Kathbath (CC BY 4.0, gated) holds the matching real clips. Both
+use the same Kathbath speaker IDs, so speaker-disjoint splits hold across real and fake.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from zigard.data.manifest import BONAFIDE, MANIFEST_COLUMNS
+
+LANG = "hi"
+
+
+def speaker_key(speaker_id: int | float, lang: str = LANG) -> str:
+    return f"{lang}-{int(speaker_id)}"
+
+
+def _row(path: str, label: int, speaker: str, system: str, source: str, lang: str) -> dict:
+    values = dict(path=path, label=label, speaker=speaker, language=lang, system=system, split="", source=source)
+    return {c: values[c] for c in MANIFEST_COLUMNS}
+
+
+def indicsynth_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    return _row(audio_path, 1, speaker_key(record["Target Speaker ID"], lang), str(record["Generative Model"]), "indicsynth", lang)
+
+
+def kathbath_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    return _row(audio_path, 0, speaker_key(record["speaker_id"], lang), BONAFIDE, "kathbath", lang)
+
+
+def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0) -> pd.DataFrame:
+    """Pick `per_system` clips from each generative model, round-robin across target speakers."""
+    picks = []
+    for _, g in meta.groupby("Generative Model", sort=True):
+        g = g.sample(frac=1.0, random_state=seed)
+        g = g.assign(_rank=g.groupby("Target Speaker ID").cumcount())
+        picks.append(g.sort_values(["_rank", "Target Speaker ID"], kind="stable").head(per_system).drop(columns="_rank"))
+    return pd.concat(picks).reset_index(drop=True)
