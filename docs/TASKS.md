@@ -12,4 +12,4 @@
 | F8 | IndicSynth Hindi manifest (needs HF login) | Claude Code | blocked on owner |
 | A1 | `docs/licences.md`: confirm licences of Svarah, MLAAD, HAV-DF, ASVspoof 2019 LA, with links | Antigravity | done |
 | A2 | `notebooks/01_explore_indicsynth.ipynb`: durations, speaker/system counts, real vs fake spectrograms | Antigravity | after F8 |
-| A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | after F3 |
+| A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | done |
