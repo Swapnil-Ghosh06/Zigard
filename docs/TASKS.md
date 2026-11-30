@@ -9,7 +9,7 @@
 | F5 | Manifest + leak-free splits | Claude Code | done |
 | F6 | PyTorch ClipDataset | Claude Code | done |
 | F7 | Evaluation harness | Claude Code | done |
-| F8 | Hindi manifest: IndicSynth fakes (done) + Kathbath reals (needs owner HF login) | Claude Code | in progress |
+| F8 | Hindi manifest: IndicSynth fakes + Kathbath reals (owner HF logged in; Kathbath access OK) | Claude Code | in progress |
 | A1 | `docs/licences.md`: confirm licences of Svarah, MLAAD, HAV-DF, ASVspoof 2019 LA, with links | Antigravity | done |
 | A2 | `notebooks/01_explore_indicsynth.ipynb`: durations, speaker/system counts, real vs fake spectrograms | Antigravity | ready (run after F8) |
 | A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | done |
