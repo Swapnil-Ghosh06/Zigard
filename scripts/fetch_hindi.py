@@ -2,7 +2,8 @@
 
 Speakers are split into train/val/test *before* clips are chosen, so the held-out cloner
 (freevc24 by default) is sampled only from test speakers. freevc24 is voice conversion: it
-re-voices a real clip of a *source* speaker, so every source speaker is forced into test too.
+re-voices a real clip of a *source* speaker as a *target* speaker (in Hindi every speaker is
+both), so held-out fakes are taken only where source AND target are test speakers.
 
 Only the parquet row groups that hold the chosen clips are downloaded, not whole shards.
 Kathbath is gated: run `hf auth login` and get access on its Hugging Face page first.
@@ -33,7 +34,6 @@ from zigard.data.sources import (
     select_balanced,
     select_heldout,
     speaker_key,
-    vc_source_speakers,
     write_atomic,
 )
 
@@ -148,7 +148,7 @@ def main() -> None:
     is_heldout = meta["Generative Model"].isin(args.heldout)
 
     kmeta = None
-    speakers = {speaker_key(s) for s in meta["Target Speaker ID"]} | vc_source_speakers(meta[is_heldout])
+    speakers = {speaker_key(s) for s in meta["Target Speaker ID"]}  # in Hindi, VC sources are also targets
     if not args.skip_real:
         try:
             fs.open(sorted(fs.glob(f"{KATH_REPO}/*.parquet"))[0]).read(4)
@@ -158,11 +158,10 @@ def main() -> None:
         kmeta = scan_meta(f"{KATH_REPO}/*.parquet", KATH_META_COLS, d / "meta/kathbath_hindi_meta.parquet")
         kmeta = kmeta[kmeta.duration >= 1.5]  # leave room for silence trimming before the 1 s minimum
         speakers &= {speaker_key(s) for s in kmeta.speaker_id}  # only speakers with real clips
-    force_test = vc_source_speakers(meta[is_heldout]) & speakers
-    mapping = split_speakers(sorted(speakers), seed=args.seed, force_test=force_test)
+    mapping = split_speakers(sorted(speakers), seed=args.seed)
     test_speakers = {s for s, sp in mapping.items() if sp == "test"}
     print(f"{len(speakers)} speakers -> " + ", ".join(f"{k}: {v}" for k, v in
-          pd.Series(mapping).value_counts().items()) + f" ({len(force_test)} VC source speakers forced to test)")
+          pd.Series(mapping).value_counts().items()))
 
     in_pool = meta["Target Speaker ID"].map(speaker_key).isin(speakers)
     seen = select_balanced(meta[~is_heldout & in_pool], args.per_system, seed=args.seed)
@@ -176,7 +175,7 @@ def main() -> None:
         print(f"\n{len(rows)} cloned clips saved ({len(held)} held-out). --skip-real: no manifest written.")
         return
 
-    wanted = set(fakes["Target Speaker ID"].astype(int)) | {int(s.split("-")[1]) for s in force_test}
+    wanted = set(fakes["Target Speaker ID"].astype(int)) | set(held["Source Speaker_ID"].dropna().astype(int))
     per_spk = args.reals_per_speaker or max(1, round(len(seen) / max(1, seen["Target Speaker ID"].nunique())))
     reals = (kmeta[kmeta.speaker_id.isin(wanted)].sample(frac=1.0, random_state=args.seed)
              .groupby("speaker_id").head(per_spk).reset_index(drop=True))
