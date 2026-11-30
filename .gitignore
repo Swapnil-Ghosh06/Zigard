@@ -1,1 +1,17 @@
+# agent scratch
 .superpowers/
+# data and experiment outputs (never commit audio)
+data/
+runs/
+*.wav
+*.flac
+*.mp3
+*.ogg
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+# os
+.DS_Store
