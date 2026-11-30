@@ -1,8 +1,8 @@
 # agent scratch
 .superpowers/
 # data and experiment outputs (never commit audio)
-data/
-runs/
+/data/
+/runs/
 *.wav
 *.flac
 *.mp3
