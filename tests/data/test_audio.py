@@ -57,3 +57,43 @@ def test_mp3_loads(tmp_path):
     out = load_clip(mp3)
     assert out.ndim == 1
     assert abs(len(out) - 32000) <= 320
+
+
+def _band_db(x, lo, hi, sr=16000):
+    spec = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / sr)
+    return 10 * np.log10(spec[(f >= lo) & (f < hi)].mean() + 1e-20)
+
+
+@pytest.mark.parametrize("native_sr", [16000, 22050, 24000])
+def test_same_band_limit_for_every_sample_rate(tmp_path, native_sr):
+    # real (16k) and fake (22.05k/24k) clips must not differ near the 8 kHz band edge
+    rng = np.random.default_rng(0)
+    p = tmp_path / f"noise{native_sr}.wav"
+    sf.write(p, (0.3 * rng.standard_normal(3 * native_sr)).astype(np.float32), native_sr)
+    out = load_clip(p)
+    assert _band_db(out, 1000, 6000) - _band_db(out, 7300, 8000) >= 30
+
+
+def test_trims_leading_and_trailing_silence(tmp_path):
+    p = tmp_path / "padded.wav"
+    body = _sine(2, 16000)
+    sf.write(p, np.concatenate([np.zeros(16000, np.float32), body, np.zeros(16000, np.float32)]), 16000)
+    out = load_clip(p)
+    assert abs(len(out) - 32000) <= 2 * 320  # within two 20 ms frames
+
+
+def test_trim_uses_room_noise_floor_too(tmp_path):
+    # crowd-recorded audio has a noise floor, not digital zeros; it is trimmed the same way
+    rng = np.random.default_rng(1)
+    floor = (0.001 * rng.standard_normal(16000)).astype(np.float32)
+    p = tmp_path / "room.wav"
+    sf.write(p, np.concatenate([floor, _sine(2, 16000), floor]), 16000)
+    assert abs(len(load_clip(p)) - 32000) <= 2 * 320
+
+
+def test_too_short_after_trim(tmp_path):
+    p = tmp_path / "mostly_silence.wav"
+    sf.write(p, np.concatenate([np.zeros(32000, np.float32), _sine(0.5, 16000)]), 16000)
+    with pytest.raises(ClipTooShortError):
+        load_clip(p)

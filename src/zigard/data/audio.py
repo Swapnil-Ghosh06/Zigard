@@ -1,4 +1,10 @@
-"""Load any audio file as a mono 16 kHz float32 clip, peak-normalised."""
+"""Load any audio file as a mono 16 kHz float32 clip, peak-normalised.
+
+Every clip, real or fake and whatever its native sample rate, goes through the same steps:
+resample to 16 kHz, trim leading/trailing silence, band-limit to ~6.7 kHz, cut to length, and
+normalise. That way the source dataset can't leak into the clip as a resampling, silence or
+band-edge artefact.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,10 @@ import torch
 import torchaudio.functional as AF
 
 TARGET_PEAK = 0.95
+BAND_SR = 14000  # band-limit by a round trip through this rate (cutoff ~= 0.95 * 7 kHz)
+TRIM_TOP_DB = 40.0
+TRIM_FRAME = 320  # 20 ms at 16 kHz
+_KAISER = dict(resampling_method="sinc_interp_kaiser", lowpass_filter_width=64, rolloff=0.95, beta=14.769656459379492)
 
 
 class ClipTooShortError(ValueError):
@@ -33,6 +43,30 @@ def _read(path: Path, target_sr: int) -> tuple[np.ndarray, int]:
         return _decode_with_ffmpeg(path, target_sr), target_sr
 
 
+def band_limit(wav: np.ndarray, sr: int = 16000) -> np.ndarray:
+    """Identical low-pass for every clip: resample sr -> BAND_SR -> sr with a Kaiser sinc filter."""
+    x = torch.from_numpy(np.ascontiguousarray(wav, dtype=np.float32))
+    y = AF.resample(AF.resample(x, sr, BAND_SR, **_KAISER), BAND_SR, sr, **_KAISER)
+    return _fit(y.numpy(), len(wav))
+
+
+def _fit(x: np.ndarray, n: int) -> np.ndarray:
+    return x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
+
+
+def trim_silence(wav: np.ndarray, top_db: float = TRIM_TOP_DB, frame: int = TRIM_FRAME) -> np.ndarray:
+    """Drop leading/trailing frames whose RMS is more than `top_db` below the loudest frame."""
+    n = len(wav) // frame
+    if n == 0:
+        return wav
+    rms = np.sqrt(np.mean(wav[: n * frame].reshape(n, frame) ** 2, axis=1))
+    if rms.max() < 1e-8:
+        return wav  # silent clip: nothing to anchor on; normalize() keeps it all-zero
+    db = 20 * np.log10(np.maximum(rms, 1e-12) / rms.max())
+    loud = np.flatnonzero(db > -top_db)
+    return wav[loud[0] * frame : (loud[-1] + 1) * frame]
+
+
 def normalize(wav: np.ndarray) -> np.ndarray:
     """Scale so the peak is TARGET_PEAK; silent input stays all-zero."""
     peak = float(np.abs(wav).max()) if wav.size else 0.0
@@ -52,6 +86,7 @@ def load_clip(
     wav, sr = _read(path, target_sr)
     if sr != target_sr:
         wav = AF.resample(torch.from_numpy(np.ascontiguousarray(wav)), sr, target_sr).numpy()
+    wav = band_limit(trim_silence(wav), target_sr)
     if len(wav) < int(min_seconds * target_sr):
         raise ClipTooShortError(f"{path} is {len(wav) / target_sr:.2f}s, minimum is {min_seconds}s")
     wav = wav[: int(max_seconds * target_sr)]
