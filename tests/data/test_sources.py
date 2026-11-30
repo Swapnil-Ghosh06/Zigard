@@ -90,3 +90,24 @@ def test_drop_unloadable_removes_short_and_broken(tmp_path):
     kept, dropped = drop_unloadable(df)
     assert kept.path.tolist() == [str(good)]
     assert sorted(dropped.path) == sorted([str(short), str(broken)])
+
+
+def test_select_heldout_only_test_targets_and_sources():
+    from zigard.data.sources import select_heldout
+    rows = []
+    for i in range(200):
+        rows.append({**SYNTH, "Generative Model": "freevc24", "Target Speaker ID": 1000 + i % 10,
+                     "Source Speaker_ID": float(2000 + i % 4), "shard": "s", "row": i})
+    meta = pd.DataFrame(rows)
+    test = {f"hi-{s}" for s in [1000, 1001, 1002, 2000, 2001]}
+    sel = select_heldout(meta, ["freevc24"], test, n=50, seed=0)
+    assert len(sel) > 0
+    assert set(sel["Target Speaker ID"].map(lambda s: f"hi-{s}")) <= test
+    assert set(sel["Source Speaker_ID"].map(lambda s: f"hi-{int(s)}")) <= test
+
+
+def test_vc_source_speakers():
+    from zigard.data.sources import vc_source_speakers
+    meta = pd.DataFrame([{**SYNTH, "Generative Model": "freevc24", "Source Speaker_ID": 7.0},
+                         {**SYNTH, "Generative Model": "xtts_v2", "Source Speaker_ID": float("nan")}])
+    assert vc_source_speakers(meta) == {"hi-7"}

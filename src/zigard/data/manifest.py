@@ -33,36 +33,56 @@ def read_manifest(path: str | Path) -> pd.DataFrame:
     return validate(df)[MANIFEST_COLUMNS]
 
 
+def split_speakers(
+    speakers: list[str],
+    val_frac: float = 0.1,
+    test_frac: float = 0.2,
+    seed: int = 0,
+    force_test: list[str] | set[str] = (),
+) -> dict[str, str]:
+    """Map each speaker to train/val/test. `force_test` speakers always go to test."""
+    forced = sorted(set(force_test) & set(speakers))
+    rest = np.array(sorted(set(speakers) - set(forced)))
+    rest = rest[np.random.default_rng(seed).permutation(len(rest))]
+    n = len(speakers)
+    n_test = max(1, round(test_frac * n)) - len(forced)
+    n_val = max(1, round(val_frac * n))
+    n_test = max(0, n_test)
+    if n_test + n_val >= len(rest):
+        raise ValueError(f"only {n} speakers: not enough for train/val/test")
+    mapping = {s: "test" for s in [*forced, *rest[:n_test]]}
+    mapping.update({s: "val" for s in rest[n_test : n_test + n_val]})
+    mapping.update({s: "train" for s in rest[n_test + n_val :]})
+    return mapping
+
+
 def assign_splits(
     df: pd.DataFrame,
     heldout_systems: list[str],
     val_frac: float = 0.1,
     test_frac: float = 0.2,
     seed: int = 0,
+    force_test_speakers: list[str] | set[str] = (),
+    speaker_split: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """Split by speaker into train/val/test; fakes from `heldout_systems` go only to `test_unseen`.
 
     `test_unseen` = held-out-system fakes from test speakers + those speakers' real clips.
     Held-out-system fakes from train/val speakers are dropped (they would leak the speaker).
+    Pass `speaker_split` (from `split_speakers`) to reuse a split decided before clips were chosen.
     """
     validate(df)
     unknown = sorted(set(heldout_systems) - set(df.system))
     if unknown:
         raise ValueError(f"held-out systems not in the manifest: {unknown}; known: {sorted(set(df.system))}")
-    speakers = np.array(sorted(df.speaker.unique()))
-    rng = np.random.default_rng(seed)
-    speakers = speakers[rng.permutation(len(speakers))]
-    n = len(speakers)
-    n_test = max(1, round(test_frac * n))
-    n_val = max(1, round(val_frac * n))
-    if n_test + n_val >= n:
-        raise ValueError(f"only {n} speakers: not enough for train/val/test")
-    spk_split = {s: "test" for s in speakers[:n_test]}
-    spk_split.update({s: "val" for s in speakers[n_test : n_test + n_val]})
-    spk_split.update({s: "train" for s in speakers[n_test + n_val :]})
+    if speaker_split is None:
+        speaker_split = split_speakers(sorted(df.speaker.unique()), val_frac, test_frac, seed, force_test_speakers)
+    missing = set(df.speaker) - set(speaker_split)
+    if missing:
+        raise ValueError(f"speakers missing from speaker_split: {sorted(missing)[:5]}")
 
     out = df.copy()
-    out["split"] = out.speaker.map(spk_split)
+    out["split"] = out.speaker.map(speaker_split)
     heldout = out.system.isin(heldout_systems)
     seen = out[~heldout]
     unseen_fakes = out[heldout & (out.split == "test")]

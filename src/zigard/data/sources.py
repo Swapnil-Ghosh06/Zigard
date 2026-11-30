@@ -46,6 +46,22 @@ def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0) -> pd.Da
     return pd.concat(picks).reset_index(drop=True)
 
 
+def vc_source_speakers(meta: pd.DataFrame, lang: str = LANG) -> set[str]:
+    """Speakers whose real recordings were re-voiced by a voice-conversion system (non-null source)."""
+    src = meta["Source Speaker_ID"].dropna()
+    return {speaker_key(s, lang) for s in src.unique()}
+
+
+def select_heldout(meta: pd.DataFrame, systems: list[str], test_speakers: set[str], n: int, seed: int = 0,
+                   lang: str = LANG) -> pd.DataFrame:
+    """Up to `n` fakes per held-out system whose target AND source speakers are both test speakers."""
+    m = meta[meta["Generative Model"].isin(systems)]
+    tgt_ok = m["Target Speaker ID"].map(lambda s: speaker_key(s, lang)).isin(test_speakers)
+    src = m["Source Speaker_ID"]
+    src_ok = src.isna() | src.map(lambda s: s == s and speaker_key(s, lang) in test_speakers)
+    return select_balanced(m[tgt_ok & src_ok], per_system=n, seed=seed)
+
+
 def write_atomic(path: str | Path, data: bytes) -> None:
     """Write via a .part file + rename, so an interrupted download never leaves a truncated clip."""
     path = Path(path)

@@ -100,3 +100,23 @@ def test_check_no_leaks_requires_heldout_fakes_in_unseen():
     df = df[~((df.split == "test_unseen") & (df.label == 1))]
     with pytest.raises(LeakError, match="no held-out fakes"):
         check_no_leaks(df, ["sysC"])
+
+
+def test_force_test_speakers_land_in_test():
+    df = assign_splits(_toy(), heldout_systems=["sysC"], force_test_speakers=["spk00", "spk01"], seed=0)
+    assert set(df[df.speaker.isin(["spk00", "spk01"])].split) <= {"test", "test_unseen"}
+
+
+def test_precomputed_speaker_split_is_used():
+    from zigard.data.manifest import split_speakers
+    mapping = split_speakers([f"spk{s:02d}" for s in range(40)], seed=3)
+    df = assign_splits(_toy(), heldout_systems=["sysC"], speaker_split=mapping)
+    seen = df[df.split != "test_unseen"]
+    assert all(mapping[s] == sp for s, sp in zip(seen.speaker, seen.split))
+
+
+def test_split_speakers_counts():
+    from zigard.data.manifest import split_speakers
+    m = split_speakers([f"s{i}" for i in range(100)], val_frac=0.1, test_frac=0.2, seed=0)
+    assert sorted(m.values()).count("test") == 20
+    assert sorted(m.values()).count("val") == 10

@@ -1,34 +1,48 @@
 """Download a balanced Hindi sample: cloned clips from IndicSynth + real clips from Kathbath.
 
-Only the parquet row groups that hold the chosen clips are downloaded, not whole shards.
-Kathbath is gated: run `hf auth login` and accept its terms on Hugging Face first.
+Speakers are split into train/val/test *before* clips are chosen, so the held-out cloner
+(freevc24 by default) is sampled only from test speakers. freevc24 is voice conversion: it
+re-voices a real clip of a *source* speaker, so every source speaker is forced into test too.
 
-    uv run python scripts/fetch_hindi.py --per-system 70            # quick: ~200 fakes
-    uv run python scripts/fetch_hindi.py --per-system 1000          # full v1 sample
-    uv run python scripts/fetch_hindi.py --per-system 70 --skip-real  # fakes only, no login needed
+Only the parquet row groups that hold the chosen clips are downloaded, not whole shards.
+Kathbath is gated: run `hf auth login` and get access on its Hugging Face page first.
+
+    uv run python scripts/fetch_hindi.py --per-system 70              # quick sample
+    uv run python scripts/fetch_hindi.py --per-system 1000            # full v1 sample
+    uv run python scripts/fetch_hindi.py --per-system 70 --skip-real  # fakes only, no Kathbath access needed
 """
 
 from __future__ import annotations
 
 import argparse
 import time
-from collections.abc import Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
+import soundfile as sf
 from huggingface_hub import HfFileSystem
 
-from zigard.data.manifest import MANIFEST_COLUMNS, assign_splits, check_no_leaks
-from zigard.data.sources import indicsynth_row, kathbath_row, select_balanced, speaker_key
+from zigard.data.manifest import MANIFEST_COLUMNS, assign_splits, check_no_leaks, split_speakers
+from zigard.data.sources import (
+    drop_unloadable,
+    indicsynth_row,
+    kathbath_row,
+    select_balanced,
+    select_heldout,
+    speaker_key,
+    vc_source_speakers,
+    write_atomic,
+)
 
 SYNTH_REPO = "datasets/vdivyasharma/IndicSynth/Hindi"
 KATH_REPO = "datasets/ai4bharat/Kathbath/hindi"
 SYNTH_META_COLS = ["Generative Model", "Source Speaker_ID", "Target Speaker ID", "Gender",
                    "Source Reference Audio", "Target Reference Audio"]
 KATH_META_COLS = ["fname", "speaker_id", "gender", "duration"]
+THREADS = 4
 
 fs = HfFileSystem()
 
@@ -61,16 +75,20 @@ def scan_meta(pattern: str, cols: list[str], cache: Path) -> pd.DataFrame:
     if cache.exists():
         return pd.read_parquet(cache)
     files = sorted(fs.glob(pattern))
-    print(f"scanning metadata of {len(files)} shards ...", flush=True)
-    with ThreadPoolExecutor(6) as ex:
-        parts = list(ex.map(lambda f: _retry(_read_meta, f, cols), files))
-    meta = pd.concat(parts, ignore_index=True)
+    print(f"scanning metadata of {len(files)} shards (~10 s each, {THREADS} at a time) ...", flush=True)
+    parts, t0 = [], time.time()
+    with ThreadPoolExecutor(THREADS) as ex:
+        futures = [ex.submit(_retry, _read_meta, f, cols) for f in files]
+        for i, fut in enumerate(as_completed(futures), 1):
+            parts.append(fut.result())
+            print(f"  {i}/{len(files)} shards, {time.time() - t0:.0f}s", flush=True)
+    meta = pd.concat(parts, ignore_index=True).sort_values(["shard", "row"], ignore_index=True)
     cache.parent.mkdir(parents=True, exist_ok=True)
     meta.to_parquet(cache)
     return meta
 
 
-def _fetch_group(shard: str, row_group: int, offsets: Iterable[int], audio_col: str) -> dict[int, bytes]:
+def _fetch_group(shard: str, row_group: int, offsets: list[int], audio_col: str) -> dict[int, bytes]:
     with fs.open(shard, block_size=2**22) as fh:
         col = pq.ParquetFile(fh).read_row_group(row_group, columns=[audio_col]).column(audio_col)
     return {o: col[o].as_py()["bytes"] for o in offsets}
@@ -89,15 +107,25 @@ def fetch_audio(sel: pd.DataFrame, out_dir: Path, audio_col: str, name_fn) -> li
         (shard, rg), g = item
         blobs = _retry(_fetch_group, shard, int(rg), g.rg_offset.tolist(), audio_col)
         for off, p in zip(g.rg_offset, g._path):
-            p.write_bytes(blobs[off])
+            write_atomic(p, blobs[off])
         return len(g)
 
     done = 0
-    with ThreadPoolExecutor(4) as ex:
-        for n in ex.map(work, groups):
-            done += n
+    with ThreadPoolExecutor(THREADS) as ex:
+        for fut in as_completed([ex.submit(work, item) for item in groups]):
+            done += fut.result()
             print(f"  {done}/{len(todo)}", flush=True)
     return [str(p) for p in paths]
+
+
+def audit(df: pd.DataFrame) -> None:
+    """Print native sample rate / format / duration per source, so real-vs-fake artefacts are visible."""
+    info = [sf.info(p) for p in df.path]
+    a = df.assign(sr=[i.samplerate for i in info], fmt=[i.subtype for i in info], dur=[i.duration for i in info])
+    print("\naudit (native files, before preprocessing):")
+    print(a.groupby(["source", "label"]).agg(n=("path", "size"), sr=("sr", lambda s: sorted(set(s))),
+                                            fmt=("fmt", lambda s: sorted(set(s))), dur_mean=("dur", "mean"),
+                                            dur_min=("dur", "min")).to_string())
 
 
 def main() -> None:
@@ -106,7 +134,7 @@ def main() -> None:
     ap.add_argument("--reals-per-speaker", type=int, default=0,
                     help="real clips per speaker (default: match the seen-system fakes per speaker)")
     ap.add_argument("--heldout", nargs="+", default=["freevc24"], help="systems kept for test_unseen only")
-    ap.add_argument("--skip-real", action="store_true", help="fakes only (no Kathbath login needed)")
+    ap.add_argument("--skip-real", action="store_true", help="fakes only (no Kathbath access needed)")
     ap.add_argument("--data-dir", type=Path, default=Path("data"))
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -114,31 +142,57 @@ def main() -> None:
 
     meta = scan_meta(f"{SYNTH_REPO}/*.parquet", SYNTH_META_COLS, d / "meta/indicsynth_hindi_meta.parquet")
     print(meta.groupby("Generative Model")["Target Speaker ID"].agg(["size", "nunique"]))
-    fakes = select_balanced(meta, args.per_system, seed=args.seed)
-    fake_paths = fetch_audio(fakes, d / "raw/indicsynth/hi", "audio",
-                             lambda r: f"{Path(r.shard).stem}_{r.row:05d}.wav")
+    unknown = set(args.heldout) - set(meta["Generative Model"])
+    if unknown:
+        raise SystemExit(f"--heldout {sorted(unknown)} not in IndicSynth; known: {sorted(set(meta['Generative Model']))}")
+    is_heldout = meta["Generative Model"].isin(args.heldout)
+
+    kmeta = None
+    speakers = {speaker_key(s) for s in meta["Target Speaker ID"]} | vc_source_speakers(meta[is_heldout])
+    if not args.skip_real:
+        try:
+            fs.open(sorted(fs.glob(f"{KATH_REPO}/*.parquet"))[0]).read(4)
+        except Exception as e:
+            raise SystemExit(f"No access to Kathbath yet ({e}).\nRequest it at https://huggingface.co/datasets/ai4bharat/Kathbath, "
+                             "or rerun with --skip-real to fetch only the cloned clips.")
+        kmeta = scan_meta(f"{KATH_REPO}/*.parquet", KATH_META_COLS, d / "meta/kathbath_hindi_meta.parquet")
+        kmeta = kmeta[kmeta.duration >= 1.5]  # leave room for silence trimming before the 1 s minimum
+        speakers &= {speaker_key(s) for s in kmeta.speaker_id}  # only speakers with real clips
+    force_test = vc_source_speakers(meta[is_heldout]) & speakers
+    mapping = split_speakers(sorted(speakers), seed=args.seed, force_test=force_test)
+    test_speakers = {s for s, sp in mapping.items() if sp == "test"}
+    print(f"{len(speakers)} speakers -> " + ", ".join(f"{k}: {v}" for k, v in
+          pd.Series(mapping).value_counts().items()) + f" ({len(force_test)} VC source speakers forced to test)")
+
+    in_pool = meta["Target Speaker ID"].map(speaker_key).isin(speakers)
+    seen = select_balanced(meta[~is_heldout & in_pool], args.per_system, seed=args.seed)
+    held = select_heldout(meta, args.heldout, test_speakers, args.per_system, seed=args.seed)
+    fakes = pd.concat([seen, held], ignore_index=True)
+    fake_paths = fetch_audio(fakes, d / "raw/indicsynth/hi", "audio", lambda r: f"{Path(r.shard).stem}_{r.row:05d}.wav")
     rows = [indicsynth_row(rec, p) for rec, p in zip(fakes.to_dict("records"), fake_paths)]
 
     if args.skip_real:
-        print(f"\n{len(rows)} cloned clips saved. Skipped real clips (--skip-real); no manifest written.")
+        audit(pd.DataFrame(rows))
+        print(f"\n{len(rows)} cloned clips saved ({len(held)} held-out). --skip-real: no manifest written.")
         return
 
-    kmeta = scan_meta(f"{KATH_REPO}/*.parquet", KATH_META_COLS, d / "meta/kathbath_hindi_meta.parquet")
-    wanted = set(fakes["Target Speaker ID"].astype(int))
-    kmeta = kmeta[kmeta.speaker_id.isin(wanted)]
-    seen = fakes[~fakes["Generative Model"].isin(args.heldout)]
+    wanted = set(fakes["Target Speaker ID"].astype(int)) | {int(s.split("-")[1]) for s in force_test}
     per_spk = args.reals_per_speaker or max(1, round(len(seen) / max(1, seen["Target Speaker ID"].nunique())))
-    reals = (kmeta.sample(frac=1.0, random_state=args.seed).groupby("speaker_id").head(per_spk).reset_index(drop=True))
-    missing = wanted - set(reals.speaker_id)
-    if missing:
-        print(f"warning: no Kathbath clips found for {len(missing)} target speakers: {sorted(missing)[:10]}")
+    reals = (kmeta[kmeta.speaker_id.isin(wanted)].sample(frac=1.0, random_state=args.seed)
+             .groupby("speaker_id").head(per_spk).reset_index(drop=True))
     real_paths = fetch_audio(reals, d / "raw/kathbath/hi", "audio_filepath", lambda r: Path(r.fname).name)
     rows += [kathbath_row(rec, p) for rec, p in zip(reals.to_dict("records"), real_paths)]
 
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
-    df = df[df.speaker.isin({speaker_key(s) for s in reals.speaker_id})]  # speakers with both real and fake
-    df = assign_splits(df, heldout_systems=args.heldout, seed=args.seed)
+    df, dropped = drop_unloadable(df)
+    if len(dropped):
+        print(f"dropped {len(dropped)} unreadable / too-short clips")
+    audit(df)
+    df = assign_splits(df, heldout_systems=args.heldout, speaker_split=mapping)
     check_no_leaks(df, args.heldout)
+    bad_src = set(held["Source Speaker_ID"].dropna().map(speaker_key)) - test_speakers
+    if bad_src:
+        raise SystemExit(f"held-out fakes with non-test source speakers: {sorted(bad_src)[:5]}")
     out = d / "manifests/hindi_v1.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)
