@@ -34,3 +34,8 @@ def test_fpr_at_fnr_perfect():
 def test_single_class_raises():
     with pytest.raises(ValueError):
         compute_eer(np.array([0.2, 0.8]), np.array([1, 1]))
+
+
+def test_eer_threshold_finite():
+    _, thr = compute_eer(np.zeros(10), np.array([0, 1] * 5))
+    assert np.isfinite(thr)

@@ -24,15 +24,43 @@ def _metrics(scores: np.ndarray, labels: np.ndarray) -> tuple[float, float]:
     return compute_eer(scores, labels)[0], fpr_at_fnr(scores, labels, 0.05)
 
 
-def evaluate(
+SYSTEM_COLUMNS = ["split", "preset", "system", "n_real", "n_fake", "eer", "fpr_at_fnr5"]
+
+
+def _row(g: pd.DataFrame) -> dict:
+    eer, fpr = _metrics(g.score.to_numpy(), g.label.to_numpy())
+    return dict(n_real=int((g.label == 0).sum()), n_fake=int((g.label == 1).sum()), eer=eer, fpr_at_fnr5=fpr)
+
+
+def summarize(frame: pd.DataFrame) -> pd.DataFrame:
+    """Scored clips (split, preset, language, label, score) -> one row per split x preset x language (+ "all")."""
+    rows = []
+    for (split, preset), f in frame.groupby(["split", "preset"], sort=False):
+        groups = [(lang, g) for lang, g in f.groupby("language")] + [("all", f)]
+        rows += [dict(split=split, preset=preset, language=lang, **_row(g)) for lang, g in groups]
+    return pd.DataFrame(rows, columns=RESULT_COLUMNS)
+
+
+def summarize_by_system(frame: pd.DataFrame) -> pd.DataFrame:
+    """Each cloning system's fakes against all real clips of the same split x preset."""
+    rows = []
+    for (split, preset), f in frame.groupby(["split", "preset"], sort=False):
+        reals = f[f.label == 0]
+        for system in sorted(f[f.label == 1].system.unique()):
+            g = pd.concat([reals, f[(f.label == 1) & (f.system == system)]])
+            rows.append(dict(split=split, preset=preset, system=system, **_row(g)))
+    return pd.DataFrame(rows, columns=SYSTEM_COLUMNS)
+
+
+def score_clips(
     score_fn: ScoreFn,
     manifest: pd.DataFrame,
     presets: list[str],
     splits: tuple[str, ...] = ("test", "test_unseen"),
     batch_size: int = 16,
 ) -> pd.DataFrame:
-    """`score_fn(batch)` gets a ClipDataset batch dict and returns one score per clip (higher = fake)."""
-    rows = []
+    """Manifest rows of `splits`, one per preset, with a `preset` and `score` column."""
+    frames = []
     for split in splits:
         if not (manifest.split == split).any():
             continue
@@ -43,13 +71,19 @@ def evaluate(
                 for batch in DataLoader(ds, batch_size=batch_size):
                     scores.append(score_fn(batch).detach().float().cpu().numpy().reshape(-1))
                     idxs.append(batch["idx"].numpy())
-            frame = ds.df.iloc[np.concatenate(idxs)].assign(score=np.concatenate(scores))
-            groups = [(lang, g) for lang, g in frame.groupby("language")] + [("all", frame)]
-            for lang, g in groups:
-                eer, fpr = _metrics(g.score.to_numpy(), g.label.to_numpy())
-                rows.append(dict(split=split, preset=preset, language=lang, n_real=int((g.label == 0).sum()),
-                                 n_fake=int((g.label == 1).sum()), eer=eer, fpr_at_fnr5=fpr))
-    return pd.DataFrame(rows, columns=RESULT_COLUMNS)
+            frames.append(ds.df.iloc[np.concatenate(idxs)].assign(preset=preset, score=np.concatenate(scores)))
+    return pd.concat(frames, ignore_index=True)
+
+
+def evaluate(
+    score_fn: ScoreFn,
+    manifest: pd.DataFrame,
+    presets: list[str],
+    splits: tuple[str, ...] = ("test", "test_unseen"),
+    batch_size: int = 16,
+) -> pd.DataFrame:
+    """`score_fn(batch)` gets a ClipDataset batch dict and returns one score per clip (higher = fake)."""
+    return summarize(score_clips(score_fn, manifest, presets, splits, batch_size))
 
 
 def save_run(run_dir: Path, results: pd.DataFrame, config: dict) -> None:

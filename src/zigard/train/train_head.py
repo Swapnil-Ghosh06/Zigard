@@ -1,0 +1,125 @@
+"""Train LayerWeightedHead on cached features, sampling a random channel preset per clip each epoch."""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+import torch
+from torch import nn
+
+from zigard.channel.simulator import PRESETS
+from zigard.eval.metrics import compute_eer
+from zigard.features.cache import FeatureStore
+from zigard.models.head import LayerWeightedHead
+
+
+@dataclass
+class HeadConfig:
+    epochs: int = 30
+    lr: float = 1e-3
+    batch_size: int = 64
+    weight_decay: float = 1e-4
+    patience: int = 5
+    seed: int = 0
+    hidden: int = 256
+    dropout: float = 0.2
+    presets: list[str] = field(default_factory=lambda: sorted(PRESETS))
+    val_presets: list[str] = field(default_factory=lambda: ["clean", "g711_mulaw"])
+
+
+def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str, presets: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """-> feats [P, N, L, F] float16 (clip order = split-filtered manifest), labels [N]."""
+    sub = manifest[manifest.split == split].reset_index(drop=True)
+    stacks = []
+    for preset in presets:
+        feats, idx = store.read(split, preset)
+        order = np.empty_like(idx)
+        order[idx] = np.arange(len(idx))
+        if len(idx) != len(sub):
+            raise ValueError(f"{split}/{preset}: cache has {len(idx)} clips, manifest has {len(sub)}")
+        stacks.append(feats[order])
+    return np.stack(stacks), sub.label.to_numpy()
+
+
+def _feature_stats(x: np.ndarray, chunk: int = 512) -> tuple[torch.Tensor, torch.Tensor]:
+    """Mean/std per (layer, dim) over all presets and clips, accumulated in float64 chunk by chunk."""
+    total = np.zeros(x.shape[2:], np.float64)
+    sq = np.zeros(x.shape[2:], np.float64)
+    count = 0
+    for p in range(x.shape[0]):
+        for i in range(0, x.shape[1], chunk):
+            c = x[p, i:i + chunk].astype(np.float64)
+            total += c.sum(0)
+            sq += (c ** 2).sum(0)
+            count += len(c)
+    mean = total / count
+    std = np.sqrt(np.maximum(sq / count - mean ** 2, 0))
+    return torch.from_numpy(mean).float(), torch.from_numpy(std).float()
+
+
+def _val_eer(head: LayerWeightedHead, feats: np.ndarray, labels: np.ndarray) -> float:
+    head.eval()
+    eers = []
+    with torch.no_grad():
+        for p in range(feats.shape[0]):
+            scores = torch.cat([head(torch.from_numpy(feats[p, i:i + 512].astype(np.float32)))
+                                for i in range(0, feats.shape[1], 512)])
+            eers.append(compute_eer(scores.numpy(), labels)[0])
+    return float(np.mean(eers))
+
+
+def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig) -> tuple[LayerWeightedHead, pd.DataFrame]:
+    torch.manual_seed(cfg.seed)
+    train_x, train_y = load_split(store, manifest, "train", cfg.presets)
+    val_x, val_y = load_split(store, manifest, "val", cfg.val_presets)
+    n_presets, n, n_layers, feat_dim = train_x.shape
+    head = LayerWeightedHead(n_layers, feat_dim, cfg.hidden, cfg.dropout)
+    head.set_normalization(*_feature_stats(train_x))
+    opt = torch.optim.AdamW(head.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
+    pos_weight = torch.tensor((train_y == 0).sum() / max(1, (train_y == 1).sum()), dtype=torch.float32)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)  # balance real vs fake
+
+    history, best, best_eer, stale = [], None, float("inf"), 0
+    for epoch in range(cfg.epochs):
+        rng = np.random.default_rng([cfg.seed, epoch])
+        preset_of = rng.integers(0, n_presets, size=n)
+        perm = rng.permutation(n)
+        head.train()
+        losses = []
+        for i in range(0, n, cfg.batch_size):
+            b = perm[i:i + cfg.batch_size]
+            x = torch.from_numpy(train_x[preset_of[b], b].astype(np.float32))
+            y = torch.from_numpy(train_y[b].astype(np.float32))
+            loss = loss_fn(head(x), y)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            losses.append(loss.item())
+        val_eer = _val_eer(head, val_x, val_y)
+        history.append(dict(epoch=epoch, train_loss=float(np.mean(losses)), val_eer=val_eer))
+        if val_eer < best_eer - 1e-6:
+            best, best_eer, stale = copy.deepcopy(head.state_dict()), val_eer, 0
+        else:
+            stale += 1
+            if stale >= cfg.patience:
+                break
+    head.load_state_dict(best)
+    return head.eval(), pd.DataFrame(history, columns=["epoch", "train_loss", "val_eer"])
+
+
+def score_features(head: LayerWeightedHead, store: FeatureStore, manifest: pd.DataFrame, presets: list[str],
+                   splits: tuple[str, ...] = ("test", "test_unseen")) -> pd.DataFrame:
+    """Scored clips frame (like harness.score_clips) computed from cached features."""
+    frames = []
+    for split in splits:
+        x, _ = load_split(store, manifest, split, presets)
+        sub = manifest[manifest.split == split].reset_index(drop=True)
+        with torch.no_grad():
+            for p, preset in enumerate(presets):
+                scores = torch.cat([head(torch.from_numpy(x[p, i:i + 512].astype(np.float32)))
+                                    for i in range(0, x.shape[1], 512)]).numpy()
+                frames.append(sub.assign(preset=preset, score=scores))
+    return pd.concat(frames, ignore_index=True)

@@ -58,3 +58,22 @@ def test_save_run_writes_files(tmp_path, manifest):
     save_run(run, res, {"model": "oracle", "presets": ["clean"]})
     assert (run / "metrics.csv").exists()
     assert json.loads((run / "config.json").read_text()) == {"model": "oracle", "presets": ["clean"]}
+
+
+def test_summarize_matches_evaluate(manifest):
+    from zigard.eval.harness import summarize
+    res = evaluate(_oracle(manifest), manifest, presets=["clean"])
+    frames = []
+    for split in ["test", "test_unseen"]:
+        sub = manifest[manifest.split == split]
+        frames.append(sub.assign(preset="clean", score=sub.label.astype(float)))
+    assert summarize(pd.concat(frames)).equals(res)
+
+
+def test_summarize_by_system(manifest):
+    from zigard.eval.harness import summarize_by_system
+    frame = manifest.assign(preset="clean", score=manifest.label.astype(float))
+    res = summarize_by_system(frame)
+    assert set(res.system) == {"sysA"}
+    assert (res.eer == 0).all()
+    assert list(res.columns) == ["split", "preset", "system", "n_real", "n_fake", "eer", "fpr_at_fnr5"]

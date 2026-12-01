@@ -19,7 +19,10 @@ def compute_eer(scores: np.ndarray, labels: np.ndarray) -> tuple[float, float]:
     """Equal error rate and the threshold where false alarms ≈ misses."""
     fpr, fnr, thr = _roc(scores, labels)
     i = int(np.argmin(np.abs(fnr - fpr)))
-    return float((fnr[i] + fpr[i]) / 2), float(thr[i])
+    t = float(thr[i])
+    if not np.isfinite(t):  # sklearn's "above every score" sentinel
+        t = float(np.max(scores)) + 1e-6
+    return float((fnr[i] + fpr[i]) / 2), t
 
 
 def fpr_at_fnr(scores: np.ndarray, labels: np.ndarray, target_fnr: float = 0.05) -> float:
