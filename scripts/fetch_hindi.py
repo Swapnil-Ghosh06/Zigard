@@ -37,6 +37,7 @@ from zigard.data.sources import (
     indicsynth_row,
     kathbath_row,
     pick_rowgroups,
+    select_balanced,
     speaker_key,
     write_atomic,
 )
@@ -172,8 +173,9 @@ def main() -> None:
     seen = pd.concat([pick_rowgroups(g, args.per_system, "Target Speaker ID", seed=args.seed)
                       for _, g in pool[~pool["Generative Model"].isin(args.heldout)].groupby("Generative Model")])
     eligible = heldout_eligible(pool, args.heldout, test_speakers)
-    held = pd.concat([pick_rowgroups(g, args.per_system, "Target Speaker ID", seed=args.seed)
-                      for _, g in eligible.groupby("Generative Model")])
+    # held-out VC set is small: pick per clip across source recordings (row-group picking kept only
+    # ~73 distinct source utterances out of 1000 clips); costs ~95 extra row groups
+    held = select_balanced(eligible, args.per_system, seed=args.seed, balance_col="Source Reference Audio")
     fakes = pd.concat([seen, held], ignore_index=True)
     fake_paths = fetch_audio(fakes, d / "raw/indicsynth/hi", "audio", lambda r: f"{Path(r.shard).stem}_{r.row:05d}.wav")
     rows = [indicsynth_row(rec, p) for rec, p in zip(fakes.to_dict("records"), fake_paths)]

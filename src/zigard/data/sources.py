@@ -46,13 +46,15 @@ def mlaad_row(record: dict, audio_path: str, system_folder: str, lang: str = LAN
     return _row(audio_path, 1, f"{system}/g{group}", system, "mlaad", lang)
 
 
-def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0) -> pd.DataFrame:
-    """Pick `per_system` clips from each generative model, round-robin across target speakers."""
+def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0,
+                    balance_col: str = "Target Speaker ID") -> pd.DataFrame:
+    """Pick `per_system` clips per generative model, round-robin across `balance_col` values (per clip,
+    ignoring row groups: costs more download, but keeps a small set diverse)."""
     picks = []
     for _, g in meta.groupby("Generative Model", sort=True):
         g = g.sample(frac=1.0, random_state=seed)
-        g = g.assign(_rank=g.groupby("Target Speaker ID").cumcount())
-        picks.append(g.sort_values(["_rank", "Target Speaker ID"], kind="stable").head(per_system).drop(columns="_rank"))
+        g = g.assign(_rank=g.groupby(balance_col).cumcount())
+        picks.append(g.sort_values(["_rank", balance_col], kind="stable").head(per_system).drop(columns="_rank"))
     return pd.concat(picks).reset_index(drop=True)
 
 

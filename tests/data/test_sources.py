@@ -183,3 +183,14 @@ def test_mlaad_groups_cover_0_to_9():
     from zigard.data.sources import mlaad_row
     groups = {mlaad_row({**MLAAD, "original_file": f"book/f{i:06d}.wav"}, "x.wav", "Veena")["speaker"] for i in range(1000)}
     assert groups == {f"mlaad/Veena/g{k}" for k in range(10)}
+
+
+def test_select_balanced_spreads_source_utterances():
+    # held-out VC set: spread over source recordings, not clustered in a few row groups
+    rows = []
+    for i in range(400):
+        rows.append({**SYNTH, "Generative Model": "freevc24", "Target Speaker ID": 1000 + i % 8,
+                     "Source Reference Audio": f"src{i // 10}.wav", "shard": "s", "row_group": i // 100, "row": i})
+    sel = select_balanced(pd.DataFrame(rows), per_system=40, seed=0, balance_col="Source Reference Audio")
+    assert len(sel) == 40
+    assert sel["Source Reference Audio"].nunique() == 40
