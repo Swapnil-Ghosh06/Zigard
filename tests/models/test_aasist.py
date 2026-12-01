@@ -42,3 +42,16 @@ def test_fake_logit_is_class0_minus_class1():
 @has_weights
 def test_published_weights_load_strict():
     AASISTDetector(WEIGHTS_PATH)  # raises on missing/unexpected keys
+
+
+def test_raw_clip_is_clovaai_style(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    from zigard.models.aasist import NB_SAMP, raw_clip
+    p = tmp_path / "a.wav"
+    x = (0.1 * np.sin(np.arange(24000 * 2) / 7)).astype("float32")  # 2 s at 24 kHz, quiet
+    sf.write(p, x, 24000)
+    out = raw_clip(p)
+    assert out.shape == (NB_SAMP,)                      # tiled up to 64600 like clovaai's pad()
+    assert abs(np.abs(out).max() - 0.1) < 0.01          # no normalisation
+    assert np.allclose(out[:32000], out[32000:64000], atol=1e-6)  # 2 s at 16 kHz, then repeated

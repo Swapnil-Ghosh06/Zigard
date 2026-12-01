@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
+import soundfile as sf
 import torch
+import torchaudio.functional as AF
 
 from zigard.models._aasist_vendored import Model
 from zigard.models.base import Detector
@@ -24,6 +27,19 @@ CONFIG = {
     "pool_ratios": [0.5, 0.7, 0.5, 0.5],
     "temperatures": [2.0, 2.0, 100.0, 100.0],
 }
+
+
+NB_SAMP = CONFIG["nb_samp"]
+
+
+def raw_clip(path: Path | str, n: int = NB_SAMP) -> np.ndarray:
+    """AASIST's own input recipe (clovaai data_utils): first `n` samples at 16 kHz, tiled if short.
+    No silence trim, band-limit or normalisation: a control for Zigard's preprocessing."""
+    x, sr = sf.read(str(path), dtype="float32", always_2d=True)
+    x = x.mean(axis=1)
+    if sr != 16000:
+        x = AF.resample(torch.from_numpy(np.ascontiguousarray(x)), sr, 16000).numpy()
+    return np.resize(x, n) if len(x) < n else x[:n]
 
 
 class AASISTDetector(Detector):
