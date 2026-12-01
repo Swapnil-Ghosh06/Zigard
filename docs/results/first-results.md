@@ -7,10 +7,10 @@
 
 ## Setup
 
-- **Dataset (`data/manifests/hindi_v1.csv`):**
-  - **Real (`bonafide`):** Kathbath (`ai4bharat/Kathbath`, Hindi).
-  - **Seen cloning systems (train / val / `test`):** IndicSynth `xtts_v2`; MLAAD `mlaad/tts_models_multilingual_multi-dataset_xtts_v2`, `mlaad/Indri-TTS-0.1`, `mlaad/OmniVoice`, `mlaad/Ringg Squirrel TTS v1.0`, `mlaad/Veena`.
-  - **Held-out cloning systems (`test_unseen` only):** IndicSynth `freevc24` (voice conversion); MLAAD `mlaad/IndicF5`, `mlaad/VoxCPM2`, `mlaad/Voxtral`, `mlaad/tts_models_multilingual_multi-dataset_bark`.
+- **Dataset (`data/manifests/hindi_v1.csv`, 15,778 rows / 14,993 unique clips / 191 speakers & text-groups):**
+  - **Real (`bonafide`):** Kathbath (`ai4bharat/Kathbath`, Hindi — `4,040` unique clips across 101 speakers; 785 `test` real clips also pair into `test_unseen`).
+  - **Seen cloning systems (train / val / `test`):** IndicSynth `xtts_v2` (`1,000`); MLAAD `mlaad/tts_models_multilingual_multi-dataset_xtts_v2` (`1,000`), `mlaad/Indri-TTS-0.1` (`995`), `mlaad/OmniVoice` (`1,000`), `mlaad/Ringg Squirrel TTS v1.0` (`997`), `mlaad/Veena` (`985`).
+  - **Held-out cloning systems (`test_unseen` only):** IndicSynth `freevc24` (`1,000`, voice conversion); MLAAD `mlaad/IndicF5` (`990`), `mlaad/VoxCPM2` (`1,000`), `mlaad/Voxtral` (`999`), `mlaad/tts_models_multilingual_multi-dataset_bark` (`987`).
 - **Preprocessing (`zigard.data.audio.load_clip`):** Mono 16 kHz float32, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~6.7 kHz cutoff), 4 s crops (short clips tiled, not zero-padded), peak-normalised to `0.95`.
 - **Phone presets (`zigard.channel.simulator.PRESETS`):** `clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`.
 - **Models compared:**
@@ -75,7 +75,7 @@
 ## Known Limitations
 
 1. **Source-dataset confound (Spec v1.1):** Every real Hindi clip in `hindi_v1.csv` comes from **Kathbath**, while every fake Hindi clip comes from **IndicSynth** or **MLAAD** (and MLAAD uses text-file speaker groups `mlaad/<system>/g<k>` rather than human speaker IDs). Because real and fake labels correlate perfectly with source corpus, any residual recording-condition difference not removed by identical preprocessing (`trim_silence`, ~6.7 kHz `band_limit`, tiling, peak normalisation, and phone-channel simulation) can inflate apparent separation. Adding more real Hindi corpora and matched-source synthetic pairs is required before making strong generalisation claims.
-2. **Bit-depth & container mismatch (16-bit fakes vs. 24-bit reals):** Verified on the downloaded clips in `data/manifests/parts/hindi_indicsynth_kathbath.csv`: **Kathbath** reals are `16 kHz FLAC PCM_24` (24-bit) whereas **IndicSynth** fakes are `24 kHz WAV PCM_16` (16-bit; **MLAAD** WAVs are also 16-bit). Although `load_clip` resamples and normalises to `float32`, the underlying quantization noise floor differs between 16-bit and 24-bit recordings on `clean` audio — another reason phone-channel presets (8-bit G.711 μ-law/A-law, 12 kbps Opus) are our headline metric.
+2. **Bit-depth, sample rate & duration differences (16-bit fakes vs. 24-bit reals):** Audited across all `14,993` unique clips in `data/manifests/hindi_v1.csv` via [notebooks/01_explore_indicsynth.ipynb](../../notebooks/01_explore_indicsynth.ipynb): **Kathbath** reals (`4,040`) are `16 kHz mono FLAC PCM_24` (24-bit, `.m4a` container), **IndicSynth** fakes (`2,000`) are `24 kHz mono WAV PCM_16` (16-bit), and **MLAAD** fakes (`8,953`) are `22.05 kHz mono WAV PCM_16` (16-bit). Real clips are also shorter (`5.41 s` median; `2.0%` / `80` clips `> 10 s`) than fake clips (`7.68 s` median; `26.7%` / `2,928` clips `> 10 s`, led by `mlaad/IndicF5` at `13.80 s` median). Although `load_clip` resamples to 16 kHz `float32`, band-limits near 6.7 kHz, crops to 4 s, and peak-normalises to `0.95`, the underlying quantization floor and spectral bandwidth differ on `clean` audio — another reason phone-channel presets (8-bit G.711 μ-law/A-law, 12 kbps Opus) are our headline metric.
 3. **Licence boundary:** Both IndicSynth and MLAAD are **CC BY-NC 4.0** (non-commercial research and portfolio use only; see [docs/licences.md](../licences.md)). Any commercial deployment requires retraining on permissively licensed data.
 4. **Mobile codec gap:** Mobile **AMR-NB / AMR-WB** is not included in the current preset grid because the installed `ffmpeg` lacks `opencore-amr`.
 5. **Frozen encoder & Hindi-only scope in v0:** Only the lightweight `LayerWeightedHead` is trained here, and Indian-accented English (`Svarah`) is not yet evaluated.
