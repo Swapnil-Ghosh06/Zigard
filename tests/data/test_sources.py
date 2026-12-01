@@ -153,3 +153,33 @@ def test_pick_rowgroups_balance_col_with_spaces():
     meta = _rg_meta().rename(columns={"spk": "Target Speaker ID"})
     sel = pick_rowgroups(meta, n=20, balance_col="Target Speaker ID", seed=0)
     assert len(sel) == 20
+
+
+MLAAD = {"path": "./fake/hi/Veena/wives_and_daughters_55_f000016.wav",
+         "original_file": "en_UK/by_book/female/elizabeth_klett/wives_and_daughters/wavs/wives_and_daughters_55_f000016.wav",
+         "language": "hi", "duration": 7.339, "model_name": "Veena", "reference_speaker": "vinaya"}
+
+
+def test_mlaad_row_fields():
+    from zigard.data.sources import mlaad_row
+    row = mlaad_row(MLAAD, "data/raw/mlaad/fake/hi/Veena/x.wav", "Veena")
+    assert row["label"] == 1
+    assert row["system"] == "mlaad/Veena"
+    assert row["source"] == "mlaad"
+    assert row["language"] == "hi"
+    assert row["speaker"].startswith("mlaad/Veena/g")
+    assert list(row) == MANIFEST_COLUMNS
+
+
+def test_mlaad_group_is_stable():
+    import zlib
+    from zigard.data.sources import mlaad_row
+    a = mlaad_row(MLAAD, "a.wav", "Veena")["speaker"]
+    b = mlaad_row(dict(MLAAD), "b.wav", "Veena")["speaker"]
+    assert a == b == f"mlaad/Veena/g{zlib.crc32(MLAAD['original_file'].encode()) % 10}"
+
+
+def test_mlaad_groups_cover_0_to_9():
+    from zigard.data.sources import mlaad_row
+    groups = {mlaad_row({**MLAAD, "original_file": f"book/f{i:06d}.wav"}, "x.wav", "Veena")["speaker"] for i in range(1000)}
+    assert groups == {f"mlaad/Veena/g{k}" for k in range(10)}

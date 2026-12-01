@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,13 @@ def indicsynth_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
 
 def kathbath_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
     return _row(audio_path, 0, speaker_key(record["speaker_id"], lang), BONAFIDE, "kathbath", lang)
+
+
+def mlaad_row(record: dict, audio_path: str, system_folder: str, lang: str = LANG) -> dict:
+    """MLAAD fake. No human speaker: the 'speaker' is one of 10 stable groups of the source text file."""
+    group = zlib.crc32(str(record["original_file"]).encode()) % 10
+    system = f"mlaad/{system_folder}"
+    return _row(audio_path, 1, f"{system}/g{group}", system, "mlaad", lang)
 
 
 def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0) -> pd.DataFrame:
