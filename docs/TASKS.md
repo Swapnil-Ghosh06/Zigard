@@ -15,3 +15,4 @@
 | A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | done |
 | A4 | Notebooks: manifest is now `data/manifests/hindi_v1.csv`, script is `scripts/fetch_hindi.py`, `check_no_leaks(df, ["freevc24"])` takes the held-out list; audit cell should read native sample rate with `sf.info`, not report `SR` for the ffmpeg fallback | Antigravity | done |
 | A5 | `notebooks/03_first_results.ipynb`: EER per preset (seen vs unseen, AASIST vs Zigard v0) and learned layer weights | Antigravity | ready (run after M3 & M5) |
+| A6 | `docs/results/first-results.md`: 1-page write-up of first results incl. source-confound limitation | Antigravity | drafted (fill after M3 & M5) |
