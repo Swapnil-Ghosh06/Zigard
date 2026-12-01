@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import argparse
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from torch.utils.data import DataLoader
+import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.dataset import ClipDataset
@@ -32,10 +33,14 @@ def main() -> None:
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),
                     help="val only feeds early stopping, which uses these presets")
     ap.add_argument("--batch-size", type=int, default=8)
-    ap.add_argument("--workers", type=int, default=4, help="processes running ffmpeg channel simulation")
+    ap.add_argument("--workers", type=int, default=4,
+                    help="threads loading clips + running ffmpeg (DataLoader worker processes hung next to MPS)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N clips per split (speed test)")
     args = ap.parse_args()
 
+    # each loader thread would otherwise start its own pool of torch CPU threads and starve the
+    # thread that feeds the GPU (measured: 4.6 clips/s with the default, encoder alone does ~13.8)
+    torch.set_num_threads(1)
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.out, DEFAULT_ENCODER, args.manifest, CLIP_SECONDS)
     encoder = SSLEncoder(DEFAULT_ENCODER)
@@ -48,12 +53,18 @@ def main() -> None:
             ds = ClipDataset(manifest, split, channel=preset, clip_seconds=CLIP_SECONDS, deterministic=True)
             if args.limit:
                 ds.df = ds.df.head(args.limit)
-            loader = DataLoader(ds, batch_size=args.batch_size, num_workers=args.workers,
-                                persistent_workers=False)
             feats, idxs, t0 = [], [], time.time()
-            for batch in loader:
-                feats.append(encoder.encode(batch["wav"]).numpy())
-                idxs.append(batch["idx"].numpy())
+            with ThreadPoolExecutor(args.workers) as pool:
+                items = pool.map(ds.__getitem__, range(len(ds)))  # lazy, runs ahead of the encoder
+                batch = []
+                for i, item in enumerate(items, 1):
+                    batch.append(item)
+                    if len(batch) == args.batch_size or i == len(ds):
+                        feats.append(encoder.encode(torch.stack([b["wav"] for b in batch])).numpy())
+                        idxs.append(np.array([b["idx"] for b in batch]))
+                        batch = []
+                    if i % 1000 == 0:
+                        print(f"  {split}/{preset}: {i}/{len(ds)}, {i / (time.time() - t0):.1f} clips/s", flush=True)
             n = sum(len(i) for i in idxs)
             rate = n / max(time.time() - t0, 1e-9)
             if not args.limit:
