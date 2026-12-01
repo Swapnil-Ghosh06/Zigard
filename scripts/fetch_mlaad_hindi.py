@@ -9,15 +9,19 @@ MLAAD is gated (CC BY-NC 4.0): accept its terms at https://huggingface.co/datase
 from __future__ import annotations
 
 import argparse
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
 
-from huggingface_hub import hf_hub_download
+import urllib.parse
+import urllib.request
+
+from huggingface_hub import get_token
 
 from zigard.data.manifest import MANIFEST_COLUMNS
-from zigard.data.sources import drop_unloadable, mlaad_row
+from zigard.data.sources import drop_unloadable, mlaad_row, write_atomic
 
 REPO = "mueller91/MLAAD"
 SYSTEMS = [
@@ -26,10 +30,28 @@ SYSTEMS = [
 ]
 
 
-def _get(path_in_repo: str, root: Path) -> str:
-    if (root / path_in_repo).exists():
-        return str(root / path_in_repo)
-    return hf_hub_download(REPO, path_in_repo, repo_type="dataset", local_dir=root)
+THREADS = 16
+
+
+def _get(path_in_repo: str, root: Path, tries: int = 4) -> str:
+    """Plain HTTPS download (hf_hub_download managed ~0.25 small files/s here; this does ~5/s)."""
+    dest = root / path_in_repo
+    if dest.exists():
+        return str(dest)
+    url = f"https://huggingface.co/datasets/{REPO}/resolve/main/{urllib.parse.quote(path_in_repo)}"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {get_token()}"})
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+            break
+        except Exception as e:
+            if attempt == tries - 1:
+                raise RuntimeError(f"download failed: {path_in_repo}: {e}") from e
+            time.sleep(3 * (attempt + 1))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(dest, data)
+    return str(dest)
 
 
 def main() -> None:
@@ -47,8 +69,10 @@ def main() -> None:
         meta = pd.read_csv(_get(f"{folder}/meta.csv", root), sep="|").head(args.per_system)
         names = [Path(p).name for p in meta.path]
         print(f"{system}: downloading {len(names)} clips", flush=True)
-        with ThreadPoolExecutor(8) as ex:
+        t0 = time.time()
+        with ThreadPoolExecutor(THREADS) as ex:
             list(ex.map(lambda n: _get(f"{folder}/{n}", root), names))
+        print(f"  done in {time.time() - t0:.0f}s", flush=True)
         rows += [mlaad_row(rec, str(root / folder / n), system) for rec, n in zip(meta.to_dict("records"), names)]
 
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)

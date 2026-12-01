@@ -17,7 +17,8 @@ class ClipDataset(Dataset):
     """Items: dict(wav=FloatTensor[clip_seconds*16000], label=int, preset=str, idx=int).
 
     `idx` indexes the split-filtered manifest (`self.df`). Train items are randomly cropped
-    with a fresh random channel each read; other splits are centre-cropped and repeatable.
+    with a fresh random channel each read; other splits (or `deterministic=True`) are
+    centre-cropped and repeatable. Clips shorter than `clip_seconds` are tiled.
     """
 
     def __init__(
@@ -27,6 +28,7 @@ class ClipDataset(Dataset):
         channel: str = "random",
         clip_seconds: float = 4.0,
         seed: int = 0,
+        deterministic: bool | None = None,
     ) -> None:
         if channel != "random" and channel not in PRESETS:
             raise KeyError(f"unknown channel {channel!r}")
@@ -35,12 +37,14 @@ class ClipDataset(Dataset):
         self.channel = channel
         self.n = int(clip_seconds * SR)
         self.seed = seed
+        # random crop + fresh channel randomness on train; fixed on other splits or when caching features
+        self.deterministic = split != "train" if deterministic is None else deterministic
 
     def __len__(self) -> int:
         return len(self.df)
 
     def _rng(self, idx: int) -> np.random.Generator:
-        if self.split == "train":
+        if not self.deterministic:
             return np.random.default_rng()
         return np.random.default_rng([self.seed, idx])
 
@@ -48,7 +52,7 @@ class ClipDataset(Dataset):
         if len(wav) <= self.n:  # tile (not zero-pad) so clip length can't leak through a silent tail
             return np.resize(wav, self.n)
         extra = len(wav) - self.n
-        start = int(rng.integers(0, extra + 1)) if self.split == "train" else extra // 2
+        start = extra // 2 if self.deterministic else int(rng.integers(0, extra + 1))
         return wav[start : start + self.n]
 
     def __getitem__(self, idx: int) -> dict:

@@ -65,3 +65,9 @@ def test_short_clips_are_tiled_not_zero_padded(manifest):
     item = ds[1]
     tail = item["wav"][-8000:]
     assert tail.abs().max() > 0.01
+
+
+def test_deterministic_train_for_caching(manifest):
+    ds = ClipDataset(manifest, "train", channel="g711_mulaw_noisy", deterministic=True)
+    a, b = ds[0], ds[0]
+    assert torch.equal(a["wav"], b["wav"])
