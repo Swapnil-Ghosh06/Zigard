@@ -29,6 +29,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m"))
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test", "test_unseen"])
     ap.add_argument("--presets", nargs="+", default=sorted(PRESETS), choices=sorted(PRESETS))
+    ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),
+                    help="val only feeds early stopping, which uses these presets")
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--workers", type=int, default=4, help="processes running ffmpeg channel simulation")
     ap.add_argument("--limit", type=int, default=0, help="only the first N clips per split (speed test)")
@@ -39,7 +41,7 @@ def main() -> None:
     encoder = SSLEncoder(DEFAULT_ENCODER)
     print(f"encoder on {encoder.device}", flush=True)
     for split in args.splits:
-        for preset in args.presets:
+        for preset in (args.val_presets if split == "val" else args.presets):
             if store.has(split, preset) and not args.limit:
                 print(f"{split}/{preset}: cached, skipping", flush=True)
                 continue
