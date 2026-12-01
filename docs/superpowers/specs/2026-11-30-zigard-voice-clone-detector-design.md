@@ -102,3 +102,36 @@ Rule: each tool edits only its own folders. Shared files change in small commits
 - The noise source for the channel simulator (any permissively licensed noise set).
 - Clip length and batch size.
 - Demo technology (Gradio is the default suggestion).
+
+---
+
+## v1.1 changes (2026-12-01, approved: "yes add MLAAD")
+
+**What we learned from the data**
+- IndicSynth Hindi has only **two** cloners: `xtts_v2` (TTS) and `freevc24` (voice conversion). There is no vits.
+  It has 101 speakers, and every one is both a freevc24 source and a target (~50 targets per source).
+- Holding out freevc24 would leave **one** training cloner, which is too few to learn "cloned voice" rather than "xtts_v2".
+
+**Decision: add MLAAD Hindi** (`mueller91/MLAAD`, `fake/hi/`, CC BY-NC 4.0, gated; 9 systems × 1,000 clips, ~3.6 GB).
+
+| Role | Systems |
+|---|---|
+| Train / val / seen-test | IndicSynth `xtts_v2`; MLAAD `xtts_v2`, `Indri-TTS-0.1`, `OmniVoice`, `Ringg Squirrel TTS v1.0`, `Veena` |
+| `test_unseen` only | IndicSynth `freevc24` (VC); MLAAD `IndicF5`, `VoxCPM2`, `Voxtral`, `bark` |
+
+- MLAAD's xtts_v2 stays on the training side because the same model family is already in training via IndicSynth.
+- MLAAD system names are prefixed `mlaad/` in the manifest, so they never collide with IndicSynth names.
+- MLAAD fakes have no human speaker id. Their "speaker" is a group of the source text file (`mlaad/<system>/g<k>`),
+  so a seen system's clips spread over train/val/test without the same source text appearing in two splits.
+- Real Hindi clips still come only from Kathbath. **Known limitation:** every real clip comes from one corpus and every fake from
+  two others, so the source dataset is still correlated with the label. The identical preprocessing (trim, band-limit, tiling,
+  channel) is the mitigation, and the report must say so.
+
+**Models (weeks 3–4)**
+- **Baseline = published AASIST** (clovaai/aasist, MIT; weights trained on English ASVspoof 2019 LA), evaluated zero-shot.
+  This is the report's "existing detector".
+- **Zigard v0 = frozen XLS-R 300M** (`facebook/wav2vec2-xls-r-300m`, Apache 2.0) + a small trained head. Features are mean/std
+  pooled per layer and cached once per clip × channel preset. Training samples a random preset per clip each epoch.
+  The head learns a weighting over layers, followed by an MLP. This fits the MacBook. Fine-tuning the encoder is a later step.
+- Open risk: if Kathbath access never arrives, the fallback for real Hindi speech is Google FLEURS `hi_in` (CC BY 4.0, ungated).
+  It has no speaker ids, so speaker-disjoint splits for real clips would be weaker.
