@@ -92,15 +92,15 @@ def test_drop_unloadable_removes_short_and_broken(tmp_path):
     assert sorted(dropped.path) == sorted([str(short), str(broken)])
 
 
-def test_select_heldout_only_test_targets_and_sources():
-    from zigard.data.sources import select_heldout
+def test_heldout_eligible_only_test_targets_and_sources():
+    from zigard.data.sources import heldout_eligible
     rows = []
     for i in range(200):
         rows.append({**SYNTH, "Generative Model": "freevc24", "Target Speaker ID": 1000 + i % 10,
                      "Source Speaker_ID": float(2000 + i % 4), "shard": "s", "row": i})
     meta = pd.DataFrame(rows)
     test = {f"hi-{s}" for s in [1000, 1001, 1002, 2000, 2001]}
-    sel = select_heldout(meta, ["freevc24"], test, n=50, seed=0)
+    sel = heldout_eligible(meta, ["freevc24"], test)
     assert len(sel) > 0
     assert set(sel["Target Speaker ID"].map(lambda s: f"hi-{s}")) <= test
     assert set(sel["Source Speaker_ID"].map(lambda s: f"hi-{int(s)}")) <= test
@@ -111,3 +111,45 @@ def test_vc_source_speakers():
     meta = pd.DataFrame([{**SYNTH, "Generative Model": "freevc24", "Source Speaker_ID": 7.0},
                          {**SYNTH, "Generative Model": "xtts_v2", "Source Speaker_ID": float("nan")}])
     assert vc_source_speakers(meta) == {"hi-7"}
+
+
+def _rg_meta():
+    # 40 row groups x 50 rows; row group g holds speaker g % 10 only
+    rows = []
+    for g in range(40):
+        for r in range(50):
+            rows.append({"shard": f"s{g // 20}", "row_group": g % 20, "spk": g % 10, "row": r})
+    return pd.DataFrame(rows)
+
+
+def test_pick_rowgroups_reaches_n_balanced():
+    from zigard.data.sources import pick_rowgroups
+    sel = pick_rowgroups(_rg_meta(), n=100, balance_col="spk", seed=0)
+    assert len(sel) == 100
+    assert sel.spk.value_counts().max() <= 10
+
+
+def test_pick_rowgroups_uses_few_rowgroups():
+    from zigard.data.sources import pick_rowgroups
+    sel = pick_rowgroups(_rg_meta(), n=100, balance_col="spk", seed=0)
+    assert sel.groupby(["shard", "row_group"]).ngroups == 10  # one per speaker, not one per clip
+
+
+def test_pick_rowgroups_deterministic():
+    from zigard.data.sources import pick_rowgroups
+    a = pick_rowgroups(_rg_meta(), n=60, balance_col="spk", seed=1)
+    b = pick_rowgroups(_rg_meta(), n=60, balance_col="spk", seed=1)
+    assert a.equals(b)
+
+
+def test_pick_rowgroups_caps_at_available():
+    from zigard.data.sources import pick_rowgroups
+    sel = pick_rowgroups(_rg_meta().head(30), n=100, balance_col="spk", seed=0)
+    assert len(sel) == 30
+
+
+def test_pick_rowgroups_balance_col_with_spaces():
+    from zigard.data.sources import pick_rowgroups
+    meta = _rg_meta().rename(columns={"spk": "Target Speaker ID"})
+    sel = pick_rowgroups(meta, n=20, balance_col="Target Speaker ID", seed=0)
+    assert len(sel) == 20

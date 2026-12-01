@@ -7,9 +7,11 @@ use the same Kathbath speaker IDs, so speaker-disjoint splits hold across real a
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from zigard.data.audio import ClipTooShortError, load_clip
@@ -52,14 +54,50 @@ def vc_source_speakers(meta: pd.DataFrame, lang: str = LANG) -> set[str]:
     return {speaker_key(s, lang) for s in src.unique()}
 
 
-def select_heldout(meta: pd.DataFrame, systems: list[str], test_speakers: set[str], n: int, seed: int = 0,
-                   lang: str = LANG) -> pd.DataFrame:
-    """Up to `n` fakes per held-out system whose target AND source speakers are both test speakers."""
+def heldout_eligible(meta: pd.DataFrame, systems: list[str], test_speakers: set[str], lang: str = LANG) -> pd.DataFrame:
+    """Held-out-system fakes whose target AND (if any) source speaker are both test speakers."""
     m = meta[meta["Generative Model"].isin(systems)]
     tgt_ok = m["Target Speaker ID"].map(lambda s: speaker_key(s, lang)).isin(test_speakers)
-    src = m["Source Speaker_ID"]
-    src_ok = src.isna() | src.map(lambda s: s == s and speaker_key(s, lang) in test_speakers)
-    return select_balanced(m[tgt_ok & src_ok], per_system=n, seed=seed)
+    src_ok = m["Source Speaker_ID"].map(lambda s: s != s or speaker_key(s, lang) in test_speakers)
+    return m[tgt_ok & src_ok]
+
+
+def pick_rowgroups(rows: pd.DataFrame, n: int, balance_col: str, seed: int = 0,
+                   group_cols: tuple[str, str] = ("shard", "row_group")) -> pd.DataFrame:
+    """Pick up to `n` rows, balanced over `balance_col`, from as few parquet row groups as possible.
+
+    Downloads are per row group (~100 clips), so choosing clips scattered across groups multiplies
+    the download size. Greedy: repeatedly take the row group that adds the most rows still under
+    each value's cap (cap = ceil(n / #values), raised if some values run out).
+    """
+    rng = np.random.default_rng(seed)
+    keys = list(rows.groupby(list(group_cols)).groups)
+    keys = [keys[i] for i in rng.permutation(len(keys))]  # seeded tie-breaking
+    by_group = {k: g.sample(frac=1.0, random_state=seed) for k, g in rows.groupby(list(group_cols))}
+    avail = {k: by_group[k][balance_col].value_counts().to_dict() for k in keys}
+    counts: dict = {}
+    cap = math.ceil(n / max(1, rows[balance_col].nunique()))
+    taken, total, used = [], 0, set()
+    while total < n:
+        def gain(k):
+            return sum(min(c, cap - counts.get(v, 0)) for v, c in avail[k].items() if counts.get(v, 0) < cap)
+        best = max((k for k in keys if k not in used), key=gain, default=None)
+        if best is None:
+            break
+        if gain(best) == 0:
+            cap += 1
+            continue
+        used.add(best)
+        g = by_group[best]
+        for idx, v in zip(g.index, g[balance_col]):
+            if total >= n:
+                break
+            if counts.get(v, 0) < cap:
+                counts[v] = counts.get(v, 0) + 1
+                taken.append(idx)
+                total += 1
+    order = [*group_cols, "row"] if "row" in rows else list(group_cols)
+    return rows.loc[taken].sort_values(order, kind="stable")
 
 
 def write_atomic(path: str | Path, data: bytes) -> None:

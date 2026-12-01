@@ -9,12 +9,15 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.2.0",
+    "huggingface-hub>=2.5.0",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
     "scikit-learn>=1.9.1",
     "soundfile>=0.14.0",
     "torch>=2.15.0",
     "torchaudio>=2.11.1",
+    "transformers>=5.24.1",
 ]
 
 [build-system]
@@ -27,6 +30,7 @@ dev = [
     "matplotlib>=3.11.2",
     "nbclient>=0.11.0",
     "pytest>=9.2.0",
+    "scipy>=1.18.1",
 ]
 
 [tool.pytest.ini_options]

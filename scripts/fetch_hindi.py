@@ -8,6 +8,9 @@ both), so held-out fakes are taken only where source AND target are test speaker
 Only the parquet row groups that hold the chosen clips are downloaded, not whole shards.
 Kathbath is gated: run `hf auth login` and get access on its Hugging Face page first.
 
+Writes an *unsplit* part, data/manifests/parts/hindi_indicsynth_kathbath.csv, and the speaker
+split, data/manifests/speaker_split_hi.json. scripts/build_manifest.py merges parts into the manifest.
+
     uv run python scripts/fetch_hindi.py --per-system 70              # quick sample
     uv run python scripts/fetch_hindi.py --per-system 1000            # full v1 sample
     uv run python scripts/fetch_hindi.py --per-system 70 --skip-real  # fakes only, no Kathbath access needed
@@ -16,6 +19,7 @@ Kathbath is gated: run `hf auth login` and get access on its Hugging Face page f
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -26,13 +30,13 @@ import pyarrow.parquet as pq
 import soundfile as sf
 from huggingface_hub import HfFileSystem
 
-from zigard.data.manifest import MANIFEST_COLUMNS, assign_splits, check_no_leaks, split_speakers
+from zigard.data.manifest import MANIFEST_COLUMNS, split_speakers
 from zigard.data.sources import (
     drop_unloadable,
+    heldout_eligible,
     indicsynth_row,
     kathbath_row,
-    select_balanced,
-    select_heldout,
+    pick_rowgroups,
     speaker_key,
     write_atomic,
 )
@@ -164,21 +168,24 @@ def main() -> None:
           pd.Series(mapping).value_counts().items()))
 
     in_pool = meta["Target Speaker ID"].map(speaker_key).isin(speakers)
-    seen = select_balanced(meta[~is_heldout & in_pool], args.per_system, seed=args.seed)
-    held = select_heldout(meta, args.heldout, test_speakers, args.per_system, seed=args.seed)
+    pool = meta[in_pool]
+    seen = pd.concat([pick_rowgroups(g, args.per_system, "Target Speaker ID", seed=args.seed)
+                      for _, g in pool[~pool["Generative Model"].isin(args.heldout)].groupby("Generative Model")])
+    eligible = heldout_eligible(pool, args.heldout, test_speakers)
+    held = pd.concat([pick_rowgroups(g, args.per_system, "Target Speaker ID", seed=args.seed)
+                      for _, g in eligible.groupby("Generative Model")])
     fakes = pd.concat([seen, held], ignore_index=True)
     fake_paths = fetch_audio(fakes, d / "raw/indicsynth/hi", "audio", lambda r: f"{Path(r.shard).stem}_{r.row:05d}.wav")
     rows = [indicsynth_row(rec, p) for rec, p in zip(fakes.to_dict("records"), fake_paths)]
 
     if args.skip_real:
         audit(pd.DataFrame(rows))
-        print(f"\n{len(rows)} cloned clips saved ({len(held)} held-out). --skip-real: no manifest written.")
+        print(f"\n{len(rows)} cloned clips saved ({len(held)} held-out). --skip-real: no part written.")
         return
 
     wanted = set(fakes["Target Speaker ID"].astype(int)) | set(held["Source Speaker_ID"].dropna().astype(int))
     per_spk = args.reals_per_speaker or max(1, round(len(seen) / max(1, seen["Target Speaker ID"].nunique())))
-    reals = (kmeta[kmeta.speaker_id.isin(wanted)].sample(frac=1.0, random_state=args.seed)
-             .groupby("speaker_id").head(per_spk).reset_index(drop=True))
+    reals = pick_rowgroups(kmeta[kmeta.speaker_id.isin(wanted)], per_spk * len(wanted), "speaker_id", seed=args.seed)
     real_paths = fetch_audio(reals, d / "raw/kathbath/hi", "audio_filepath", lambda r: Path(r.fname).name)
     rows += [kathbath_row(rec, p) for rec, p in zip(reals.to_dict("records"), real_paths)]
 
@@ -187,16 +194,15 @@ def main() -> None:
     if len(dropped):
         print(f"dropped {len(dropped)} unreadable / too-short clips")
     audit(df)
-    df = assign_splits(df, heldout_systems=args.heldout, speaker_split=mapping)
-    check_no_leaks(df, args.heldout)
     bad_src = set(held["Source Speaker_ID"].dropna().map(speaker_key)) - test_speakers
     if bad_src:
         raise SystemExit(f"held-out fakes with non-test source speakers: {sorted(bad_src)[:5]}")
-    out = d / "manifests/hindi_v1.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out, index=False)
-    print(df.groupby(["split", "system"]).size().unstack(fill_value=0))
-    print(f"\nmanifest: {out} ({len(df)} rows, {df.speaker.nunique()} speakers)")
+    parts = d / "manifests/parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    df.to_csv(parts / "hindi_indicsynth_kathbath.csv", index=False)
+    (d / "manifests/speaker_split_hi.json").write_text(json.dumps(mapping, indent=1, sort_keys=True))
+    print(df.groupby(["source", "system"]).size().to_string())
+    print(f"\npart: {parts / 'hindi_indicsynth_kathbath.csv'} ({len(df)} rows, {df.speaker.nunique()} speakers)")
 
 
 if __name__ == "__main__":
