@@ -14,6 +14,7 @@ from pathlib import Path
 
 from zigard.data.build import build_manifest
 from zigard.data.manifest import read_manifest
+from zigard.data.sources import drop_short
 
 HELDOUT = ["freevc24", "mlaad/IndicF5", "mlaad/VoxCPM2", "mlaad/Voxtral", "mlaad/tts_models_multilingual_multi-dataset_bark"]
 
@@ -25,9 +26,17 @@ def main() -> None:
     ap.add_argument("--heldout", nargs="+", default=HELDOUT)
     ap.add_argument("--out", type=Path, default=Path("data/manifests/hindi_v1.csv"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--min-seconds", type=float, default=4.0,
+                    help="drop clips with less speech than the model window after trimming (avoids tiling)")
     args = ap.parse_args()
 
-    parts = [read_manifest(p) for p in args.parts]
+    parts = []
+    for p in args.parts:
+        kept, dropped = drop_short(read_manifest(p), args.min_seconds)
+        if len(dropped):
+            print(f"{p.name}: dropped {len(dropped)} clips under {args.min_seconds}s after trimming:",
+                  dropped.groupby("system").size().to_dict())
+        parts.append(kept)
     fixed = json.loads(args.speaker_split.read_text())
     df = build_manifest(parts, args.heldout, fixed, seed=args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)

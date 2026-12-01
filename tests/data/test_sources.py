@@ -194,3 +194,18 @@ def test_select_balanced_spreads_source_utterances():
     sel = select_balanced(pd.DataFrame(rows), per_system=40, seed=0, balance_col="Source Reference Audio")
     assert len(sel) == 40
     assert sel["Source Reference Audio"].nunique() == 40
+
+
+def test_drop_short_after_trim(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    from zigard.data.sources import drop_short
+    t = np.arange(16000 * 6) / 16000
+    tone = (0.3 * np.sin(2 * np.pi * 440 * t)).astype("float32")
+    long_, short_ = tmp_path / "l.wav", tmp_path / "s.wav"
+    sf.write(long_, tone, 16000)
+    sf.write(short_, np.concatenate([np.zeros(32000, "float32"), tone[:16000 * 3]]), 16000)  # 5 s file, 3 s speech
+    df = pd.DataFrame([indicsynth_row(SYNTH, str(p)) for p in (long_, short_)])
+    kept, dropped = drop_short(df, min_seconds=4.0)
+    assert kept.path.tolist() == [str(long_)]
+    assert dropped.path.tolist() == [str(short_)]

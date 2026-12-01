@@ -71,3 +71,12 @@ def test_deterministic_train_for_caching(manifest):
     ds = ClipDataset(manifest, "train", channel="g711_mulaw_noisy", deterministic=True)
     a, b = ds[0], ds[0]
     assert torch.equal(a["wav"], b["wav"])
+
+
+def test_deterministic_crop_starts_at_speech_onset(manifest):
+    # same rule for every clip (real or fake): the window starts where trimmed speech starts,
+    # so "crop position" can't separate short reals from long fakes
+    from zigard.data.audio import load_clip
+    ds = ClipDataset(manifest, "test", channel="clean")  # row 0 of test is a 6 s clip
+    wav = load_clip(ds.df.path[0])
+    assert torch.allclose(ds[0]["wav"], torch.from_numpy(wav[:64000]))

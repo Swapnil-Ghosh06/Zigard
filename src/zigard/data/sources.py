@@ -121,6 +121,19 @@ def write_atomic(path: str | Path, data: bytes) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def drop_short(df: pd.DataFrame, min_seconds: float) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split rows into (kept, dropped): drops clips with less than `min_seconds` of audio after
+    trimming, so no clip needs tiling to fill the model window (tiling hit reals far more often)."""
+    ok = []
+    for path in df.path:
+        try:
+            ok.append(len(load_clip(path, min_seconds=min_seconds)) >= int(min_seconds * 16000))
+        except (ClipTooShortError, RuntimeError, OSError, ValueError):
+            ok.append(False)
+    mask = pd.Series(ok, index=df.index)
+    return df[mask].reset_index(drop=True), df[~mask].reset_index(drop=True)
+
+
 def drop_unloadable(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Split rows into (loadable, dropped): drops clips that are unreadable or too short after trimming."""
     ok = []

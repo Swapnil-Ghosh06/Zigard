@@ -18,7 +18,7 @@ class ClipDataset(Dataset):
 
     `idx` indexes the split-filtered manifest (`self.df`). Train items are randomly cropped
     with a fresh random channel each read; other splits (or `deterministic=True`) are
-    centre-cropped and repeatable. Clips shorter than `clip_seconds` are tiled.
+    cropped from speech onset and repeatable. Clips shorter than `clip_seconds` are tiled.
     """
 
     def __init__(
@@ -52,7 +52,9 @@ class ClipDataset(Dataset):
         if len(wav) <= self.n:  # tile (not zero-pad) so clip length can't leak through a silent tail
             return np.resize(wav, self.n)
         extra = len(wav) - self.n
-        start = extra // 2 if self.deterministic else int(rng.integers(0, extra + 1))
+        # fixed crops start at speech onset for every clip (a centre crop gave short reals their
+        # utterance edges and long fakes mid-speech: a length cue)
+        start = 0 if self.deterministic else int(rng.integers(0, extra + 1))
         return wav[start : start + self.n]
 
     def __getitem__(self, idx: int) -> dict:
