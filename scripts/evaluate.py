@@ -1,7 +1,7 @@
 """Evaluate a model on a manifest across phone-channel presets.
 
-Until the models plan lands, the only model is `constant` (EER should be 0.5): a sanity check
-that the data, channel simulator and metrics are wired up end to end.
+Models: `constant` (EER 0.5, a wiring check) and `aasist` (published AASIST, zero-shot;
+run `scripts/download_weights.py aasist` first).
 
     uv run python scripts/evaluate.py --manifest data/manifests/x.csv --presets clean g711_mulaw --run-name dummy
 """
@@ -18,7 +18,17 @@ from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
 from zigard.eval.harness import evaluate, save_run
 
-MODELS = {"constant": lambda batch: torch.zeros(len(batch["label"]))}
+def _constant():
+    return lambda batch: torch.zeros(len(batch["wav"]))
+
+
+def _aasist():
+    from zigard.models.aasist import AASISTDetector
+    from zigard.models.base import detector_score_fn
+    return detector_score_fn(AASISTDetector())
+
+
+MODELS = {"constant": _constant, "aasist": _aasist}
 
 
 def main() -> None:
@@ -30,7 +40,7 @@ def main() -> None:
     ap.add_argument("--runs-dir", default=Path("runs"), type=Path)
     args = ap.parse_args()
 
-    results = evaluate(MODELS[args.model], read_manifest(args.manifest), args.presets)
+    results = evaluate(MODELS[args.model](), read_manifest(args.manifest), args.presets)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     save_run(run_dir, results, {"manifest": str(args.manifest), "presets": args.presets, "model": args.model})
     print(results.to_string(index=False))
