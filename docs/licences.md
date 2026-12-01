@@ -33,7 +33,7 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 
 ## 2. MLAAD (Multi-Language Audio Anti-Spoofing Dataset — Fraunhofer AISEC)
 
-- **Role in Zigard:** Held-out "unseen cloner" test audio (Hindi synthetic speech).
+- **Role in Zigard:** Hindi synthetic speech (both seen training systems and held-out unseen-cloner test systems in v1.1).
 - **Confirmed licence:** **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**
 - **Official links:**
   - Official project page (currently version 9): <https://deepfake-total.com/mlaad>
@@ -100,4 +100,4 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 - **Zigard v1 (research & portfolio):** **Svarah** (CC BY 4.0), **ASVspoof 2019 LA** (ODC-By 1.0), and **MLAAD `fake/hi/`** (CC BY-NC 4.0) have confirmed licences and are usable for v1. Skip **HAV-DF** for v1. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
 - **Future commercial / startup path:** **Svarah** and **ASVspoof 2019 LA** permit commercial use with attribution (subject to standard privacy review). **MLAAD (CC BY-NC 4.0)** joins **IndicSynth (CC BY-NC 4.0)** on the non-commercial-only list and must be excluded from any commercial training or evaluation pipeline.
 - **Cross-check note on Kathbath:** The v1 design spec lists **Kathbath** as `CC0`; on [huggingface.co/datasets/ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath), the Hugging Face metadata tag is `cc-by-4.0` while the dataset card text states that the IndicSUPERB data packaging is released under **CC0** (*"no rights reserved"*). Both permit commercial use, and attributing AI4Bharat satisfies either reading.
-- **Cross-check note on IndicSynth:** Verified on [huggingface.co/datasets/vdivyasharma/IndicSynth](https://huggingface.co/datasets/vdivyasharma/IndicSynth) (`gated: False`): licence is **CC BY-NC 4.0** (non-commercial only), and the repository contains **synthetic audio only** (`xtts_v2`, `vits`, `freevc24`; 205,938 Hindi examples) — matching bona fide Hindi speech comes from IndicSUPERB / [ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath).
+- **Cross-check note on IndicSynth:** Verified on [huggingface.co/datasets/vdivyasharma/IndicSynth](https://huggingface.co/datasets/vdivyasharma/IndicSynth) (`gated: False`): licence is **CC BY-NC 4.0** (non-commercial only), and the repository contains **synthetic audio only** (`205,938` Hindi examples). While the dataset README lists `xtts_v2`, `vits`, and `freevc24` across all 12 languages, the Hindi subset (`data/meta/indicsynth_hindi_meta.parquet`) contains only `freevc24` (`104,736`) and `xtts_v2` (`101,202`) — no `vits` — and matching bona fide Hindi speech comes from IndicSUPERB / [ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath).
