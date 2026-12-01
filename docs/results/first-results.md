@@ -51,19 +51,34 @@
 
 ---
 
+## Per-Unseen-System EER (`metrics_by_system.csv`)
+
+*(Paste the generated table from Cell 5 of [notebooks/03_first_results.ipynb](../../notebooks/03_first_results.ipynb) once `runs/*-xlsr-head-v0/metrics_by_system.csv` exists.)*
+
+| System (`test_unseen`) | `n_real` | `n_fake` | Phone-channel mean EER (%) | `clean` EER (%) | Worst preset | Worst EER (%) |
+|---|---:|---:|---:|---:|---|---:|
+| `freevc24` | TBD | TBD | TBD | TBD | TBD | TBD |
+| `mlaad/IndicF5` | TBD | TBD | TBD | TBD | TBD | TBD |
+| `mlaad/VoxCPM2` | TBD | TBD | TBD | TBD | TBD | TBD |
+| `mlaad/Voxtral` | TBD | TBD | TBD | TBD | TBD | TBD |
+| `mlaad/tts_models_multilingual_multi-dataset_bark` | TBD | TBD | TBD | TBD | TBD | TBD |
+
+---
+
 ## Training & Learned XLS-R Layer Weights
 
-- **Best validation checkpoint:** Epoch `TBD` (`val_eer` = `TBD` %, averaged across `clean` and `g711_mulaw`).
-- **Top-3 weighted XLS-R hidden states:** `TBD` *(from Cell 6 of [notebooks/03_first_results.ipynb](../../notebooks/03_first_results.ipynb); 0 = CNN output, 1–24 = Transformer layers)*.
+- **Best validation checkpoint (`history.csv`):** Epoch `TBD` (`val_eer` = `TBD` %, averaged across `clean` and `g711_mulaw`).
+- **Top-3 weighted XLS-R hidden states (`layer_weights.json`, fallback `head.pt` `layer_logits`):** `TBD` *(from Cell 7 of [notebooks/03_first_results.ipynb](../../notebooks/03_first_results.ipynb); 0 = CNN output, 1–24 = Transformer layers)*.
 
 ---
 
 ## Known Limitations
 
 1. **Source-dataset confound (Spec v1.1):** Every real Hindi clip in `hindi_v1.csv` comes from **Kathbath**, while every fake Hindi clip comes from **IndicSynth** or **MLAAD** (and MLAAD uses text-file speaker groups `mlaad/<system>/g<k>` rather than human speaker IDs). Because real and fake labels correlate perfectly with source corpus, any residual recording-condition difference not removed by identical preprocessing (`trim_silence`, ~6.7 kHz `band_limit`, tiling, peak normalisation, and phone-channel simulation) can inflate apparent separation. Adding more real Hindi corpora and matched-source synthetic pairs is required before making strong generalisation claims.
-2. **Licence boundary:** Both IndicSynth and MLAAD are **CC BY-NC 4.0** (non-commercial research and portfolio use only; see [docs/licences.md](../licences.md)). Any commercial deployment requires retraining on permissively licensed data.
-3. **Mobile codec gap:** Mobile **AMR-NB / AMR-WB** is not included in the current preset grid because the installed `ffmpeg` lacks `opencore-amr`.
-4. **Frozen encoder & Hindi-only scope in v0:** Only the lightweight `LayerWeightedHead` is trained here, and Indian-accented English (`Svarah`) is not yet evaluated.
+2. **Bit-depth & container mismatch (16-bit fakes vs. 24-bit reals):** Verified on the downloaded clips in `data/manifests/parts/hindi_indicsynth_kathbath.csv`: **Kathbath** reals are `16 kHz FLAC PCM_24` (24-bit) whereas **IndicSynth** fakes are `24 kHz WAV PCM_16` (16-bit; **MLAAD** WAVs are also 16-bit). Although `load_clip` resamples and normalises to `float32`, the underlying quantization noise floor differs between 16-bit and 24-bit recordings on `clean` audio — another reason phone-channel presets (8-bit G.711 μ-law/A-law, 12 kbps Opus) are our headline metric.
+3. **Licence boundary:** Both IndicSynth and MLAAD are **CC BY-NC 4.0** (non-commercial research and portfolio use only; see [docs/licences.md](../licences.md)). Any commercial deployment requires retraining on permissively licensed data.
+4. **Mobile codec gap:** Mobile **AMR-NB / AMR-WB** is not included in the current preset grid because the installed `ffmpeg` lacks `opencore-amr`.
+5. **Frozen encoder & Hindi-only scope in v0:** Only the lightweight `LayerWeightedHead` is trained here, and Indian-accented English (`Svarah`) is not yet evaluated.
 
 ---
 
