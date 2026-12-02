@@ -16,6 +16,7 @@ import soundfile as sf
 import torch
 import torchaudio.functional as AF
 
+PREPROCESS_VERSION = 1  # bump whenever load_clip's output changes; caches and runs record it
 TARGET_PEAK = 0.95
 BAND_SR = 14000  # band-limit by a round trip through this rate (cutoff ~= 0.95 * 7 kHz)
 TRIM_TOP_DB = 40.0

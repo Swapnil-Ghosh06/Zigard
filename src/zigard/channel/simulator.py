@@ -6,6 +6,10 @@ telephone codec with ffmpeg and returns it at 16 kHz, the same length as the inp
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
+import json
+
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -33,6 +37,12 @@ PRESETS: dict[str, ChannelPreset] = {
     "g722": ChannelPreset(codec="g722", sample_rate=SR),
     "g711_mulaw_noisy": ChannelPreset(codec="pcm_mulaw", sample_rate=8000, snr_db=15.0),
 }
+
+def presets_fingerprint() -> str:
+    """sha256 of the preset definitions, so a cache built under other presets is detectably stale."""
+    spec = json.dumps({k: dataclasses.asdict(v) for k, v in sorted(PRESETS.items())}, sort_keys=True)
+    return hashlib.sha256(spec.encode()).hexdigest()
+
 
 # container format and file suffix for each encoder
 _CONTAINER = {"pcm_mulaw": ("wav", ".wav"), "pcm_alaw": ("wav", ".wav"), "libopus": ("ogg", ".ogg"), "g722": ("g722", ".g722")}

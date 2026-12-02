@@ -63,3 +63,11 @@ def test_store_rejects_other_encoder(tmp_path):
     FeatureStore.open(tmp_path / "feats", encoder="tiny", manifest_path=m, clip_seconds=4.0)
     with pytest.raises(StaleCacheError):
         FeatureStore.open(tmp_path / "feats", encoder="other", manifest_path=m, clip_seconds=4.0)
+
+
+def test_store_rejects_other_preprocess_version(tmp_path, monkeypatch):
+    from zigard.data import audio
+    _store(tmp_path)
+    monkeypatch.setattr(audio, "PREPROCESS_VERSION", audio.PREPROCESS_VERSION + 1)
+    with pytest.raises(StaleCacheError):
+        _store(tmp_path)

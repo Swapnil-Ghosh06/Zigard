@@ -42,7 +42,7 @@ def main() -> None:
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": DEFAULT_ENCODER, "manifest": str(args.manifest),
-                                **dataclasses.asdict(cfg)})
+                                **dataclasses.asdict(cfg)}, store_meta=store.meta)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "score"]].to_csv(run_dir / "scores.csv", index=False)
     history.to_csv(run_dir / "history.csv", index=False)

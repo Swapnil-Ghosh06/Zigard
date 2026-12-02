@@ -86,8 +86,11 @@ def evaluate(
     return summarize(score_clips(score_fn, manifest, presets, splits, batch_size))
 
 
-def save_run(run_dir: Path, results: pd.DataFrame, config: dict) -> None:
+def save_run(run_dir: Path, results: pd.DataFrame, config: dict, store_meta: dict | None = None) -> None:
+    """Write metrics.csv and config.json; config.json also records the run's provenance (git, preprocessing)."""
+    from zigard.provenance import run_provenance
+
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     results.to_csv(run_dir / "metrics.csv", index=False)
-    (run_dir / "config.json").write_text(json.dumps(config, indent=2))
+    (run_dir / "config.json").write_text(json.dumps({**config, "provenance": run_provenance(store_meta)}, indent=2))

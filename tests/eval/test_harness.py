@@ -57,7 +57,9 @@ def test_save_run_writes_files(tmp_path, manifest):
     run = tmp_path / "runs" / "r1"
     save_run(run, res, {"model": "oracle", "presets": ["clean"]})
     assert (run / "metrics.csv").exists()
-    assert json.loads((run / "config.json").read_text()) == {"model": "oracle", "presets": ["clean"]}
+    cfg = json.loads((run / "config.json").read_text())
+    assert {k: cfg[k] for k in ("model", "presets")} == {"model": "oracle", "presets": ["clean"]}
+    assert "provenance" in cfg
 
 
 def test_summarize_matches_evaluate(manifest):

@@ -30,7 +30,11 @@ class FeatureStore:
     @classmethod
     def open(cls, root: Path, encoder: str, manifest_path: Path, clip_seconds: float) -> FeatureStore:
         root = Path(root)
-        meta = {"encoder": encoder, "manifest_sha256": file_sha256(manifest_path), "clip_seconds": clip_seconds}
+        from zigard.channel.simulator import presets_fingerprint
+        from zigard.data import audio
+
+        meta = {"encoder": encoder, "manifest_sha256": file_sha256(manifest_path), "clip_seconds": clip_seconds,
+                "preprocess_version": audio.PREPROCESS_VERSION, "presets_fingerprint": presets_fingerprint()}
         meta_file = root / "meta.json"
         if meta_file.exists():
             old = json.loads(meta_file.read_text())

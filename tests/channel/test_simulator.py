@@ -67,3 +67,10 @@ def test_random_channel_returns_known_preset():
     out, name = random_channel(_sine(440), np.random.default_rng(3))
     assert name in PRESETS
     assert out.dtype == np.float32
+
+
+def test_presets_fingerprint_changes_with_presets(monkeypatch):
+    import dataclasses
+    before = simulator.presets_fingerprint()
+    monkeypatch.setitem(simulator.PRESETS, "clean", dataclasses.replace(simulator.PRESETS["clean"], snr_db=10.0))
+    assert simulator.presets_fingerprint() != before
