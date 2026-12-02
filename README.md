@@ -57,6 +57,10 @@ zero-shot. Lower is better for both metrics. Full tables:
 - These numbers come with caveats. The original real clips all came from one corpus. Work in
   progress tests whether that inflated them: see [Shortcut checks](#shortcut-checks-confounds).
 
+![Zigard v0 EER vs. zero-shot AASIST and per held-out cloning tool](docs/results/assets/zigard_v0_results.png)
+
+> **Demo:** *Demo GIF to follow* once `zigard.predict` (`F17`), calibrated verdicts (`F18`), and the Gradio upload-a-clip app (`A9`) are built. Full model card: [docs/model-card.md](docs/model-card.md).
+
 ---
 
 ## How it works
