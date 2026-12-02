@@ -79,3 +79,34 @@ def test_summarize_by_system(manifest):
     assert set(res.system) == {"sysA"}
     assert (res.eer == 0).all()
     assert list(res.columns) == ["split", "preset", "system", "n_real", "n_fake", "eer", "fpr_at_fnr5"]
+
+
+def _zero(batch):
+    return torch.zeros(len(batch["wav"]))
+
+
+def test_score_clips_prints_progress(manifest, capsys):
+    from zigard.eval.harness import score_clips
+    score_clips(_zero, manifest, ["clean"], splits=("test",), every=2)
+    assert "test/clean: 2/8" in capsys.readouterr().out
+
+
+def test_score_clips_skips_failing_clip(manifest):
+    from zigard.eval.harness import score_clips
+    bad = manifest[manifest.split == "test"].path.iloc[1]
+    with open(bad, "wb") as f:
+        f.write(b"not audio at all")
+    frame = score_clips(_zero, manifest, ["clean"], splits=("test",))
+    fails = frame.attrs["failures"]
+    assert fails.path.tolist() == [bad] and list(fails.columns) == ["split", "preset", "idx", "path", "error"]
+    assert bad not in set(frame.path) and len(frame) == 7
+
+
+def test_score_clips_same_scores_with_threads(manifest):
+    from zigard.eval.harness import score_clips
+    def energy(batch):
+        return batch["wav"].pow(2).mean(1)
+    a = score_clips(energy, manifest, ["clean", "g711_mulaw"], workers=1, batch_size=3)
+    b = score_clips(energy, manifest, ["clean", "g711_mulaw"], workers=4, batch_size=5)
+    pd.testing.assert_frame_equal(a, b)
+    assert "source" in a.columns

@@ -38,3 +38,28 @@ def test_head_keeps_per_layer_offsets():
     shifted = x.clone()
     shifted[:, 1] += 1.0
     assert not torch.allclose(head.normalized(x), head.normalized(shifted))
+
+
+def test_load_head_roundtrip(tmp_path):
+    from zigard.models.head import load_head
+    torch.manual_seed(0)
+    head = LayerWeightedHead(n_layers=3, feat_dim=4, hidden=8)
+    head.set_normalization(torch.randn(3, 4), torch.rand(3, 4) + 0.5)
+    torch.save(head.state_dict(), tmp_path / "head.pt")
+    (tmp_path / "config.json").write_text('{"hidden": 8, "dropout": 0.2}')
+    x = torch.randn(2, 3, 4)
+    loaded = load_head(tmp_path)
+    assert not loaded.training
+    assert torch.allclose(loaded(x), head.eval()(x))
+
+
+def test_load_head_from_v0_style_config(tmp_path):
+    import json
+    from zigard.models.head import load_head
+    head = LayerWeightedHead(n_layers=25, feat_dim=2048)  # v0: default hidden 256, dropout 0.2
+    torch.save(head.state_dict(), tmp_path / "head.pt")
+    v0 = {"model": "xlsr-head", "encoder": "facebook/wav2vec2-xls-r-300m", "manifest": "data/manifests/hindi_v1.csv",
+          "epochs": 30, "lr": 0.001, "weight_decay": 0.01, "batch_size": 64, "patience": 5, "hidden": 256,
+          "dropout": 0.2, "seed": 0, "presets": ["clean"], "val_presets": ["clean"]}
+    (tmp_path / "config.json").write_text(json.dumps(v0))
+    assert load_head(tmp_path).layer_weights().shape == (25,)

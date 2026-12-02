@@ -13,7 +13,7 @@ import torch
 FAILURE_COLUMNS = ["idx", "path", "stage", "error"]
 
 
-def _load(ds, i: int):
+def load_with_retry(ds, i: int):
     """ds[i], retried once; returns (item, None) or (None, error)."""
     for attempt in range(2):
         try:
@@ -57,7 +57,7 @@ def encode_split(
     t0 = time.time()
     with ThreadPoolExecutor(workers) as pool:
         batch = []
-        for i, (item, err) in enumerate(pool.map(lambda j: _load(ds, j), range(len(ds))), 1):
+        for i, (item, err) in enumerate(pool.map(lambda j: load_with_retry(ds, j), range(len(ds))), 1):
             if err is not None:
                 fail(i - 1, "load", err)
             else:

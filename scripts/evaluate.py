@@ -1,7 +1,8 @@
 """Evaluate a model on a manifest across phone-channel presets.
 
-Models: `constant` (EER 0.5, a wiring check) and `aasist` (published AASIST, zero-shot;
-run `scripts/download_weights.py aasist` first).
+Models: `constant` (EER 0.5, a wiring check), `aasist` (published AASIST, zero-shot;
+run `scripts/download_weights.py aasist` first) and `zigard` (XLS-R run live + the head of
+a training run, `--head runs/<date>-xlsr-head-v0`).
 
     uv run python scripts/evaluate.py --manifest data/manifests/x.csv --presets clean g711_mulaw --run-name dummy
 """
@@ -30,7 +31,14 @@ def _aasist():
     return detector_score_fn(AASISTDetector())
 
 
-MODELS = {"constant": _constant, "aasist": _aasist}
+def _zigard(head_dir: Path):
+    from zigard.models.base import detector_score_fn
+    from zigard.models.head import XLSRDetector, load_head
+    from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
+    return detector_score_fn(XLSRDetector(SSLEncoder(DEFAULT_ENCODER), load_head(head_dir)))
+
+
+MODELS = {"constant": _constant, "aasist": _aasist, "zigard": _zigard}
 
 
 def main() -> None:
@@ -38,22 +46,32 @@ def main() -> None:
     ap.add_argument("--manifest", required=True, type=Path)
     ap.add_argument("--presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS))
     ap.add_argument("--model", default="constant", choices=sorted(MODELS))
+    ap.add_argument("--head", type=Path, help="zigard only: training run directory with head.pt + config.json")
+    ap.add_argument("--splits", nargs="+", default=["test", "test_unseen"])
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", default=Path("runs"), type=Path)
     ap.add_argument("--raw-control", action="store_true",
                     help="aasist only: also score AASIST's own input recipe (no Zigard preprocessing) as preset 'raw'")
     args = ap.parse_args()
 
+    if (args.model == "zigard") != (args.head is not None):
+        ap.error("--head is required with --model zigard and only valid with it")
     manifest = read_manifest(args.manifest)
-    frame = score_clips(MODELS[args.model](), manifest, args.presets)
+    model = MODELS[args.model](args.head) if args.model == "zigard" else MODELS[args.model]()
+    frame = score_clips(model, manifest, args.presets, splits=tuple(args.splits))
+    failures = frame.attrs.pop("failures")
     if args.raw_control:
         frame = pd.concat([frame, _aasist_raw(manifest)], ignore_index=True)
     results = summarize(frame)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     save_run(run_dir, results, {"manifest": str(args.manifest), "presets": args.presets, "model": args.model,
-                                "raw_control": args.raw_control})
+                                "raw_control": args.raw_control, "splits": args.splits,
+                                "head": str(args.head) if args.head else None, "n_failed": len(failures)})
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
-    frame[["split", "preset", "path", "label", "system", "score"]].to_csv(run_dir / "scores.csv", index=False)
+    frame[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(run_dir / "scores.csv", index=False)
+    if len(failures):
+        failures.to_csv(run_dir / "failures.csv", index=False)
+        print(f"{len(failures)} clips failed to load; see {run_dir / 'failures.csv'}")
     print(results[results.language == "all"].to_string(index=False))
     print(f"\nsaved to {run_dir}")
 

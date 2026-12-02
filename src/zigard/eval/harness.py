@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import DataLoader
+from torch.utils.data import default_collate
 
 from zigard.data.dataset import ClipDataset
 from zigard.eval.metrics import compute_eer, fpr_at_fnr
@@ -52,27 +54,55 @@ def summarize_by_system(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=SYSTEM_COLUMNS)
 
 
+FAILURE_COLUMNS = ["split", "preset", "idx", "path", "error"]
+
+
 def score_clips(
     score_fn: ScoreFn,
     manifest: pd.DataFrame,
     presets: list[str],
     splits: tuple[str, ...] = ("test", "test_unseen"),
     batch_size: int = 16,
+    workers: int = 4,
+    every: int = 500,
 ) -> pd.DataFrame:
-    """Manifest rows of `splits`, one per preset, with a `preset` and `score` column."""
-    frames = []
+    """Manifest rows of `splits`, one per preset, with a `preset` and `score` column.
+
+    Clips load in a thread pool (ffmpeg channel round trips dominate); a clip that fails to load is
+    retried once, then left out and listed in `frame.attrs["failures"]`.
+    """
+    from zigard.features.encode import load_with_retry
+
+    frames, failures = [], []
     for split in splits:
         if not (manifest.split == split).any():
             continue
         for preset in presets:
             ds = ClipDataset(manifest, split, channel=preset)
-            scores, idxs = [], []
-            with torch.no_grad():
-                for batch in DataLoader(ds, batch_size=batch_size):
-                    scores.append(score_fn(batch).detach().float().cpu().numpy().reshape(-1))
-                    idxs.append(batch["idx"].numpy())
-            frames.append(ds.df.iloc[np.concatenate(idxs)].assign(preset=preset, score=np.concatenate(scores)))
-    return pd.concat(frames, ignore_index=True)
+            scores, idxs, batch, t0 = [], [], [], time.time()
+
+            def flush(batch):
+                with torch.no_grad():
+                    scores.append(score_fn(default_collate(batch)).detach().float().cpu().numpy().reshape(-1))
+                idxs.append(np.array([int(b["idx"]) for b in batch]))
+
+            with ThreadPoolExecutor(workers) as pool:
+                for i, (item, err) in enumerate(pool.map(lambda j: load_with_retry(ds, j), range(len(ds))), 1):
+                    if err is not None:
+                        failures.append(dict(split=split, preset=preset, idx=i - 1, path=ds.df.path.iloc[i - 1],
+                                             error=f"{type(err).__name__}: {err}"))
+                    else:
+                        batch.append(item)
+                    if len(batch) == batch_size or (i == len(ds) and batch):
+                        flush(batch)
+                        batch = []
+                    if i % every == 0:
+                        print(f"  {split}/{preset}: {i}/{len(ds)}, {i / (time.time() - t0):.1f} clips/s", flush=True)
+            if idxs:
+                frames.append(ds.df.iloc[np.concatenate(idxs)].assign(preset=preset, score=np.concatenate(scores)))
+    frame = pd.concat(frames, ignore_index=True)
+    frame.attrs["failures"] = pd.DataFrame(failures, columns=FAILURE_COLUMNS)
+    return frame
 
 
 def evaluate(

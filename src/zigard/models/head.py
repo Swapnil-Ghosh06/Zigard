@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import torch
 from torch import nn
 
@@ -47,3 +50,14 @@ class XLSRDetector(Detector):
         feats = self.encoder.encode(wav).half().float()
         dev = next(self.head.parameters()).device
         return self.head(feats.to(dev)).to(wav.device)
+
+
+def load_head(run_dir: Path) -> LayerWeightedHead:
+    """The trained head of a run (`head.pt` + `hidden`/`dropout` from `config.json`), in eval mode."""
+    run_dir = Path(run_dir)
+    cfg = json.loads((run_dir / "config.json").read_text())
+    state = torch.load(run_dir / "head.pt", map_location="cpu")
+    n_layers, feat_dim = state["feat_mean"].shape
+    head = LayerWeightedHead(n_layers, feat_dim, cfg.get("hidden", 256), cfg.get("dropout", 0.2))
+    head.load_state_dict(state)
+    return head.eval()
