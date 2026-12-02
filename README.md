@@ -1,10 +1,28 @@
+<div align="center">
+
+<img src="docs/results/assets/zigard_logo.svg" width="68" alt="Zigard logo" />
+
 # Zigard
 
 **Detecting cloned voices in Indian phone-call audio.**
 
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![uv](https://img.shields.io/badge/managed%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![Tests](https://img.shields.io/badge/pytest-163%20passing-16a34a)](#conventions-provenance--testing)
+[![Model](https://img.shields.io/badge/model-Zigard%20v1%20(XLS--R%20300M)-0f172a)](docs/model-card.md)
+[![Status](https://img.shields.io/badge/status-research%20prototype%20(CC%20BY--NC)-d97706)](docs/licences.md)
+
+[Demo & Live Scoring](#demo--live-scoring) · [Results & Graphs](#results--diagnostics) · [Architecture](#how-it-works) · [Datasets & Licences](#datasets-and-licences) · [Pipeline](#setup--end-to-end-pipeline) · [Python & CLI](#using-zigard-from-python--cli) · [Pilot Brief](docs/pitch/one-pager.md)
+
+</div>
+
 Zigard is a speech anti-spoofing detector built for Indian telephony audio. It takes a recording of a voice call, standardises format and bandwidth so dataset artefacts cannot leak, simulates narrowband phone codecs (`G.711 μ-law/A-law`, `Opus`, `G.722`), and scores how likely it is that the voice is synthetic (text-to-speech or voice conversion) rather than a real human speaker. **v1** targets **Hindi**, with **v2 / v2-commercial** (`F13`) expanding speaker and tool diversity and **Indian English** (`F16`) planned next.
 
 Most public deepfake-voice detectors are trained on studio-quality English. Fraud calls in India are neither: they are spoken in Indian languages and arrive through lossy 8 kHz telephony channels that strip away the high-frequency cues studio detectors rely on. In our benchmark, an off-the-shelf English detector (**AASIST**, ASVspoof 2019 LA) scores **49.6%–74.7% EER** on Hindi phone calls — around or worse than random chance — while **Zigard v1** reaches **0.28%–0.70% EER** on seen cloning tools and **6.91%–8.09% EER** across all six presets on **held-out cloning systems never seen in training**.
+
+| Metric | Seen Cloners (`test`, 6 presets) | Held-Out Cloners (`test_unseen`, 6 presets) | Whole-Call Check (`~60 s`) | Automated Tests |
+|---|---|---|---|---|
+| **Zigard v1** | **0.28%–0.70% EER** (`0.00%` FPR@5%FNR) | **6.91%–8.09% EER** (`10.16%–13.40%` FPR@5%FNR) | **100%** unseen fakes caught · **12%** real false alarms | **163 passing** |
 
 > **Status:** research prototype, not a commercial product. `v1` relies on `CC BY-NC 4.0` synthetic datasets ([IndicSynth](https://huggingface.co/datasets/vdivyasharma/IndicSynth) and [MLAAD](https://huggingface.co/datasets/mueller91/MLAAD)) and must not be deployed commercially or used to make automated decisions about real people. See [Datasets and licences](#datasets-and-licences), [Model card](docs/model-card.md), and the [Pilot one-pager](docs/pitch/one-pager.md).
 
@@ -37,6 +55,16 @@ Most public deepfake-voice detectors are trained on studio-quality English. Frau
 ```bash
 uv run python demo/app.py
 ```
+
+### Interface gallery (`demo/app.py`)
+
+| Initial Studio View (`0:00`) | Authentic Real Call (`Likely Real`, `10.8%`) |
+|---|---|
+| ![Empty Gradio studio view with halftone waveform](docs/results/assets/demo_screenshot_empty.png) | ![Real Hindi clip scored Likely Real at 10.8th percentile](docs/results/assets/demo_screenshot_real.png) |
+
+| Synthetic Clone (`Likely Cloned`, `~100%`) | Multi-Window Timeline & Suspicious Ranges (`A17`) |
+|---|---|
+| ![Cloned Hindi clip scored Likely Cloned with red 4 s bars](docs/results/assets/demo_screenshot_cloned.png) | ![Mixed 22.4 s timeline showing green real, grey skipped, amber unsure, and red cloned bars plus top 3 suspicious ranges](docs/results/assets/demo_screenshot_timeline.png) |
 
 The Gradio interface ([demo/app.py](demo/app.py)) wraps `zigard.predict.Predictor` on `runs/2026-12-02-xlsr-head-v1` and handles recordings of any length (`≥ 1 s` speech after silence trimming):
 
@@ -128,11 +156,9 @@ In the `~60 s` whole-call demo check (used in [docs/pitch/one-pager.md](docs/pit
 
 ## How it works
 
-```
-audio file ─► load_clip ─► channel simulator ─► 4 s crops ─► XLS-R 300M (frozen) ─► LayerWeightedHead ─► calibration ─► verdict
-              (pp v2)      (ffmpeg codec)                   25 hidden states       learned layer mix    val real      Likely Real /
-                                                            mean+std (2048-D)      + MLP (525k)         percentiles   Unsure / Cloned
-```
+![Zigard end-to-end architecture from audio preprocessing and phone-channel simulation through XLS-R 300M and calibrated 4 s verdict](docs/results/assets/zigard_pipeline.png)
+
+![Spectrograms of the same 4 s real Hindi clip across clean, g711_mulaw, opus_nb, and g711_mulaw_noisy showing the 4 kHz narrowband wall](docs/results/assets/zigard_channel_spectrograms.png)
 
 ### 1. Preprocessing (`zigard.data.audio.load_clip`, `PREPROCESS_VERSION = 2`)
 
@@ -401,3 +427,10 @@ Two coding agents collaborate under [AGENTS.md](AGENTS.md), with shared tasks tr
 - **F15:** Fine-tune top XLS-R layers.
 - **F16:** Indian English (`Svarah` reals + English fakes).
 - **F20:** In-the-wild sanity check on `20–50` publicly posted deepfake-call clips.
+
+---
+
+## Credits
+
+- **Backbone:** `facebook/wav2vec2-xls-r-300m` (Apache 2.0) and zero-shot baseline `clovaai/aasist` (MIT).
+- **Logo icon:** Stacked-diamond icon adapted from [Gradio](https://www.gradio.app/) (`logo.svg`, Apache License 2.0).
