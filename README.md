@@ -42,7 +42,7 @@ never saw during training.
 
 Zigard v0 (frozen XLS-R 300M plus a small trained head) compared with a published AASIST model used
 zero-shot. Lower is better for both metrics. Full tables:
-[docs/results/first-results.md](docs/results/first-results.md).
+[v1 (with FLEURS + before/after)](docs/results/v1-results.md) · [v0](docs/results/first-results.md).
 
 | Split | Condition | AASIST EER | Zigard v0 EER | Zigard v0 FPR @ 5% FNR |
 |---|---|---:|---:|---:|
@@ -57,7 +57,7 @@ zero-shot. Lower is better for both metrics. Full tables:
 - These numbers come with caveats. The original real clips all came from one corpus. Work in
   progress tests whether that inflated them: see [Shortcut checks](#shortcut-checks-confounds).
 
-![Zigard v0 EER vs. zero-shot AASIST and per held-out cloning tool](docs/results/assets/zigard_v0_results.png)
+![Zigard v1 EER across all 6 phone presets and before/after ablation on held-out cloners](docs/results/assets/zigard_v1_results.png)
 
 > **Demo:** *Demo GIF to follow* once `zigard.predict` (`F17`), calibrated verdicts (`F18`), and the Gradio upload-a-clip app (`A9`) are built. Full model card: [docs/model-card.md](docs/model-card.md).
 
