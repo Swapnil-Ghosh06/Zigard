@@ -59,7 +59,9 @@ zero-shot. Lower is better for both metrics. Full tables:
 
 ![Zigard v1 EER across all 6 phone presets and before/after ablation on held-out cloners](docs/results/assets/zigard_v1_results.png)
 
-> **Demo:** *Demo GIF to follow* once `zigard.predict` (`F17`), calibrated verdicts (`F18`), and the Gradio upload-a-clip app (`A9`) are built. Full model card: [docs/model-card.md](docs/model-card.md).
+![Zigard Gradio demo showing a real Hindi clip scored LIKELY REAL (green) and a cloned clip scored LIKELY CLONED (red)](docs/results/assets/zigard_demo.gif)
+
+> **Try it locally:** `uv run python demo/app.py` (uses `runs/2026-12-02-xlsr-head-v1`). Full model card: [docs/model-card.md](docs/model-card.md).
 
 ---
 
