@@ -99,7 +99,9 @@ Same shape for each; one task and one commit per tool so a tool that will not ru
 - Create: `scripts/gen/<t>/pyproject.toml` (own uv project, only if deps conflict with the main env; else use the main env), `scripts/gen/<t>/run.py` (`synth(job) -> (wav, sr)` + `run_jobs`), `scripts/plan_jobs.py` (once, Task 4: `--tool <t> --n <N>` writes `data/gen/<t>/jobs.csv`).
 - Test: `tests/data/test_generate.py` already covers planning/runner; each tool adds no unit test (its `synth` wraps a third-party model).
 
-**Amounts:** `chatterbox_mtl` 2,000; `indic_parler` 2,000; `openvoice_v2` 2,000; `indicf5_own` 1,000.
+**Amounts:** `chatterbox_mtl` **500** (user, 2026-12-02: ~25 s/clip on MPS); `indic_parler` 2,000; `openvoice_v2` 2,000; `indicf5_own` 1,000.
+
+**Run rules (user, 2026-12-02):** daytime only, in chunks (`--limit`), never overnight. Before any full run, time the tool on a few clips and tell the user the expected hours; start only on their yes.
 
 - [ ] **Step 1: Plan jobs** — `uv run python scripts/plan_jobs.py --tool <t> --n <N>`. Expected: job counts per split ≈ 70/15/15 (IndicF5: all `test_unseen`).
 - [ ] **Step 2: Smoke** — run the tool on 3 jobs (`--limit 3`). Expected: 3 WAVs, 4–15 s, audibly Hindi speech; for clone tools, voice plausibly the reference's. Record time per clip and device (MPS or CPU) in the ledger.
