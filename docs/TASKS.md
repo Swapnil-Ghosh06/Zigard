@@ -16,7 +16,7 @@
 | A4 | Notebooks: manifest is now `data/manifests/hindi_v1.csv`, script is `scripts/fetch_hindi.py`, `check_no_leaks(df, ["freevc24"])` takes the held-out list; audit cell should read native sample rate with `sf.info`, not report `SR` for the ffmpeg fallback | Antigravity | done |
 | A5 | `notebooks/03_first_results.ipynb`: EER per preset (seen vs unseen, AASIST vs Zigard v0), EER per unseen system from `metrics_by_system.csv`, training curve (`history.csv`) and learned layer weights (`layer_weights.json`) | Antigravity | ready (run once the AASIST results land; M3/M5 don't block it) |
 | A6 | `docs/results/first-results.md`: 1-page write-up of first results incl. source-confound limitation and 16-bit fakes vs 24-bit reals (Kathbath PCM_24, IndicSynth PCM_16) | Antigravity | drafted (fill once the AASIST results land) |
-| F9 | MLAAD Hindi + manifest builder, AASIST baseline, XLS-R feature cache, Zigard v0 head (plan 2026-12-01) | Claude Code | in progress |
+| F9 | MLAAD Hindi + manifest builder, AASIST baseline, XLS-R feature cache, Zigard v0 head (plan 2026-12-01) | Claude Code | done (runs/2026-12-01-xlsr-head-v0, runs/2026-12-02-aasist-zeroshot) |
 
 ## Backlog (not started; the next plan picks from here)
 
