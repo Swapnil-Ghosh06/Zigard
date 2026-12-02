@@ -89,7 +89,7 @@ def render_placeholder_verdict() -> str:
     return (
         "<div style='padding: 20px; border-radius: 12px; border: 1px dashed #cbd5e1; "
         "background: #f8fafc; text-align: center; color: #475569;'>"
-        "<div style='font-size: 1.15rem; font-weight: 600;'>Upload an audio file (≥ 1 s) to score</div>"
+        "<div style='font-size: 1.15rem; font-weight: 600; color: #475569;'>Upload an audio file (≥ 1 s) to score</div>"
         "</div>"
     )
 
@@ -100,7 +100,7 @@ def render_error_verdict(reason: str) -> str:
     return (
         "<div style='padding: 20px; border-radius: 12px; border: 2px solid #94a3b8; "
         "background: #f1f5f9; text-align: center; color: #1e293b;'>"
-        f"<div style='font-size: 1.35rem; font-weight: 700;'>{msg}</div>"
+        f"<div style='font-size: 1.35rem; font-weight: 700; color: #1e293b;'>{msg}</div>"
         "</div>"
     )
 
