@@ -39,6 +39,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
 | F16 | Indian English: Svarah reals + English fakes | Claude Code | backlog |
 | F20 | In-the-wild sanity check: score 20–50 publicly posted deepfake-call clips (licence recorded in `data/SOURCES.md`) | Claude Code | backlog |
+| A12 | `docs/licences.md`: add FLEURS Hindi (`google/fleurs`, CC BY 4.0, ungated); no speaker ids, relies on FLEURS's train vs dev/test speaker separation | Antigravity | todo |
 | A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | done |
 
 **Product**
