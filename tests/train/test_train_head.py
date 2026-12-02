@@ -8,7 +8,7 @@ from zigard.train.train_head import HeadConfig, train_head
 PRESETS = ["clean", "g711_mulaw"]
 
 
-def _setup(tmp_path, seed=0):
+def _setup(tmp_path, seed=0, shift=2.0):
     rng = np.random.default_rng(seed)
     rows = []
     for split, n in [("train", 1000), ("val", 200)]:
@@ -23,7 +23,7 @@ def _setup(tmp_path, seed=0):
         sub = manifest[manifest.split == split].reset_index(drop=True)
         for preset in PRESETS:
             feats = rng.standard_normal((len(sub), 6, 8)).astype(np.float32)
-            feats[sub.label.to_numpy() == 1, 5, :] += 2.0  # fakes differ in layer 5 (Bayes EER ~0.2%)
+            feats[sub.label.to_numpy() == 1, 5, :] += shift  # fakes differ in layer 5 (Bayes EER ~0.2%)
             store.write(split, preset, feats, np.arange(len(sub)))
     return store, manifest
 
@@ -32,7 +32,7 @@ def test_train_head_separable(tmp_path):
     store, manifest = _setup(tmp_path)
     head, hist = train_head(store, manifest, HeadConfig(epochs=30, presets=PRESETS, val_presets=PRESETS, hidden=16))
     assert hist.val_eer.min() < 0.05
-    assert list(hist.columns) == ["epoch", "train_loss", "val_eer"]
+    assert list(hist.columns) == ["epoch", "train_loss", "val_loss", "val_eer"]
 
 
 def test_train_head_reproducible(tmp_path):
@@ -66,3 +66,19 @@ def test_load_split_rejects_duplicate_idx(tmp_path):
     store.write("val", "clean", feats, idx)
     with pytest.raises(ValueError):
         load_split(store, manifest, "val", PRESETS)
+
+
+def test_saturated_val_eer_does_not_stop_training(tmp_path):
+    store, manifest = _setup(tmp_path, shift=8.0)
+    _, hist = train_head(store, manifest, HeadConfig(epochs=15, patience=2, lr=1e-2, presets=PRESETS, val_presets=PRESETS, hidden=16))
+    first_zero = int((hist.val_eer == 0).idxmax())
+    assert hist.val_eer.iloc[first_zero] == 0.0  # val saturates
+    assert len(hist) > first_zero + 3  # EER-based stopping (ties = no improvement) would end at first_zero + 3
+
+
+def test_single_class_val_does_not_crash(tmp_path):
+    store, manifest = _setup(tmp_path)
+    manifest = manifest.copy()
+    manifest.loc[manifest.split == "val", "label"] = 0
+    head, hist = train_head(store, manifest, HeadConfig(epochs=3, presets=PRESETS, val_presets=PRESETS, hidden=16))
+    assert hist.val_eer.isna().all() and hist.val_loss.notna().all() and head is not None
