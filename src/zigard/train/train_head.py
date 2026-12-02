@@ -31,7 +31,7 @@ class HeadConfig:
 
 
 def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
-               presets: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+               presets: list[str], mask: pd.Series | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """-> feats [P, N', L, F] float16, labels [N'], keep [N'].
 
     `keep` = sorted positions (into the split-filtered manifest) cached in *every* preset; clips that
@@ -45,10 +45,13 @@ def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
             raise ValueError(f"{split}/{preset}: cache idx has duplicates or rows outside the split ({len(sub)} clips)")
         cached.append((feats, idx))
     keep = np.arange(len(sub))
+    if mask is not None:
+        keep = np.flatnonzero(mask[manifest.split == split].to_numpy())
+    wanted = len(keep)
     for _, idx in cached:
         keep = np.intersect1d(keep, idx)
-    if len(keep) < len(sub):
-        print(f"{split}: {len(sub) - len(keep)} of {len(sub)} clips missing from the cache", flush=True)
+    if len(keep) < wanted:
+        print(f"{split}: {wanted - len(keep)} of {wanted} clips missing from the cache", flush=True)
     stacks = []
     for feats, idx in cached:
         pos = np.empty(len(sub), dtype=np.int64)
@@ -93,10 +96,12 @@ def _val_loss(scores: list[torch.Tensor], labels: np.ndarray, loss_fn: nn.Module
         return float(np.mean([loss_fn(s, y).item() for s in scores]))
 
 
-def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig) -> tuple[LayerWeightedHead, pd.DataFrame]:
+def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
+               train_mask: pd.Series | None = None) -> tuple[LayerWeightedHead, pd.DataFrame]:
+    """`train_mask` (bool per manifest row) leaves False rows out of train and val."""
     torch.manual_seed(cfg.seed)
-    train_x, train_y, _ = load_split(store, manifest, "train", cfg.presets)
-    val_x, val_y, _ = load_split(store, manifest, "val", cfg.val_presets)
+    train_x, train_y, _ = load_split(store, manifest, "train", cfg.presets, mask=train_mask)
+    val_x, val_y, _ = load_split(store, manifest, "val", cfg.val_presets, mask=train_mask)
     n_presets, n, n_layers, feat_dim = train_x.shape
     head = LayerWeightedHead(n_layers, feat_dim, cfg.hidden, cfg.dropout)
     head.set_normalization(*_feature_stats(train_x))

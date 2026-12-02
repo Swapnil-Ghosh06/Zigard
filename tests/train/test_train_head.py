@@ -82,3 +82,22 @@ def test_single_class_val_does_not_crash(tmp_path):
     manifest.loc[manifest.split == "val", "label"] = 0
     head, hist = train_head(store, manifest, HeadConfig(epochs=3, presets=PRESETS, val_presets=PRESETS, hidden=16))
     assert hist.val_eer.isna().all() and hist.val_loss.notna().all() and head is not None
+
+
+def test_load_split_mask_drops_rows_but_keeps_positions(tmp_path):
+    from zigard.train.train_head import load_split
+    store, manifest = _setup(tmp_path)
+    mask = pd.Series(True, index=manifest.index)
+    mask[manifest[(manifest.split == "train")].index[:10]] = False  # first 10 train clips may not be trained on
+    x, y, keep = load_split(store, manifest, "train", PRESETS, mask=mask)
+    full_x, full_y, _ = load_split(store, manifest, "train", PRESETS)
+    assert keep.tolist() == list(range(10, 1000)) and len(y) == 990
+    assert (x == full_x[:, 10:]).all() and (y == full_y[10:]).all()  # features still aligned
+
+
+def test_train_head_with_mask_runs(tmp_path):
+    store, manifest = _setup(tmp_path)
+    mask = pd.Series(manifest.index % 3 != 0, index=manifest.index)
+    head, hist = train_head(store, manifest, HeadConfig(epochs=3, presets=PRESETS, val_presets=PRESETS, hidden=16),
+                            train_mask=mask)
+    assert len(hist) == 3
