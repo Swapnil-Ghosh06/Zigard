@@ -209,3 +209,11 @@ def test_drop_short_after_trim(tmp_path):
     kept, dropped = drop_short(df, min_seconds=4.0)
     assert kept.path.tolist() == [str(long_)]
     assert dropped.path.tolist() == [str(short_)]
+
+
+def test_fleurs_row():
+    from zigard.data.sources import FLEURS_SPLITS, fleurs_row
+    r = fleurs_row({"id": 1766, "gender": 0}, "x.wav", "validation")
+    assert r == dict(path="x.wav", label=0, speaker="fleurs/validation/1766", language="hi",
+                     system="bonafide", split="", source="fleurs")
+    assert FLEURS_SPLITS == {"train": "train", "validation": "val", "test": "test"}

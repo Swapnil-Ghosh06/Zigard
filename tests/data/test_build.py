@@ -57,3 +57,27 @@ def test_build_rejects_unknown_heldout():
 
 def test_build_passes_leak_check():
     check_no_leaks(build_manifest(_parts(), HELDOUT, _fixed()), HELDOUT)
+
+
+def _fleurs():
+    from zigard.data.sources import FLEURS_SPLITS, fleurs_row
+    rows = [fleurs_row({"id": i}, f"fl-{s}-{i}.wav", s) for s in FLEURS_SPLITS for i in range(4)]
+    part = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
+    return part, {r["speaker"]: FLEURS_SPLITS[r["speaker"].split("/")[1]] for r in rows}
+
+
+def test_build_keeps_fleurs_in_its_split():
+    part, fixed = _fleurs()
+    df = build_manifest([*_parts(), part], HELDOUT, {**_fixed(), **fixed})
+    fl = df[df.source == "fleurs"]
+    by = fl.groupby(fl.speaker.str.split("/").str[1]).split.agg(set)
+    assert by["train"] == {"train"} and by["validation"] == {"val"} and by["test"] == {"test", "test_unseen"}
+
+
+def test_build_unchanged_for_existing_rows_when_fleurs_added():
+    part, fixed = _fleurs()
+    a = build_manifest(_parts(), HELDOUT, _fixed())
+    b = build_manifest([*_parts(), part], HELDOUT, {**_fixed(), **fixed})
+    key = ["path", "split"]
+    b = b[b.source != "fleurs"]
+    assert a[key].sort_values(key).reset_index(drop=True).equals(b[key].sort_values(key).reset_index(drop=True))

@@ -46,6 +46,18 @@ def mlaad_row(record: dict, audio_path: str, system_folder: str, lang: str = LAN
     return _row(audio_path, 1, f"{system}/g{group}", system, "mlaad", lang)
 
 
+# FLEURS split -> Zigard split. FLEURS has no speaker ids, but its train speakers differ from its
+# validation/test speakers, so keeping its splits keeps speakers apart.
+FLEURS_SPLITS = {"train": "train", "validation": "val", "test": "test"}
+
+
+def fleurs_row(record: dict, audio_path: str, fleurs_split: str, lang: str = LANG) -> dict:
+    """FLEURS real clip; 'speaker' = fleurs/<split>/<sentence id> (pinned to its FLEURS split)."""
+    if fleurs_split not in FLEURS_SPLITS:
+        raise ValueError(f"unknown FLEURS split {fleurs_split!r}")
+    return _row(audio_path, 0, f"fleurs/{fleurs_split}/{int(record['id'])}", BONAFIDE, "fleurs", lang)
+
+
 def select_balanced(meta: pd.DataFrame, per_system: int, seed: int = 0,
                     balance_col: str = "Target Speaker ID") -> pd.DataFrame:
     """Pick `per_system` clips per generative model, round-robin across `balance_col` values (per clip,
