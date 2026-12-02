@@ -26,14 +26,14 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 
 | # | Task | Owner | Status |
 |---|---|---|---|
-| F10 | Deferred minors that matter: M11 + M2 (record git sha, feature-store meta and preprocessing version in every run / cache), M3 (one bad clip must not lose a whole preset), M5 (train_head must not crash when no epoch gives a finite val EER); also print progress in `evaluate.py` | Claude Code | backlog |
+| F10 | Deferred minors that matter: M11 + M2 (record git sha, feature-store meta and preprocessing version in every run / cache), M3 (one bad clip must not lose a whole preset), M5 (train_head must not crash when no epoch gives a finite val EER); also print progress in `evaluate.py` | Claude Code | done |
 | A7 | Results report: add the AASIST raw-input control and the duration-only control (`data/manifests/duration_control.csv`) | Antigravity | done |
 
 **Better model**
 
 | # | Task | Owner | Status |
 |---|---|---|---|
-| F12 | Second source of real Hindi clips (FLEURS `hi_in` or IndicSUPERB). Tests whether seen-tool EER is real or "Kathbath vs not", and the 24-bit reals vs 16-bit fakes confound | Claude Code | backlog |
+| F12 | Second source of real Hindi clips (FLEURS `hi_in` or IndicSUPERB). Tests whether seen-tool EER is real or "Kathbath vs not", and the 24-bit reals vs 16-bit fakes confound | Claude Code | done (runs/2026-12-02-xlsr-head-v1, runs/2026-12-02-v12-before-after) |
 | F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | backlog |
 | F14 | Stronger channel noise: street, crowd, low signal, packet loss | Claude Code | backlog |
 | F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
@@ -41,6 +41,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F20 | In-the-wild sanity check: score 20–50 publicly posted deepfake-call clips (licence recorded in `data/SOURCES.md`) | Claude Code | backlog |
 | A12 | `docs/licences.md`: add FLEURS Hindi (`google/fleurs`, CC BY 4.0, ungated); no speaker ids, relies on FLEURS's train vs dev/test speaker separation | Antigravity | done |
 | A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | done |
+| A13 | Results report: before/after table from `runs/2026-12-02-v12-before-after/before_after_wide.csv` (A → B = bit depth; B → C = FLEURS training + 16-bit cache + val-loss stopping, not separated; FLEURS is a seen source for v1) and v1 all-presets numbers from `runs/2026-12-02-xlsr-head-v1/`. Add duration-only control v2 (`data/manifests/duration_control_v2.csv`: test 0.485, test_unseen 0.373). README.md joins the AGENTS.md shared row for this task | Antigravity | backlog |
 
 **Product**
 
