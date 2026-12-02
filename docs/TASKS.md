@@ -14,6 +14,42 @@
 | A2 | `notebooks/01_explore_indicsynth.ipynb`: durations, speaker/system counts, real vs fake spectrograms | Antigravity | done |
 | A3 | `notebooks/02_channel_listening.ipynb`: same clip through every phone preset | Antigravity | done |
 | A4 | Notebooks: manifest is now `data/manifests/hindi_v1.csv`, script is `scripts/fetch_hindi.py`, `check_no_leaks(df, ["freevc24"])` takes the held-out list; audit cell should read native sample rate with `sf.info`, not report `SR` for the ffmpeg fallback | Antigravity | done |
-| A5 | `notebooks/03_first_results.ipynb`: EER per preset (seen vs unseen, AASIST vs Zigard v0), EER per unseen system from `metrics_by_system.csv`, training curve (`history.csv`) and learned layer weights (`layer_weights.json`) | Antigravity | ready (run after M3 & M5) |
-| A6 | `docs/results/first-results.md`: 1-page write-up of first results incl. source-confound limitation and 16-bit fakes vs 24-bit reals (Kathbath PCM_24, IndicSynth PCM_16) | Antigravity | drafted (fill after M3 & M5) |
+| A5 | `notebooks/03_first_results.ipynb`: EER per preset (seen vs unseen, AASIST vs Zigard v0), EER per unseen system from `metrics_by_system.csv`, training curve (`history.csv`) and learned layer weights (`layer_weights.json`) | Antigravity | ready (run once the AASIST results land; M3/M5 don't block it) |
+| A6 | `docs/results/first-results.md`: 1-page write-up of first results incl. source-confound limitation and 16-bit fakes vs 24-bit reals (Kathbath PCM_24, IndicSynth PCM_16) | Antigravity | drafted (fill once the AASIST results land) |
 | F9 | MLAAD Hindi + manifest builder, AASIST baseline, XLS-R feature cache, Zigard v0 head (plan 2026-12-01) | Claude Code | in progress |
+
+## Backlog (not started; the next plan picks from here)
+
+Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
+
+**Current-plan gaps**
+
+| # | Task | Owner | Status |
+|---|---|---|---|
+| F10 | Deferred minors that matter: M11 + M2 (record git sha, feature-store meta and preprocessing version in every run / cache), M3 (one bad clip must not lose a whole preset), M5 (train_head must not crash when no epoch gives a finite val EER); also print progress in `evaluate.py` | Claude Code | backlog |
+| A7 | Results report: add the AASIST raw-input control and the duration-only control (`data/manifests/duration_control.csv`) | Antigravity | backlog |
+
+**Better model**
+
+| # | Task | Owner | Status |
+|---|---|---|---|
+| F12 | Second source of real Hindi clips (FLEURS `hi_in` or IndicSUPERB). Tests whether seen-tool EER is real or "Kathbath vs not", and the 24-bit reals vs 16-bit fakes confound | Claude Code | backlog |
+| F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | backlog |
+| F14 | Stronger channel noise: street, crowd, low signal, packet loss | Claude Code | backlog |
+| F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
+| F16 | Indian English: Svarah reals + English fakes | Claude Code | backlog |
+| F20 | In-the-wild sanity check: score 20–50 publicly posted deepfake-call clips (licence recorded in `data/SOURCES.md`) | Claude Code | backlog |
+| A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | backlog |
+
+**Product**
+
+| # | Task | Owner | Status |
+|---|---|---|---|
+| F17 | `zigard.predict(path)`: load the model, return a score | Claude Code | backlog |
+| F18 | Calibrated output: percentage + verdict (likely real / unsure / likely cloned), thresholds chosen on val | Claude Code | backlog |
+| F19 | Long recordings: score 4 s windows, report which parts look fake | Claude Code | backlog |
+| A9 | Gradio demo: upload a clip → verdict, score bar, per-chunk timeline | Antigravity | backlog (needs F17, F18) |
+| A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | backlog |
+| A11 | README with results chart and demo GIF | Antigravity | backlog |
+
+**Later (startup path):** commercially usable training data (IndicSynth and MLAAD are non-commercial); AMR codec (needs an ffmpeg with opencore-amr); live-call scoring; an API for banks and call centres; more Indian languages.
