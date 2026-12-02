@@ -1,0 +1,12 @@
+[project]
+name = "zigard-gen-indicf5"
+version = "0.1.0"
+description = "Isolated env for IndicF5 (ai4bharat, gated) own Hindi clones (F13, test_unseen only); runs on a CUDA GPU (Kaggle)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "f5-tts @ git+https://github.com/ai4bharat/IndicF5.git",
+    "transformers==4.49.0",
+    "pandas>=2.2",
+    "soundfile>=0.12",
+    "setuptools<70",
+]
