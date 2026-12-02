@@ -54,6 +54,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F18 | Calibrated output: percentage + verdict (likely real / unsure / likely cloned), thresholds chosen on val | Claude Code | done (`scripts/calibrate.py` → `<run>/calibration.json`, val reals q99/q90) |
 | F19 | Long recordings: score 4 s windows, report which parts look fake | Claude Code | done (4 s windows, last window = final 4 s, score = max) |
 | A9 | Gradio demo: upload a clip → verdict, score bar, per-chunk timeline | Antigravity | done (`demo/app.py`) |
+| A17 | Gradio demo: score-coloured 4 s call timeline (green→red, grey for skipped non-speech) + top 3 most suspicious time ranges (`m:ss–m:ss`) | Antigravity | done (`demo/app.py`) |
 | A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | done (`v1`) |
 | A11 | README with results chart and demo GIF | Antigravity | done (`zigard_v1_results.png` + `zigard_demo.gif`) |
 

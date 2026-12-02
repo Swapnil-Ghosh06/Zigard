@@ -13,7 +13,7 @@ from pathlib import Path
 import gradio as gr
 
 from zigard.data.audio import ClipTooShortError
-from zigard.predict import NoSpeechError, Prediction, Predictor
+from zigard.predict import NoSpeechError, Prediction, Predictor, real_percent
 
 DEFAULT_RUN_DIR = Path(__file__).resolve().parent.parent / "runs" / "2026-12-02-xlsr-head-v1"
 
@@ -102,6 +102,58 @@ def classify_window(score: float | None, cal: dict) -> str:
     if score >= cal["window_unsure_threshold"]:
         return "unsure"
     return "real"
+
+
+def _lerp_rgb(c1: tuple[int, int, int], c2: tuple[int, int, int], t: float) -> str:
+    t = max(0.0, min(1.0, t))
+    r = int(round(c1[0] + (c2[0] - c1[0]) * t))
+    g = int(round(c1[1] + (c2[1] - c1[1]) * t))
+    b = int(round(c1[2] + (c2[2] - c1[2]) * t))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def score_to_color(score: float | None, cal: dict) -> str:
+    """Map window score continuously from green (low) through amber to red (high); grey if None."""
+    if score is None:
+        return "#52525b"
+    green = (34, 197, 94)    # #22c55e
+    amber = (234, 179, 8)    # #eab308
+    orange = (249, 115, 22)  # #f97316
+    red = (239, 68, 68)      # #ef4444
+    pct = real_percent(score, cal, n_windows=1)
+    if pct <= 75.0:
+        return _lerp_rgb(green, green, 0.0)
+    if pct < 90.0:
+        return _lerp_rgb(green, amber, (pct - 75.0) / 15.0)
+    if pct < 99.0:
+        return _lerp_rgb(amber, orange, (pct - 90.0) / 9.0)
+    return _lerp_rgb(red, red, 0.0)
+
+
+def format_mmss(seconds: float) -> str:
+    """Format seconds as m:ss, keeping tenths when non-integer (e.g. 12.0 -> '0:12', 4.4 -> '0:04.4')."""
+    s = max(0.0, float(seconds))
+    if abs(s - round(s)) < 0.05:
+        total = int(round(s))
+        return f"{total // 60}:{total % 60:02d}"
+    mins = int(s // 60)
+    rem = s - mins * 60
+    return f"{mins}:{rem:04.1f}"
+
+
+def format_time_range(start_s: float, end_s: float) -> str:
+    """Format a window span as 'm:ss–m:ss' (e.g. '0:12–0:16')."""
+    return f"{format_mmss(start_s)}–{format_mmss(end_s)}"
+
+
+def top_suspicious_windows(
+    windows: list[tuple[float, float, float | None]],
+    n: int = 3,
+) -> list[tuple[float, float, float]]:
+    """Return up to `n` highest-scoring speech windows, sorted descending by score."""
+    scored = [(st, en, sc) for st, en, sc in windows if sc is not None]
+    scored.sort(key=lambda item: item[2], reverse=True)
+    return scored[:n]
 
 
 def _dithered_wave_svg() -> str:
@@ -271,46 +323,85 @@ def render_percent_bar_html(p: Prediction) -> str:
 
 
 def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: dict) -> str:
-    """Render flat proportional timeline strip and monochrome segment ledger."""
+    """Render one score-colored bar per 4 s window, top-3 suspicious ranges, and window ledger."""
     if not windows:
         return ""
 
-    strip: list[str] = []
+    bars: list[str] = []
     rows: list[str] = []
     for start_s, end_s, score in windows:
         bucket = classify_window(score, cal)
         wt = _WINDOW_THEME[bucket]
+        color = score_to_color(score, cal)
         dur = max(0.5, end_s - start_s)
-        span_text = f"{start_s:.1f}–{end_s:.1f}s"
+        span_text = format_time_range(start_s, end_s)
         logit_text = "—" if score is None else f"{score:+.2f}"
 
-        strip.append(
-            f"<div style='flex: {dur:.2f} 1 0; height: 100%; background: {wt['color']}; border-radius: 1px;'></div>"
+        bars.append(
+            f"<div title='{html.escape(span_text)} · {html.escape(wt['label'])} ({logit_text})' "
+            f"style='flex: {dur:.2f} 1 0; height: 22px; background: {color}; border-radius: 2px;'></div>"
         )
         rows.append(
-            "<div style='display:grid; grid-template-columns: 110px 1fr 72px; align-items:center; "
-            "padding: 8px 2px; border-bottom: 1px solid #181818;'>"
+            "<div style='display:grid; grid-template-columns: 118px 1fr 72px; align-items:center; "
+            "padding: 7px 2px; border-bottom: 1px solid #181818;'>"
             f"<span style='font-family: var(--zig-mono); font-size: 0.76rem; color: #d4d4d8; "
             f"font-variant-numeric: tabular-nums;'>{span_text}</span>"
             "<span style='display:inline-flex; align-items:center; gap: 8px; font-size: 0.78rem; color: #a1a1aa;'>"
-            f"<span style='width:6px; height:6px; border-radius:50%; background:{wt['color']}; flex-shrink:0;'></span>"
+            f"<span style='width:6px; height:6px; border-radius:50%; background:{color}; flex-shrink:0;'></span>"
             f"{wt['label']}</span>"
             f"<span style='font-family: var(--zig-mono); font-size: 0.75rem; color: #71717a; "
             f"text-align:right; font-variant-numeric: tabular-nums;'>{logit_text}</span>"
             "</div>"
         )
 
+    top_ranges = top_suspicious_windows(windows, n=3)
+    if top_ranges:
+        top_items = []
+        for idx, (st, en, sc) in enumerate(top_ranges, start=1):
+            c = score_to_color(sc, cal)
+            rng = format_time_range(st, en)
+            top_items.append(
+                "<div style='display:flex; align-items:center; gap: 6px; "
+                "font-family: var(--zig-mono); font-size: 0.74rem; color: #e4e4e7; white-space: nowrap;'>"
+                f"<span style='color:#71717a;'>#{idx}</span>"
+                f"<span style='width:6px; height:6px; border-radius:50%; background:{c}; flex-shrink:0;'></span>"
+                f"<span>{rng}</span>"
+                f"<span style='color:#71717a;'>({sc:+.2f})</span>"
+                "</div>"
+            )
+        top_html = (
+            "<div style='padding: 10px 12px; margin-bottom: 12px; background: #121212; "
+            "border: 1px solid #1e1e1e; border-radius: 3px;'>"
+            "<div style='font-size: 0.74rem; font-weight: 500; color: #a1a1aa; margin-bottom: 7px;'>"
+            "Most suspicious ranges</div>"
+            "<div style='display:flex; flex-wrap:wrap; gap: 8px 16px;'>"
+            f"{''.join(top_items)}</div>"
+            "</div>"
+        )
+    else:
+        top_html = ""
+
     total_s = windows[-1][1]
+    legend_dot = "display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:5px;"
     return (
         "<div style='padding-top: 18px;'>"
-        "<div style='display:flex; align-items:center; justify-content:space-between; margin-bottom: 10px;'>"
-        "<span style='font-size: 0.80rem; color: #a1a1aa;'>4-second segments</span>"
-        "<span style='font-family: var(--zig-mono); font-size: 0.72rem; color: #71717a;'>"
-        f"0.0s — {total_s:.1f}s</span>"
+        "<div style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; "
+        "gap: 8px; margin-bottom: 10px;'>"
+        "<span style='font-size: 0.80rem; color: #a1a1aa;'>Call timeline (4 s windows)</span>"
+        "<div style='display:flex; align-items:center; gap: 12px; font-size: 0.72rem; color: #71717a;'>"
+        f"<span><span style='{legend_dot} background:#22c55e;'></span>Low</span>"
+        f"<span><span style='{legend_dot} background:#eab308;'></span>Mid</span>"
+        f"<span><span style='{legend_dot} background:#ef4444;'></span>High</span>"
+        f"<span><span style='{legend_dot} background:#52525b;'></span>Skipped</span>"
         "</div>"
-        "<div style='display:flex; gap: 2px; width: 100%; height: 6px; border-radius: 2px; "
-        "overflow: hidden; background: #1a1a1a; margin-bottom: 12px;'>"
-        f"{''.join(strip)}</div>"
+        "</div>"
+        "<div style='display:flex; gap: 3px; width: 100%; margin-bottom: 6px;'>"
+        f"{''.join(bars)}</div>"
+        "<div style='display:flex; justify-content:space-between; font-family: var(--zig-mono); "
+        "font-size: 0.71rem; color: #71717a; margin-bottom: 12px;'>"
+        f"<span>0:00</span><span>{format_mmss(total_s)}</span>"
+        "</div>"
+        f"{top_html}"
         "<div style='display:flex; flex-direction:column; border-top: 1px solid #181818;'>"
         f"{''.join(rows)}</div>"
         "</div>"
