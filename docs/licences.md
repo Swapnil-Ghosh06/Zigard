@@ -108,7 +108,7 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
   - Hugging Face dataset card YAML & tags (`license: cc-by-4.0`, `gated: False`), and `README.md`: *"All datasets are licensed under the Creative Commons license (CC-BY)."*
 - **Access & gating:** Open, ungated download on Hugging Face (`parquet-data/hi_in/*.parquet`).
 - **Notes:**
-  - Downloaded `hi_in` unsplit part (`data/manifests/parts/hindi_fleurs.csv`, `2,777` clips across `1,702` prompt-ID keys: `2,120` `train`, `239` `validation`, `418` `test`), `16 kHz` mono `FLOAT` WAV (`32-bit float`).
+  - Downloaded `hi_in` unsplit part (`data/manifests/parts/hindi_fleurs.csv`, `2,777` clips across `1,702` prompt-ID keys: `2,120` `train`, `239` `validation`, `418` `test`; `2,751` unique clips kept in `data/manifests/hindi_v2.csv` after dropping `< 4.0 s` post-trim clips), `16 kHz` mono `FLOAT` WAV (`32-bit float`).
   - Has no human speaker IDs, so each FLEURS split maps 1-to-1 to the corresponding Zigard split (`train` → `train`, `validation` → `val`, `test` → `test` & `test_unseen`), relying on FLEURS's native split speaker separation.
   - Commercial use is permitted with attribution to the FLEURS authors / Google.
 
