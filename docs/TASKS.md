@@ -27,7 +27,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | # | Task | Owner | Status |
 |---|---|---|---|
 | F10 | Deferred minors that matter: M11 + M2 (record git sha, feature-store meta and preprocessing version in every run / cache), M3 (one bad clip must not lose a whole preset), M5 (train_head must not crash when no epoch gives a finite val EER); also print progress in `evaluate.py` | Claude Code | backlog |
-| A7 | Results report: add the AASIST raw-input control and the duration-only control (`data/manifests/duration_control.csv`) | Antigravity | backlog |
+| A7 | Results report: add the AASIST raw-input control and the duration-only control (`data/manifests/duration_control.csv`) | Antigravity | done |
 
 **Better model**
 

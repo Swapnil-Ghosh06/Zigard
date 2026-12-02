@@ -14,8 +14,9 @@
 - **Preprocessing (`zigard.data.audio.load_clip` & `zigard.data.dataset.ClipDataset`):** Mono 16 kHz float32, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~6.7 kHz cutoff), onset-aligned 4 s crops for eval/validation (`start = 0`, no tiling since clips `< 4.0 s` post-trim are dropped), peak-normalised to `0.95`.
 - **Phone presets (`zigard.channel.simulator.PRESETS`):** `clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`.
 - **Models compared:**
-  1. **AASIST (zero-shot baseline, `runs/2026-12-02-aasist-zeroshot/`):** Published English weights (`clovaai/aasist`), evaluated without Hindi fine-tuning on **`clean`, `g711_mulaw`, and `opus_nb`**; fake logit = `out[:, 0] - out[:, 1]`.
+  1. **AASIST (zero-shot baseline, `runs/2026-12-02-aasist-zeroshot/`):** Published English weights (`clovaai/aasist`), evaluated without Hindi fine-tuning on **`clean`, `g711_mulaw`, and `opus_nb`**, plus an unpreprocessed **`raw` control** (AASIST's own 4 s input recipe via `--raw-control`); fake logit = `out[:, 0] - out[:, 1]`.
   2. **Zigard v0 (`runs/2026-12-01-xlsr-head-v0/`):** Frozen `facebook/wav2vec2-xls-r-300m` (25 hidden states, time mean + std = 2048-D per layer) + `LayerWeightedHead` (524,826 params) trained with random channel preset sampling per epoch and evaluated across **all 6 presets**.
+- **Sanity controls:** `data/manifests/duration_control.csv` (`duration_only_eer` on trimmed length) and AASIST `raw` (`preset="raw"`).
 
 ---
 
@@ -62,6 +63,15 @@ Zigard v0 reaches **0.58%–1.16% EER** on seen cloners and **7.18%–10.73% EER
 | `freevc24` | 699 | 928 | **3.61** | 2.28 | `g711_mulaw_noisy` | 6.33 | 83.47 |
 | `mlaad/VoxCPM2` | 699 | 939 | **2.87** | 1.71 | `g711_mulaw_noisy` | 3.72 | 66.91 |
 | `mlaad/IndicF5` | 699 | 927 | **1.92** | 1.54 | `g711_mulaw` | 2.28 | 70.82 |
+
+---
+
+## Sanity Controls (Raw Input & Duration-Only)
+
+| Control | Source | `test` EER (%) | `test` FPR@5%FNR (%) | `test_unseen` EER (%) | `test_unseen` FPR@5%FNR (%) | Takeaway |
+|---|---|---:|---:|---:|---:|---|
+| **Duration-only (`duration_only_eer`)** | `data/manifests/duration_control.csv` | **38.65** (`n=1,723`) | — | **29.16** (`n=5,312`) | — | Clip length alone carries label signal; dropping `< 4.0 s` clips + onset-aligned 4 s crops blocks this shortcut (`Zigard v0`: `0.80%` / `8.43%` phone mean). |
+| **AASIST raw-input (`preset="raw"`)** | `runs/2026-12-02-aasist-zeroshot/` | **52.23** | 89.99 | **69.92** | 100.00 | Bypassing Zigard preprocessing still yields worse-than-chance AASIST scores (`45.88%–87.27%` EER across systems), confirming domain mismatch rather than preprocessing distortion. |
 
 ---
 
