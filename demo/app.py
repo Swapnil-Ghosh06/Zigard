@@ -136,8 +136,9 @@ def render_percent_bar_html(p: Prediction) -> str:
         "<div title='Likely cloned threshold (99%)' style='position: absolute; left: 99%; top: 0; bottom: 0; "
         "width: 2px; background: #7f1d1d; opacity: 0.65;'></div>"
         "</div>"
-        "<div style='display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-top: 5px;'>"
-        "<span>0% (typical real)</span><span>90% unsure · 99% cloned</span>"
+        "<div style='display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; margin-top: 5px;'>"
+        "<span style='color: #475569;'>0% (typical real)</span>"
+        "<span style='color: #475569;'>90% unsure · 99% cloned</span>"
         "</div>"
         "</div>"
     )
@@ -175,10 +176,10 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
 
     legend = (
         "<div style='display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: #334155; margin-bottom: 10px;'>"
-        "<span><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#22c55e;margin-right:5px;vertical-align:middle;'></span>Likely real</span>"
-        "<span><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#f59e0b;margin-right:5px;vertical-align:middle;'></span>Unsure</span>"
-        "<span><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#ef4444;margin-right:5px;vertical-align:middle;'></span>Likely cloned</span>"
-        "<span><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#e5e7eb;border:1px solid #9ca3af;margin-right:5px;vertical-align:middle;'></span>Not speech</span>"
+        "<span style='color: #334155;'><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#22c55e;margin-right:5px;vertical-align:middle;'></span>Likely real</span>"
+        "<span style='color: #334155;'><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#f59e0b;margin-right:5px;vertical-align:middle;'></span>Unsure</span>"
+        "<span style='color: #334155;'><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#ef4444;margin-right:5px;vertical-align:middle;'></span>Likely cloned</span>"
+        "<span style='color: #334155;'><span style='display:inline-block;width:11px;height:11px;border-radius:3px;background:#e5e7eb;border:1px solid #9ca3af;margin-right:5px;vertical-align:middle;'></span>Not speech</span>"
         "</div>"
     )
 
