@@ -1,6 +1,6 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01**.  
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS).  
 Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
@@ -11,6 +11,7 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 | **MLAAD** (Fraunhofer AISEC, v9) | **CC BY-NC 4.0** | Not permitted (academic/non-commercial only) | Public, HF auto-gated (account + terms) | Yes (`fake/hi/` has 9 systems) | No (must exclude / retrain) | [deepfake-total.com/mlaad](https://deepfake-total.com/mlaad) |
 | **HAV-DF** (BML Munjal Univ.) | **None published** (all rights reserved; request-only) | Not permitted / unclear (plus YouTube source rights risk) | Not publicly hosted; email corresponding authors | Skip / hold unless written permission + licence | No | [arxiv.org/abs/2411.15457](https://arxiv.org/abs/2411.15457) |
 | **ASVspoof 2019 LA** (Univ. of Edinburgh CSTR) | **ODC-By 1.0** | Permitted (with attribution; database licence) | Open direct download (`LA.zip`, ungated) | Yes | Yes (with attribution; review privacy/content caveats) | [datashare.ed.ac.uk/handle/10283/3336](https://datashare.ed.ac.uk/handle/10283/3336) |
+| **FLEURS** (Google, `hi_in`) | **CC BY 4.0** | Permitted (with attribution) | Public, HF ungated (`parquet-data/hi_in/*`) | Yes (`hindi_v2` second real Hindi source) | Yes (with attribution) | [huggingface.co/datasets/google/fleurs](https://huggingface.co/datasets/google/fleurs) |
 
 ---
 
@@ -95,9 +96,27 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 
 ---
 
+## 5. FLEURS (Few-shot Learning Evaluation of Universal Representations of Speech — Google)
+
+- **Role in Zigard:** Second source of real Hindi speech (`hi_in`) in `hindi_v2` to test the Kathbath single-source confound and 24-bit vs. 16-bit cue.
+- **Confirmed licence:** **Creative Commons Attribution 4.0 International (CC BY 4.0)**
+- **Official links:**
+  - Canonical Hugging Face repository: <https://huggingface.co/datasets/google/fleurs>
+  - Paper (SLT 2022 / arXiv): <https://arxiv.org/abs/2205.12446>
+  - Licence text: <https://creativecommons.org/licenses/by/4.0/>
+- **Official wording:**
+  - Hugging Face dataset card YAML & tags (`license: cc-by-4.0`, `gated: False`), and `README.md`: *"All datasets are licensed under the Creative Commons license (CC-BY)."*
+- **Access & gating:** Open, ungated download on Hugging Face (`parquet-data/hi_in/*.parquet`).
+- **Notes:**
+  - Downloaded `hi_in` unsplit part (`data/manifests/parts/hindi_fleurs.csv`, `2,777` clips across `1,702` prompt-ID keys: `2,120` `train`, `239` `validation`, `418` `test`), `16 kHz` mono `FLOAT` WAV (`32-bit float`).
+  - Has no human speaker IDs, so each FLEURS split maps 1-to-1 to the corresponding Zigard split (`train` → `train`, `validation` → `val`, `test` → `test` & `test_unseen`), relying on FLEURS's native split speaker separation.
+  - Commercial use is permitted with attribution to the FLEURS authors / Google.
+
+---
+
 ## Implications for Zigard (v1 vs. Startup Path)
 
-- **Zigard v1 (research & portfolio):** **Svarah** (CC BY 4.0), **ASVspoof 2019 LA** (ODC-By 1.0), and **MLAAD `fake/hi/`** (CC BY-NC 4.0) have confirmed licences and are usable for v1. Skip **HAV-DF** for v1. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
-- **Future commercial / startup path:** **Svarah** and **ASVspoof 2019 LA** permit commercial use with attribution (subject to standard privacy review). **MLAAD (CC BY-NC 4.0)** joins **IndicSynth (CC BY-NC 4.0)** on the non-commercial-only list and must be excluded from any commercial training or evaluation pipeline.
+- **Zigard v1 (research & portfolio):** **Svarah** (CC BY 4.0), **FLEURS `hi_in`** (CC BY 4.0), **ASVspoof 2019 LA** (ODC-By 1.0), and **MLAAD `fake/hi/`** (CC BY-NC 4.0) have confirmed licences and are usable for v1. Skip **HAV-DF** for v1. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
+- **Future commercial / startup path:** **Svarah**, **FLEURS**, **Kathbath**, and **ASVspoof 2019 LA** permit commercial use with attribution (subject to standard privacy review). **MLAAD (CC BY-NC 4.0)** joins **IndicSynth (CC BY-NC 4.0)** on the non-commercial-only list and must be excluded from any commercial training or evaluation pipeline.
 - **Cross-check note on Kathbath:** The v1 design spec lists **Kathbath** as `CC0`; on [huggingface.co/datasets/ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath), the Hugging Face metadata tag is `cc-by-4.0` while the dataset card text states that the IndicSUPERB data packaging is released under **CC0** (*"no rights reserved"*). Both permit commercial use, and attributing AI4Bharat satisfies either reading.
 - **Cross-check note on IndicSynth:** Verified on [huggingface.co/datasets/vdivyasharma/IndicSynth](https://huggingface.co/datasets/vdivyasharma/IndicSynth) (`gated: False`): licence is **CC BY-NC 4.0** (non-commercial only), and the repository contains **synthetic audio only** (`205,938` Hindi examples). While the dataset README lists `xtts_v2`, `vits`, and `freevc24` across all 12 languages, the Hindi subset (`data/meta/indicsynth_hindi_meta.parquet`) contains only `freevc24` (`104,736`) and `xtts_v2` (`101,202`) — no `vits` — and matching bona fide Hindi speech comes from IndicSUPERB / [ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath).
