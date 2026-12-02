@@ -41,7 +41,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F20 | In-the-wild sanity check: score 20–50 publicly posted deepfake-call clips (licence recorded in `data/SOURCES.md`) | Claude Code | backlog |
 | A12 | `docs/licences.md`: add FLEURS Hindi (`google/fleurs`, CC BY 4.0, ungated); no speaker ids, relies on FLEURS's train vs dev/test speaker separation | Antigravity | done |
 | A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | done |
-| A13 | Results report: before/after table from `runs/2026-12-02-v12-before-after/before_after_wide.csv` (A → B = bit depth; B → C = FLEURS training + 16-bit cache + val-loss stopping, not separated; FLEURS is a seen source for v1) and v1 all-presets numbers from `runs/2026-12-02-xlsr-head-v1/`. Add duration-only control v2 (`data/manifests/duration_control_v2.csv`: test 0.485, test_unseen 0.373). README.md joins the AGENTS.md shared row for this task | Antigravity | backlog |
+| A13 | Results report: before/after table from `runs/2026-12-02-v12-before-after/before_after_wide.csv` (A → B = bit depth; B → C = FLEURS training + 16-bit cache + val-loss stopping, not separated; FLEURS is a seen source for v1) and v1 all-presets numbers from `runs/2026-12-02-xlsr-head-v1/`. Add duration-only control v2 (`data/manifests/duration_control_v2.csv`: test 0.485, test_unseen 0.373). README.md joins the AGENTS.md shared row for this task | Antigravity | done |
 
 **Product**
 
@@ -51,7 +51,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F18 | Calibrated output: percentage + verdict (likely real / unsure / likely cloned), thresholds chosen on val | Claude Code | backlog |
 | F19 | Long recordings: score 4 s windows, report which parts look fake | Claude Code | backlog |
 | A9 | Gradio demo: upload a clip → verdict, score bar, per-chunk timeline | Antigravity | backlog (needs F17, F18) |
-| A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | drafted (update after v1) |
+| A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | done (`v1`) |
 | A11 | README with results chart and demo GIF | Antigravity | chart + placeholder added (demo GIF to follow after A9) |
 
 **Later (startup path):** commercially usable training data (IndicSynth and MLAAD are non-commercial); AMR codec (needs an ffmpeg with opencore-amr); live-call scoring; an API for banks and call centres; more Indian languages.

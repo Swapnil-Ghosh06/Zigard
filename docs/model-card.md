@@ -1,18 +1,17 @@
 # Zigard Model Card
 
-> **Status:** Draft for **Zigard v0** (`runs/2026-12-01-xlsr-head-v0`) — **numbers marked to update after v1** (`hindi_v2` + 16-bit preprocessing + FLEURS training). Research prototype only; **non-commercial licence limits apply**.
+> **Status:** **Zigard v1** (`runs/2026-12-02-xlsr-head-v1`), trained on `data/manifests/hindi_v2.csv` (Kathbath + FLEURS Hindi reals, 16-bit preprocessing `PREPROCESS_VERSION = 2`). Research prototype only; **non-commercial licence limits apply**.
 
 ---
 
 ## Model Details
 
-- **Model name:** Zigard (`v0`: frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`)
+- **Model name:** Zigard (`v1`: frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`)
 - **Task:** Binary voice anti-spoofing / deepfake detection for Indian phone-call audio (`1` = cloned/synthetic, `0` = real `bonafide`; higher logit = more likely cloned).
 - **Architecture:**
   - **Encoder (frozen):** `facebook/wav2vec2-xls-r-300m` (~300M parameters, Apache 2.0), keeping all **25** hidden states (CNN output + 24 Transformer layers), pooled over time as `mean || std` (`2048-D` per layer).
   - **Trainable head (`LayerWeightedHead`):** `524,826` trainable parameters — softmax layer weights (`25`), `Linear(2048, 256)` + `ReLU` + `Dropout(0.2)` + `Linear(256, 1)`, plus training-set per-`(layer, dim)` standardization buffers (`102,400` values).
-- **Input preprocessing (`zigard.data.audio.load_clip`):** Mono `16 kHz` `float32`, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~`6.7 kHz`), peak-normalised to `0.95`, evaluated on **onset-aligned 4 s crops** (`clips < 4.0 s` post-trim dropped from manifests; training adds random crop offsets + random phone codec per epoch).
-  - *Note:* `v0` was trained under `PREPROCESS_VERSION = 1` (pre-16-bit rounding); `PREPROCESS_VERSION = 2` adds `quantize_16bit` (`v1` retraining in progress).
+- **Input preprocessing (`zigard.data.audio.load_clip`):** Mono `16 kHz` `float32`, quantised to 16-bit (`quantize_16bit`, `PREPROCESS_VERSION = 2`) before resampling, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~`6.7 kHz`), peak-normalised to `0.95`, evaluated on **onset-aligned 4 s crops** (`clips < 4.0 s` post-trim dropped from manifests; training adds random crop offsets + random phone codec per epoch).
 - **Output:** Uncalibrated real-valued fake-likelihood logit (`scores` are not probabilities yet; calibrated operating thresholds/verdicts are planned in `F18`).
 
 ---
@@ -30,12 +29,12 @@
 
 ---
 
-## Training & Evaluation Data
+## Training & Evaluation Data (`data/manifests/hindi_v2.csv`)
 
-| Dataset | Role | Clips (`v0` / `v1`) | Licence | Commercial OK |
+| Dataset | Role | Clips (`v1`) | Licence | Commercial OK |
 |---|---|---:|---|---|
-| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | `3,361` unique (`v0` & `v1`) | `CC0` / `CC BY 4.0` | Yes (with attribution) |
-| **FLEURS** (Google, `hi_in`) | Real (`bonafide`, added in `F12`) | `0` (`v0`) / `2,751` unique (`v1`) | `CC BY 4.0` | Yes (with attribution) |
+| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | `3,361` unique | `CC0` / `CC BY 4.0` | Yes (with attribution) |
+| **FLEURS** (Google, `hi_in`) | Real (`bonafide`, added in `F12`) | `2,751` unique | `CC BY 4.0` | Yes (with attribution) |
 | **IndicSynth** (Hindi) | Fakes (`xtts_v2` train/test; `freevc24` held-out) | `1,855` unique | `CC BY-NC 4.0` | **No** |
 | **MLAAD v9** (`fake/hi/`) | Fakes (`5` seen + `4` held-out TTS tools) | `7,879` unique | `CC BY-NC 4.0` | **No** |
 
@@ -44,41 +43,45 @@
 
 ---
 
-## Quantitative Evaluation *(v0 Numbers — to Update After v1)*
+## Quantitative Evaluation (`Zigard v1`)
 
-### 1. Seen vs. Held-Out Cloners (`hindi_v1.csv`, v0 Head vs. Zero-Shot AASIST)
+### 1. Seen vs. Held-Out Cloners (`hindi_v2.csv`, Zigard v1 vs. `v0` & Zero-Shot AASIST on `hindi_v1.csv`)
 
-| Split | Condition | AASIST EER (%) | Zigard v0 EER (%) *(to update after v1)* | Zigard v0 FPR@5%FNR (%) *(to update after v1)* |
-|---|---|---:|---:|---:|
-| `test` (seen cloners) | Phone-channel mean (`g711_mulaw`, `opus_nb`) | 49.59 | **0.70** | 0.00 |
-| `test` (seen cloners) | Phone-channel mean (all 5 codecs) | — | **0.80** | 0.03 |
-| `test` (seen cloners) | `clean` | 65.69 | **0.70** | 0.00 |
-| `test_unseen` (held-out) | Phone-channel mean (`g711_mulaw`, `opus_nb`) | 62.58 | **8.13** | 15.38 |
-| `test_unseen` (held-out) | Phone-channel mean (all 5 codecs) | — | **8.43** | 16.22 |
-| `test_unseen` (held-out) | `clean` | 74.68 | **6.72** | 9.16 |
+| Split | Condition | AASIST EER (`hindi_v1`, %) | Zigard v0 EER (`hindi_v1`, %) | Zigard v1 EER (`hindi_v2`, %) | Zigard v1 FPR@5%FNR (%) |
+|---|---|---:|---:|---:|---:|
+| `test` (seen cloners) | Phone-channel mean (`g711_mulaw`, `opus_nb`) | 49.59 | 0.70 | **0.28** | **0.00** |
+| `test` (seen cloners) | Phone-channel mean (all 5 codecs) | — | 0.80 | **0.38** | **0.00** |
+| `test` (seen cloners) | `clean` | 65.69 | 0.70 | **0.28** | **0.00** |
+| `test_unseen` (held-out) | Phone-channel mean (`g711_mulaw`, `opus_nb`) | 62.58 | 8.13 | **7.79** | **12.68** |
+| `test_unseen` (held-out) | Phone-channel mean (all 5 codecs) | — | 8.43 | **7.61** | **12.23** |
+| `test_unseen` (held-out) | `clean` | 74.68 | 6.72 | **7.12** | **10.52** |
 
-- **Per-unseen-tool phone-channel mean EER (v0, *to update after v1*):** `mlaad/IndicF5` **1.92%**, `mlaad/VoxCPM2` **2.87%**, `freevc24` **3.61%**, `mlaad/tts_models_multilingual_multi-dataset_bark` **8.72%**, **`mlaad/Voxtral` 17.52%** (`22.87%` under `g711_mulaw_noisy`).
+- **Seen-tool `test` EER (`runs/2026-12-02-xlsr-head-v1/metrics.csv`):** **`0.28%`** on `clean`, `g711_mulaw`, `g722`, and `opus_nb`, **`0.38%`** on `g711_alaw`, and **`0.70%`** on `g711_mulaw_noisy` (`0.00%` `FPR@5%FNR` across all 6 presets).
+- **Per-unseen-tool 5-codec phone-channel mean EER (v1):** `mlaad/IndicF5` **1.44%**, `mlaad/VoxCPM2` **2.14%**, `freevc24` **2.86%**, `mlaad/tts_models_multilingual_multi-dataset_bark` **6.00%**, **`mlaad/Voxtral` 15.81%** (`17.11%` under `opus_nb`, `16.62%` under `g711_mulaw_noisy`).
 - **Sanity controls:**
-  - `duration_only_eer`: `38.65%` (`test`) / `29.16%` (`test_unseen`).
-  - AASIST unpreprocessed `raw` control: `52.23%` (`test`) / `69.92%` (`test_unseen`) EER (still worse than chance).
+  - `duration_only_eer` (`data/manifests/duration_control_v2.csv`): `48.55%` (`test`, `n = 2,136`) / `37.26%` (`test_unseen`, `n = 5,725`) — clip length is at most a weak cue.
+  - AASIST unpreprocessed `raw` control (`hindi_v1.csv`): `52.23%` (`test`) / `69.92%` (`test_unseen`) EER.
 
-### 2. Second Real-Source Check — Run A (`hindi_v2.csv`, v0 Model + Preprocessing v1 — *to Update After v1*)
+### 2. Second Real-Source & Before/After Ablation (`hindi_v2.csv`, Runs A → B → C)
 
-Evaluated zero-shot on unseen **FLEURS `hi_in`** reals vs. **Kathbath** reals (`runs/2026-12-02-zigard-v0-pp1/metrics_by_real_source.csv`):
+Evaluated on matched splits (`runs/2026-12-02-v12-before-after/before_after_wide.csv`; full report in [docs/results/v1-results.md](results/v1-results.md)):
 
-| Split | Preset (`clean` / `g711_mulaw` / `opus_nb`) | FLEURS EER (%) *(to update after v1)* | Kathbath EER (%) *(to update after v1)* | Difference (FLEURS − Kathbath) |
-|---|---|---:|---:|---:|
-| `test` (seen cloners) | `clean` / `g711_mulaw` / `opus_nb` | **0.27 / 0.22 / 0.49** | 0.70 / 0.70 / 0.70 | −0.43 to −0.21 pp |
-| `test_unseen` (held-out cloners) | `clean` / `g711_mulaw` / `opus_nb` | **9.20 / 10.46 / 11.14** | 6.72 / 7.98 / 8.29 | **+2.48 to +2.85 pp (~2.5 pts worse)** |
+| Split | Preset | Real Source | Run A `v0-pp1` EER (%) | Run B `v0-pp2` EER (%) | Run C `v1-pp2` EER (%) | Δ `B → C` (pp) |
+|---|---|---|---:|---:|---:|---:|
+| `test` | `clean` / `g711_mulaw` / `opus_nb` | `fleurs` | 0.27 / 0.22 / 0.49 | 0.27 / 0.22 / 0.49 | **0.00 / 0.05 / 0.22** | -0.27 / -0.17 / -0.27 |
+| `test` | `clean` / `g711_mulaw` / `opus_nb` | `kathbath` | 0.70 / 0.70 / 0.70 | 0.70 / 0.87 / 0.58 | **0.41 / 0.41 / 0.41** | -0.29 / -0.46 / -0.17 |
+| `test_unseen` | `clean` / `g711_mulaw` / `opus_nb` | `fleurs` | 9.20 / 10.46 / 11.14 | 9.20 / 10.46 / 11.14 | **7.45 / 7.74 / 8.49** | **-1.75 / -2.72 / -2.65** |
+| `test_unseen` | `clean` / `g711_mulaw` / `opus_nb` | `kathbath` | 6.72 / 7.98 / 8.29 | 6.86 / 8.02 / 8.56 | **6.69 / 7.15 / 7.72** | **-0.17 / -0.86 / -0.84** |
 
-**Interpretation:** Even though v0 had never seen a FLEURS clip in training, FLEURS real clips score **fine on seen cloners** (`0.22%–0.49%` EER), showing v0 did **not** merely learn "Kathbath = real". However, on **unseen cloning tools**, FLEURS EER is **~2.5 percentage points worse** than Kathbath (`9.2%–11.1%` vs. `6.7%–8.3%`, with `FPR@5%FNR` rising to `16.7%–31.0%`), indicating a residual corpus effect that `v1` (16-bit rounding + FLEURS training) is designed to test and reduce.
+- **`A → B` (bit depth only):** EER changed by `≤ 0.273 pp` per source (`≤ 0.276 pp` overall), ruling out 24-bit vs. 16-bit quantisation as a cue.
+- **`B → C` (three bundled changes, not separated):** `v1` combines (1) FLEURS in training, (2) the 16-bit feature cache, and (3) `val_loss` early stopping (best epoch `3`, `val_loss = 0.002108`, `val_eer = 0.00%`). Because FLEURS is a **seen** real source for `v1`, its larger `test_unseen` gain (`-1.75` to `-2.72 pp`) vs. Kathbath (`-0.17` to `-0.86 pp`) is partly expected. Seen-tool `test` EER is under `0.5%` everywhere (`0.00%–0.41%`).
 
 ---
 
 ## Known Failures, Caveats & Limitations
 
-1. **Held-out TTS weaknesses (`mlaad/Voxtral` & `bark`) and noisy calls:** Performance degrades sharpest on `mlaad/Voxtral` (`17.52%` phone mean EER; `22.87%` on `g711_mulaw_noisy`, 15 dB SNR) and `bark` (`8.72%`). Error analysis in [04_voxtral_errors.ipynb](../notebooks/04_voxtral_errors.ipynb) shows Voxtral misses (`74.14%` FNR at the seen-test threshold `2.254`) concentrate in louder (`~ -15.7 dBFS` raw RMS), dense speech (`~9.2%` near-silence vs. `~21.9%` for caught clips).
-2. **Optimistic seen-tool validation/test metrics:** `v0` validation EER hit `0.00%` at epoch 1 (`history.csv`), and `test` shares both real corpus (Kathbath) and seen cloners with training (`0.58%–1.16%` EER is optimistic).
+1. **Held-out TTS weaknesses (`mlaad/Voxtral` & `bark`) and noisy calls:** Performance degrades sharpest on `mlaad/Voxtral` (`15.81%` 5-codec phone mean EER; `17.11%` on `opus_nb`, `16.62%` on `g711_mulaw_noisy`) and `bark` (`6.00%`). Error analysis on `v0` in [04_voxtral_errors.ipynb](../notebooks/04_voxtral_errors.ipynb) shows Voxtral misses (`74.14%` FNR at the `v0` seen-test threshold `2.254`) concentrate in louder (`~ -15.7 dBFS` raw RMS), dense speech (`~9.2%` near-silence vs. `~21.9%` for caught clips).
+2. **Optimistic seen-tool validation/test metrics:** `v1` validation reached `0.00%` `val_eer` at epoch `0` and again at its best-`val_loss` checkpoint (epoch `3`), and `test` shares both real corpora (Kathbath + FLEURS) and seen cloners with training (`0.28%–0.70%` EER is optimistic relative to `test_unseen` `6.91%–8.09%`).
 3. **Bit-depth cue tested and ruled out:** Bit depth (24-bit Kathbath reals vs. 16-bit fakes) was tested and ruled out: rounding all clips to 16-bit (`PREPROCESS_VERSION = 2`) changed EER by **≤ 0.28 percentage points** across every split, preset, and real source (`zigard-v0-pp1` vs. `zigard-v0-pp2`). Preprocessing now rounds every clip to 16-bit regardless.
 4. **Uncalibrated scores & fixed 4 s window:** Thresholds shift substantially between seen cloners and `mlaad/Voxtral`; calibration (`F18`) and chunked long-audio scoring (`F19`) are pending.
 5. **Non-commercial licensing & missing mobile AMR:** `IndicSynth` and `MLAAD` restrict trained models to **non-commercial research (`CC BY-NC 4.0`)**; see [docs/licences.md](licences.md). Mobile AMR-NB/WB codecs are not yet included.
