@@ -21,7 +21,7 @@ Task board: `docs/TASKS.md`
 |---|---|
 | `src/`, `tests/`, `configs/`, `scripts/`, `docs/superpowers/` | Claude Code |
 | `notebooks/`, `demo/`, `docs/` (everything else) | Antigravity |
-| `AGENTS.md`, `docs/TASKS.md`, `pyproject.toml`, `uv.lock` | shared: small edits, commit right away |
+| `AGENTS.md`, `docs/TASKS.md`, `README.md`, `pyproject.toml`, `uv.lock` | shared: small edits, commit right away |
 
 Only edit files in your own folders. If you need a change in the other side's folder, add a row to `docs/TASKS.md`.
 
