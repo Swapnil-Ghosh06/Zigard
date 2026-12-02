@@ -19,7 +19,7 @@ import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
-from zigard.eval.harness import save_run, score_clips, summarize, summarize_by_system
+from zigard.eval.harness import save_run, score_clips, summarize, summarize_by_real_source, summarize_by_system
 
 def _constant():
     return lambda batch: torch.zeros(len(batch["wav"]))
@@ -68,6 +68,7 @@ def main() -> None:
                                 "raw_control": args.raw_control, "splits": args.splits,
                                 "head": str(args.head) if args.head else None, "n_failed": len(failures)})
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
+    summarize_by_real_source(frame).to_csv(run_dir / "metrics_by_real_source.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(run_dir / "scores.csv", index=False)
     if len(failures):
         failures.to_csv(run_dir / "failures.csv", index=False)

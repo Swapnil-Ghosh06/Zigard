@@ -54,6 +54,34 @@ def summarize_by_system(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=SYSTEM_COLUMNS)
 
 
+REAL_SOURCE_COLUMNS = ["split", "preset", "source", "n_real", "n_fake", "eer", "fpr_at_fnr5", "fpr_at_val_threshold"]
+
+
+def val_thresholds(frame: pd.DataFrame, miss_rate: float = 0.05) -> dict[str, float]:
+    """Per preset: the score threshold that misses `miss_rate` of the val fakes (higher score = fake)."""
+    fakes = frame[(frame.split == "val") & (frame.label == 1)]
+    return {preset: float(np.quantile(g.score, miss_rate)) for preset, g in fakes.groupby("preset")}
+
+
+def summarize_by_real_source(frame: pd.DataFrame, miss_rate: float = 0.05) -> pd.DataFrame:
+    """Each real-clip source's reals against all fakes of the same split x preset.
+
+    `fpr_at_val_threshold`: share of that source's reals flagged as fake at the threshold that misses
+    `miss_rate` of val fakes, the operating point a deployed model would use (NaN without val rows).
+    """
+    thresholds = val_thresholds(frame, miss_rate)
+    rows = []
+    for (split, preset), f in frame.groupby(["split", "preset"], sort=False):
+        fakes = f[f.label == 1]
+        for source in sorted(f[f.label == 0].source.unique()):
+            reals = f[(f.label == 0) & (f.source == source)]
+            t = thresholds.get(preset)
+            fpr_val = float((reals.score >= t).mean()) if t is not None else float("nan")
+            rows.append(dict(split=split, preset=preset, source=source, **_row(pd.concat([reals, fakes])),
+                             fpr_at_val_threshold=fpr_val))
+    return pd.DataFrame(rows, columns=REAL_SOURCE_COLUMNS)
+
+
 FAILURE_COLUMNS = ["split", "preset", "idx", "path", "error"]
 
 
