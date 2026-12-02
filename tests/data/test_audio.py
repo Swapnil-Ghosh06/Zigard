@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from zigard.data.audio import ClipTooShortError, load_clip
+from zigard.data import audio
+from zigard.data.audio import ClipTooShortError, load_clip, quantize_16bit
 
 
 def _sine(seconds, sr, freq=440.0, channels=1, amp=0.3):
@@ -97,3 +98,31 @@ def test_too_short_after_trim(tmp_path):
     sf.write(p, np.concatenate([np.zeros(32000, np.float32), _sine(0.5, 16000)]), 16000)
     with pytest.raises(ClipTooShortError):
         load_clip(p)
+
+
+def test_quantize_leaves_pcm16_unchanged():
+    k = np.arange(-32768, 32768, 7, dtype=np.int32)
+    x = (k / 32768).astype(np.float32)
+    assert np.array_equal(quantize_16bit(x), x)
+
+
+def test_quantize_clips_to_int16_range():
+    assert quantize_16bit(np.array([1.0, -1.5], np.float32)).tolist() == [32767 / 32768, -1.0]
+
+
+def test_load_clip_same_for_24bit_and_its_16bit_version(tmp_path):
+    rng = np.random.default_rng(0)
+    t = np.arange(32000) / 16000
+    speech = 0.3 * np.sin(2 * np.pi * 180 * t) * (1 + 0.5 * np.sin(2 * np.pi * 3 * t)) + 0.01 * rng.standard_normal(len(t))
+    k = np.round(speech * 32768).astype(np.int32)
+    d = rng.integers(-127, 128, len(k))  # sub-half-LSB offsets in 24-bit units (1 LSB16 = 256)
+    p16, p24 = tmp_path / "a16.wav", tmp_path / "a24.wav"
+    sf.write(p16, k.astype(np.int16), 16000, subtype="PCM_16")
+    sf.write(p24, ((k * 256 + d) * 256).astype(np.int32), 16000, subtype="PCM_24")
+    assert sf.info(p24).subtype == "PCM_24"
+    assert not np.array_equal(sf.read(p24, dtype="float32")[0], sf.read(p16, dtype="float32")[0])
+    assert np.array_equal(load_clip(p24), load_clip(p16))
+
+
+def test_preprocess_version_is_2():
+    assert audio.PREPROCESS_VERSION == 2

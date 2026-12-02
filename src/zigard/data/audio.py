@@ -1,7 +1,7 @@
 """Load any audio file as a mono 16 kHz float32 clip, peak-normalised.
 
 Every clip, real or fake and whatever its native sample rate, goes through the same steps:
-resample to 16 kHz, trim leading/trailing silence, band-limit to ~6.7 kHz, cut to length, and
+round to 16-bit, resample to 16 kHz, trim leading/trailing silence, band-limit to ~6.7 kHz, cut to length, and
 normalise. That way the source dataset can't leak into the clip as a resampling, silence or
 band-edge artefact.
 """
@@ -16,7 +16,7 @@ import soundfile as sf
 import torch
 import torchaudio.functional as AF
 
-PREPROCESS_VERSION = 1  # bump whenever load_clip's output changes; caches and runs record it
+PREPROCESS_VERSION = 2  # bump whenever load_clip's output changes; caches and runs record it
 TARGET_PEAK = 0.95
 BAND_SR = 14000  # band-limit by a round trip through this rate (cutoff ~= 0.95 * 7 kHz)
 TRIM_TOP_DB = 40.0
@@ -42,6 +42,14 @@ def _read(path: Path, target_sr: int) -> tuple[np.ndarray, int]:
         return data.mean(axis=1), sr
     except (sf.LibsndfileError, RuntimeError):
         return _decode_with_ffmpeg(path, target_sr), target_sr
+
+
+def quantize_16bit(wav: np.ndarray) -> np.ndarray:
+    """Round to the 16-bit PCM grid (no dither), so 24-bit sources carry no extra low-order detail.
+
+    16-bit files read by soundfile are already on this grid and come back unchanged.
+    """
+    return (np.clip(np.round(wav * 32768.0), -32768, 32767) / 32768.0).astype(np.float32)
 
 
 def band_limit(wav: np.ndarray, sr: int = 16000) -> np.ndarray:
@@ -85,6 +93,7 @@ def load_clip(
     """Return a 1-D float32 array: mono, `target_sr`, at most `max_seconds`, peak-normalised."""
     path = Path(path)
     wav, sr = _read(path, target_sr)
+    wav = quantize_16bit(wav)
     if sr != target_sr:
         wav = AF.resample(torch.from_numpy(np.ascontiguousarray(wav)), sr, target_sr).numpy()
     wav = band_limit(trim_silence(wav), target_sr)
