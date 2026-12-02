@@ -30,18 +30,31 @@ class HeadConfig:
     val_presets: list[str] = field(default_factory=lambda: ["clean", "g711_mulaw"])
 
 
-def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str, presets: list[str]) -> tuple[np.ndarray, np.ndarray]:
-    """-> feats [P, N, L, F] float16 (clip order = split-filtered manifest), labels [N]."""
+def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
+               presets: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """-> feats [P, N', L, F] float16, labels [N'], keep [N'].
+
+    `keep` = sorted positions (into the split-filtered manifest) cached in *every* preset; clips that
+    failed to cache in any preset are left out (and counted), so features and labels stay aligned.
+    """
     sub = manifest[manifest.split == split].reset_index(drop=True)
-    stacks = []
+    cached = []
     for preset in presets:
         feats, idx = store.read(split, preset)
-        order = np.empty_like(idx)
-        order[idx] = np.arange(len(idx))
-        if len(idx) != len(sub):
-            raise ValueError(f"{split}/{preset}: cache has {len(idx)} clips, manifest has {len(sub)}")
-        stacks.append(feats[order])
-    return np.stack(stacks), sub.label.to_numpy()
+        if len(np.unique(idx)) != len(idx) or (len(idx) and (idx.min() < 0 or idx.max() >= len(sub))):
+            raise ValueError(f"{split}/{preset}: cache idx has duplicates or rows outside the split ({len(sub)} clips)")
+        cached.append((feats, idx))
+    keep = np.arange(len(sub))
+    for _, idx in cached:
+        keep = np.intersect1d(keep, idx)
+    if len(keep) < len(sub):
+        print(f"{split}: {len(sub) - len(keep)} of {len(sub)} clips missing from the cache", flush=True)
+    stacks = []
+    for feats, idx in cached:
+        pos = np.empty(len(sub), dtype=np.int64)
+        pos[idx] = np.arange(len(idx))
+        stacks.append(feats[pos[keep]])
+    return np.stack(stacks), sub.label.to_numpy()[keep], keep
 
 
 def _feature_stats(x: np.ndarray, chunk: int = 512) -> tuple[torch.Tensor, torch.Tensor]:
@@ -73,8 +86,8 @@ def _val_eer(head: LayerWeightedHead, feats: np.ndarray, labels: np.ndarray) -> 
 
 def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig) -> tuple[LayerWeightedHead, pd.DataFrame]:
     torch.manual_seed(cfg.seed)
-    train_x, train_y = load_split(store, manifest, "train", cfg.presets)
-    val_x, val_y = load_split(store, manifest, "val", cfg.val_presets)
+    train_x, train_y, _ = load_split(store, manifest, "train", cfg.presets)
+    val_x, val_y, _ = load_split(store, manifest, "val", cfg.val_presets)
     n_presets, n, n_layers, feat_dim = train_x.shape
     head = LayerWeightedHead(n_layers, feat_dim, cfg.hidden, cfg.dropout)
     head.set_normalization(*_feature_stats(train_x))
@@ -115,8 +128,8 @@ def score_features(head: LayerWeightedHead, store: FeatureStore, manifest: pd.Da
     """Scored clips frame (like harness.score_clips) computed from cached features."""
     frames = []
     for split in splits:
-        x, _ = load_split(store, manifest, split, presets)
-        sub = manifest[manifest.split == split].reset_index(drop=True)
+        x, _, keep = load_split(store, manifest, split, presets)
+        sub = manifest[manifest.split == split].reset_index(drop=True).iloc[keep].reset_index(drop=True)
         with torch.no_grad():
             for p, preset in enumerate(presets):
                 scores = torch.cat([head(torch.from_numpy(x[p, i:i + 512].astype(np.float32)))

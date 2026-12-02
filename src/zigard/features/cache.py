@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 
 class StaleCacheError(RuntimeError):
@@ -58,6 +59,13 @@ class FeatureStore:
         tmp = path.with_name(path.stem + ".part.npz")
         np.savez(tmp, feats=feats.astype(np.float16), idx=np.asarray(idx, dtype=np.int64))
         os.replace(tmp, path)
+
+    def write_failures(self, split: str, preset: str, failures: pd.DataFrame) -> None:
+        """Clips left out of (split, preset) because they failed to load or encode; written only if any."""
+        if len(failures):
+            path = self.root / split / f"{preset}.failures.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            failures.to_csv(path, index=False)
 
     def read(self, split: str, preset: str) -> tuple[np.ndarray, np.ndarray]:
         with np.load(self._path(split, preset)) as z:

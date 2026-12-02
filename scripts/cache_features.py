@@ -9,16 +9,15 @@ from __future__ import annotations
 
 import argparse
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import numpy as np
 import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.dataset import ClipDataset
 from zigard.data.manifest import read_manifest
 from zigard.features.cache import FeatureStore
+from zigard.features.encode import encode_split
 from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
 CLIP_SECONDS = 4.0
@@ -53,23 +52,16 @@ def main() -> None:
             ds = ClipDataset(manifest, split, channel=preset, clip_seconds=CLIP_SECONDS, deterministic=True)
             if args.limit:
                 ds.df = ds.df.head(args.limit)
-            feats, idxs, t0 = [], [], time.time()
-            with ThreadPoolExecutor(args.workers) as pool:
-                items = pool.map(ds.__getitem__, range(len(ds)))  # lazy, runs ahead of the encoder
-                batch = []
-                for i, item in enumerate(items, 1):
-                    batch.append(item)
-                    if len(batch) == args.batch_size or i == len(ds):
-                        feats.append(encoder.encode(torch.stack([b["wav"] for b in batch])).numpy())
-                        idxs.append(np.array([b["idx"] for b in batch]))
-                        batch = []
-                    if i % 1000 == 0:
-                        print(f"  {split}/{preset}: {i}/{len(ds)}, {i / (time.time() - t0):.1f} clips/s", flush=True)
-            n = sum(len(i) for i in idxs)
-            rate = n / max(time.time() - t0, 1e-9)
+            t0 = time.time()
+            feats, idx, failures = encode_split(ds, encoder.encode, args.batch_size, args.workers,
+                                                progress=f"{split}/{preset}")
+            rate = len(ds) / max(time.time() - t0, 1e-9)
             if not args.limit:
-                store.write(split, preset, np.concatenate(feats), np.concatenate(idxs))
-            print(f"{split}/{preset}: {n} clips, {rate:.1f} clips/s", flush=True)
+                store.write(split, preset, feats, idx)
+                store.write_failures(split, preset, failures)
+            print(f"{split}/{preset}: {len(idx)} clips, {len(failures)} failed, {rate:.1f} clips/s", flush=True)
+            for f in failures.itertuples():
+                print(f"    failed {f.stage}: {f.path}: {f.error}", flush=True)
 
 
 if __name__ == "__main__":

@@ -41,3 +41,28 @@ def test_train_head_reproducible(tmp_path):
     _, a = train_head(store, manifest, cfg)
     _, b = train_head(store, manifest, cfg)
     assert a.equals(b)
+
+
+def test_load_split_intersects_presets(tmp_path):
+    from zigard.train.train_head import load_split
+    store, manifest = _setup(tmp_path)
+    sub = manifest[manifest.split == "val"].reset_index(drop=True)
+    feats, idx = store.read("val", "g711_mulaw")
+    keep_rows = np.delete(np.arange(len(sub)), 2)
+    store.write("val", "g711_mulaw", feats[keep_rows][::-1], idx[keep_rows][::-1])  # clip 2 missing, shuffled
+    x, labels, keep = load_split(store, manifest, "val", PRESETS)
+    assert keep.tolist() == keep_rows.tolist() and x.shape[:2] == (2, len(sub) - 1)
+    assert (labels == sub.label.to_numpy()[keep]).all()
+    clean, _ = store.read("val", "clean")
+    assert np.array_equal(x[0], clean[keep]) and np.array_equal(x[1], feats[keep])
+
+
+def test_load_split_rejects_duplicate_idx(tmp_path):
+    import pytest
+    from zigard.train.train_head import load_split
+    store, manifest = _setup(tmp_path)
+    feats, idx = store.read("val", "clean")
+    idx = idx.copy(); idx[1] = idx[0]
+    store.write("val", "clean", feats, idx)
+    with pytest.raises(ValueError):
+        load_split(store, manifest, "val", PRESETS)
