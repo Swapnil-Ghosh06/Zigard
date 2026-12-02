@@ -50,7 +50,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F18 | Calibrated output: percentage + verdict (likely real / unsure / likely cloned), thresholds chosen on val | Claude Code | backlog |
 | F19 | Long recordings: score 4 s windows, report which parts look fake | Claude Code | backlog |
 | A9 | Gradio demo: upload a clip → verdict, score bar, per-chunk timeline | Antigravity | backlog (needs F17, F18) |
-| A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | backlog |
+| A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | drafted (update after v1) |
 | A11 | README with results chart and demo GIF | Antigravity | backlog |
 
 **Later (startup path):** commercially usable training data (IndicSynth and MLAAD are non-commercial); AMR codec (needs an ffmpeg with opencore-amr); live-call scoring; an API for banks and call centres; more Indian languages.
