@@ -42,6 +42,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | A12 | `docs/licences.md`: add FLEURS Hindi (`google/fleurs`, CC BY 4.0, ungated); no speaker ids, relies on FLEURS's train vs dev/test speaker separation | Antigravity | done |
 | A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | done |
 | A13 | Results report: before/after table from `runs/2026-12-02-v12-before-after/before_after_wide.csv` (A → B = bit depth; B → C = FLEURS training + 16-bit cache + val-loss stopping, not separated; FLEURS is a seen source for v1) and v1 all-presets numbers from `runs/2026-12-02-xlsr-head-v1/`. Add duration-only control v2 (`data/manifests/duration_control_v2.csv`: test 0.485, test_unseen 0.373). README.md joins the AGENTS.md shared row for this task | Antigravity | done |
+| A14 | `docs/licences.md`: write up F13 licence findings (IndicVoices, Lahaja, Chatterbox Multilingual, Indic Parler-TTS, OpenVoice V2, IndicF5), rejected tools, and `v2` / `v2-commercial` + watermark notes | Antigravity | done |
 
 **Product**
 
