@@ -19,6 +19,7 @@ import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
+from zigard.provenance import run_provenance
 from zigard.eval.harness import save_run, score_clips, summarize, summarize_by_real_source, summarize_by_system
 
 def _constant():
@@ -56,6 +57,7 @@ def main() -> None:
 
     if (args.model == "zigard") != (args.head is not None):
         ap.error("--head is required with --model zigard and only valid with it")
+    provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     model = MODELS[args.model](args.head) if args.model == "zigard" else MODELS[args.model]()
     frame = score_clips(model, manifest, args.presets, splits=tuple(args.splits))
@@ -66,7 +68,7 @@ def main() -> None:
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     save_run(run_dir, results, {"manifest": str(args.manifest), "presets": args.presets, "model": args.model,
                                 "raw_control": args.raw_control, "splits": args.splits,
-                                "head": str(args.head) if args.head else None, "n_failed": len(failures)})
+                                "head": str(args.head) if args.head else None, "n_failed": len(failures)}, provenance=provenance)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
     summarize_by_real_source(frame).to_csv(run_dir / "metrics_by_real_source.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(run_dir / "scores.csv", index=False)

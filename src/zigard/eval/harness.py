@@ -144,11 +144,19 @@ def evaluate(
     return summarize(score_clips(score_fn, manifest, presets, splits, batch_size))
 
 
-def save_run(run_dir: Path, results: pd.DataFrame, config: dict, store_meta: dict | None = None) -> None:
-    """Write metrics.csv and config.json; config.json also records the run's provenance (git, preprocessing)."""
+def save_run(run_dir: Path, results: pd.DataFrame, config: dict, store_meta: dict | None = None,
+             provenance: dict | None = None) -> None:
+    """Write metrics.csv and config.json; config.json also records the run's provenance (git, preprocessing).
+
+    Pass `provenance` taken from `run_provenance()` when the run started: it is what gets recorded, and
+    `git_changed_during_run` flags a commit or tree edit between start and save."""
     from zigard.provenance import run_provenance
 
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     results.to_csv(run_dir / "metrics.csv", index=False)
-    (run_dir / "config.json").write_text(json.dumps({**config, "provenance": run_provenance(store_meta)}, indent=2))
+    now = run_provenance(store_meta)
+    if provenance is not None:
+        changed = (provenance["git_sha"], provenance["git_dirty"]) != (now["git_sha"], now["git_dirty"])
+        now = {**provenance, "feature_store": store_meta, "git_changed_during_run": changed}
+    (run_dir / "config.json").write_text(json.dumps({**config, "provenance": now}, indent=2))

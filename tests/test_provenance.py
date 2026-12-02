@@ -32,3 +32,12 @@ def test_save_run_embeds_provenance(tmp_path):
     save_run(tmp_path, pd.DataFrame(columns=RESULT_COLUMNS), {"model": "x"}, store_meta={"encoder": "e"})
     cfg = json.loads((tmp_path / "config.json").read_text())
     assert cfg["model"] == "x" and cfg["provenance"]["feature_store"] == {"encoder": "e"}
+
+
+def test_save_run_keeps_start_provenance(tmp_path):
+    start = {**run_provenance(), "git_sha": "0" * 40, "git_dirty": True}
+    save_run(tmp_path, pd.DataFrame(columns=RESULT_COLUMNS), {"model": "x"}, store_meta={"encoder": "e"},
+             provenance=start)
+    p = json.loads((tmp_path / "config.json").read_text())["provenance"]
+    assert p["git_sha"] == "0" * 40 and p["git_dirty"] is True
+    assert p["feature_store"] == {"encoder": "e"} and p["git_changed_during_run"] is True

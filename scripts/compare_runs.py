@@ -29,8 +29,10 @@ def compare(runs: list[Path], labels: list[str]) -> tuple[pd.DataFrame, pd.DataF
         long.append(summarize_by_real_source(kept).assign(model=label))
     long = pd.concat(long, ignore_index=True)
     long = long[["model", *[c for c in long.columns if c != "model"]]]
+    if "val" not in set(long.split):
+        print("warning: no val rows in every run, so fpr_at_val_threshold is NaN")
     wide = long.pivot_table(index=["split", "preset", "source"], columns="model",
-                            values=["eer", "fpr_at_val_threshold"], sort=False)
+                            values=["eer", "fpr_at_val_threshold"], sort=False, dropna=False)
     wide.columns = [f"{metric}_{model}" for metric, model in wide.columns]
     wide = wide[[f"{m}_{label}" for m in ("eer", "fpr_at_val_threshold") for label in labels]].reset_index()
     return long, wide

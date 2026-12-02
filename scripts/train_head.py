@@ -16,6 +16,7 @@ import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
+from zigard.provenance import run_provenance
 from zigard.eval.harness import save_run, summarize, summarize_by_system
 from zigard.features.cache import FeatureStore
 from zigard.models.ssl import DEFAULT_ENCODER
@@ -32,6 +33,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
+    provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
     cfg = HeadConfig(epochs=args.epochs, seed=args.seed)
@@ -42,7 +44,7 @@ def main() -> None:
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": DEFAULT_ENCODER, "manifest": str(args.manifest),
-                                **dataclasses.asdict(cfg)}, store_meta=store.meta)
+                                **dataclasses.asdict(cfg)}, store_meta=store.meta, provenance=provenance)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "score"]].to_csv(run_dir / "scores.csv", index=False)
     history.to_csv(run_dir / "history.csv", index=False)

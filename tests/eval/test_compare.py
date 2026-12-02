@@ -34,3 +34,15 @@ def test_compare_runs_intersects_clips(tmp_path):
     t = long[(long.split == "test") & (long.source == "fleurs")]
     assert t.n_real.tolist() == [2, 2]  # 3 fleurs reals minus the dropped one, in both runs
     assert {"eer_v0", "eer_v1", "fpr_at_val_threshold_v0", "fpr_at_val_threshold_v1"} <= set(wide.columns)
+
+
+def test_compare_runs_without_val_rows(tmp_path):
+    runs = []
+    for name, seed in [("a", 0), ("b", 1)]:
+        r = _run(tmp_path / name, 12, seed)
+        s = pd.read_csv(r / "scores.csv")
+        s[s.split != "val"].to_csv(r / "scores.csv", index=False)
+        runs.append(r)
+    long, wide = _compare()(runs, ["v0", "v1"])
+    assert {"eer_v0", "eer_v1", "fpr_at_val_threshold_v0", "fpr_at_val_threshold_v1"} <= set(wide.columns)
+    assert wide.fpr_at_val_threshold_v0.isna().all()
