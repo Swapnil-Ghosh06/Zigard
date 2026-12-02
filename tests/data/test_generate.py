@@ -118,6 +118,15 @@ def test_runner_skips_only_complete_outputs(tmp_path):
     counts = run_jobs(jobs_csv, synth)
     assert calls == ["chatterbox_mtl_train_00001", "chatterbox_mtl_train_00002"]
     assert counts == {"done_before": 1, "written": 1, "failed": 1}
-    assert sf.info(tmp_path / "1.wav").samplerate == 24000 and not (tmp_path / "1.wav.part").exists()
+    info = sf.info(tmp_path / "1.wav")
+    assert info.samplerate == 24000 and info.subtype == "PCM_16" and not (tmp_path / "1.wav.part").exists()
     fails = pd.read_csv(f"{jobs_csv}.failures.csv")
     assert fails.job_id.tolist() == ["chatterbox_mtl_train_00002"] and "fell over" in fails.error[0]
+
+
+def test_runner_writes_16bit_and_clips(tmp_path):
+    jobs = pd.DataFrame([_job(tmp_path, 0)], columns=JOB_COLUMNS)
+    jobs.to_csv(tmp_path / "jobs.csv", index=False)
+    run_jobs(tmp_path / "jobs.csv", lambda job: (np.array([1.5, -2.0, 0.5], dtype=np.float32), SR))
+    wav, _ = sf.read(tmp_path / "0.wav", dtype="int16")
+    assert wav.tolist()[:2] == [32767, -32767] and abs(wav[2] - 16384) <= 1

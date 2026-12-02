@@ -73,6 +73,23 @@ def mlaad_row(record: dict, audio_path: str, system_folder: str, lang: str = LAN
     return _row(audio_path, 1, f"{system}/g{group}", system, "mlaad", lang)
 
 
+def indicvoices_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    """IndicVoices real clip; speaker ids are namespaced so they never collide with Kathbath's `hi-<id>`."""
+    return _row(audio_path, 0, f"indicvoices/{record['speaker_id']}", BONAFIDE, "indicvoices", lang)
+
+
+def lahaja_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    """Lahaja real clip (test-only source)."""
+    return _row(audio_path, 0, f"lahaja/{record['sp_id']}", BONAFIDE, "lahaja", lang)
+
+
+def cap_per_speaker(df: pd.DataFrame, n: int, seed: int = 0, speaker_col: str = "speaker") -> pd.DataFrame:
+    """Keep at most `n` random rows per speaker (seeded; original row order kept)."""
+    shuffled = df.sample(frac=1.0, random_state=seed)
+    kept = shuffled[shuffled.groupby(speaker_col).cumcount() < n]
+    return df.loc[sorted(kept.index)]
+
+
 # FLEURS split -> Zigard split. FLEURS has no speaker ids, but its train speakers differ from its
 # validation/test speakers, so keeping its splits keeps speakers apart.
 FLEURS_SPLITS = {"train": "train", "validation": "val", "test": "test"}

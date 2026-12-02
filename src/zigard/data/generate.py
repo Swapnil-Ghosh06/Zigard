@@ -8,7 +8,8 @@ voice, content (text or source utterance) and output path. Rules (spec F13):
 - `indicf5_own` (a held-out tool) uses test speakers only and its rows go to `test_unseen`.
 
 `run_jobs` turns a jobs CSV into WAVs with a tool-specific `synth(job) -> (wav, sr)`, resumably: a job is done
-when its output exists; outputs are written to `<out>.part` and renamed, so a crash never leaves a "done" file.
+when its output exists; outputs are written as 16-bit PCM WAV (clipped to [-1, 1]) at the tool's
+native rate, to `<out>.part` and renamed, so a crash never leaves a "done" file.
 """
 
 from __future__ import annotations
@@ -175,7 +176,8 @@ def run_jobs(jobs_csv: Path | str, synth: Callable[[pd.Series], tuple[np.ndarray
             wav, sr = synth(job)
             out.parent.mkdir(parents=True, exist_ok=True)
             part = out.with_name(out.name + ".part")
-            sf.write(part, np.asarray(wav, dtype=np.float32), int(sr), format="WAV", subtype="FLOAT")
+            pcm = np.round(np.clip(np.asarray(wav, dtype=np.float32), -1.0, 1.0) * 32767).astype(np.int16)
+            sf.write(part, pcm, int(sr), format="WAV", subtype="PCM_16")
             os.replace(part, out)
             counts["written"] += 1
         except Exception as e:  # noqa: BLE001 - one bad job must not stop a multi-hour run

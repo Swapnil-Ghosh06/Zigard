@@ -30,3 +30,25 @@ def test_family_mask_groups_xtts_and_spares_test():
     assert family_mask(df, "xtts_v2").tolist() == [False, False, True, True, True]
     with pytest.raises(ValueError, match="nope"):
         family_mask(df, "nope")
+
+
+def test_indicvoices_row_prefixes_speaker():
+    from zigard.data.sources import indicvoices_row, kathbath_row
+    row = indicvoices_row({"speaker_id": "329"}, "a.wav")
+    assert row["speaker"] == "indicvoices/329" and row["speaker"] != kathbath_row({"speaker_id": 329}, "b.wav")["speaker"]
+    assert (row["label"], row["system"], row["source"], row["language"]) == (0, "bonafide", "indicvoices", "hi")
+    assert list(row) == MANIFEST_COLUMNS
+
+
+def test_lahaja_row_is_real_lahaja():
+    from zigard.data.sources import lahaja_row
+    row = lahaja_row({"sp_id": "S12"}, "l.wav")
+    assert (row["label"], row["speaker"], row["system"], row["source"]) == (0, "lahaja/S12", "bonafide", "lahaja")
+
+
+def test_cap_per_speaker_limits_and_is_deterministic():
+    from zigard.data.sources import cap_per_speaker
+    df = pd.DataFrame({"speaker": ["a"] * 10 + ["b"] * 2 + ["c"] * 5, "x": range(17)})
+    out = cap_per_speaker(df, 4, seed=0)
+    assert out.groupby("speaker").size().to_dict() == {"a": 4, "b": 2, "c": 4}
+    assert out.x.tolist() == cap_per_speaker(df, 4, seed=0).x.tolist()
