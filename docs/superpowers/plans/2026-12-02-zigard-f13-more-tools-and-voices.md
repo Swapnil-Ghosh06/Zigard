@@ -120,7 +120,7 @@ Same shape for each; one task and one commit per tool so a tool that will not ru
 
 ### Task 9: Re-cache features (background, ~10 h)
 
-- [ ] **Step 1:** `mv data/features/xlsr300m data/features/xlsr300m-v2-old`; run `caffeinate -i uv run python scripts/cache_features.py --manifest data/manifests/hindi_v3.csv` in the background. Expected: every split × preset line "0 failed" (or failures listed in `<preset>.failures.csv`, < 0.5%).
+- [ ] **Step 1:** `rm -rf data/features/xlsr300m` (user, 2026-12-02: delete the old cache, no backup; v1/v2 runs keep their scores.csv, so nothing downstream needs it); run `caffeinate -i uv run python scripts/cache_features.py --manifest data/manifests/hindi_v3.csv` in the background. Expected: every split × preset line "0 failed" (or failures listed in `<preset>.failures.csv`, < 0.5%).
 - [ ] **Step 2:** Ledger the result. (No commit: data only.)
 
 ### Task 10: Train v2, v2-commercial and leave-one-family-out heads
