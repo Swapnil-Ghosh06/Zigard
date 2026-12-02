@@ -1,0 +1,28 @@
+"""Score recordings with Zigard: verdict, model score and per-window scores.
+
+    uv run python scripts/predict.py call.wav [more.wav ...] [--run runs/2026-12-02-xlsr-head-v1]
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from zigard.predict import DEFAULT_RUN, Predictor
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="+", type=Path)
+    ap.add_argument("--run", type=Path, default=DEFAULT_RUN)
+    args = ap.parse_args()
+    predictor = Predictor.from_run(args.run)
+    for path in args.paths:
+        p = predictor(path)
+        print(f"{path}: {p.verdict.upper()} (scores higher than {p.percent:.1f}% of real calls)")
+        for start, end, score in p.windows:
+            print(f"  {start:6.1f}-{end:6.1f}s  {score:+.2f}")
+
+
+if __name__ == "__main__":
+    main()
