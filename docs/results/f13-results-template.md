@@ -45,14 +45,18 @@ Counts read directly from `data/manifests/hindi_v2.csv`, `data/manifests/parts/h
 
 ### Self-Generated Fake Tools (`zigard_gen`)
 
-Source and licence details are tracked in [docs/f13-sources.md](../f13-sources.md). Generated counts remain `TBD (after generation)` until the F13 `gen_part` filtering step finishes.
+Source and licence details are tracked in [docs/f13-sources.md](../f13-sources.md). Across all four tools, **0 jobs failed**; every dropped clip was removed by the trimmed `4 s` minimum floor (matching real clips so length cannot leak real vs. fake, which leaves three tools below a 90% keep rate).
 
 | tool | type | planned clips | splits | held out? | generated (kept >=4 s) | licence |
 |---|---|---:|---|---|---|---|
-| `indic_parler` | Description-conditioned TTS (4 Hindi voices: Rohit, Divya, Aman, Rani) | 1,000 | `train` / `val` / `test` | No | TBD (after generation) | Apache 2.0 ([docs/f13-sources.md](../f13-sources.md)) |
-| `chatterbox_mtl` | Zero-shot voice cloning TTS | 500 | `train` / `val` / `test` | No | TBD (after generation) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
+| `indic_parler` | Description-conditioned TTS (4 Hindi voices: Rohit, Divya, Aman, Rani) | 1,000 | `train` / `val` / `test` | No | 835 / 1,000 (83.5%) | Apache 2.0 ([docs/f13-sources.md](../f13-sources.md)) |
+| `chatterbox_mtl` | Zero-shot voice cloning TTS | 500 | `train` / `val` / `test` | No | 423 / 500 (84.6%) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
 | `openvoice_v2` | Tone-colour voice conversion | 2,000 | `train` / `val` / `test` | No | 1,952 / 2,000 (97.6%) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
-| `indicf5_own` | Zero-shot voice cloning TTS | 558 | `test_unseen` only | Yes | TBD (after generation) | CHECK — HF tag `MIT`, README lacks Licence section ([docs/f13-sources.md](../f13-sources.md)) |
+| `indicf5_own` | Zero-shot voice cloning TTS | 558 | `test_unseen` only | Yes | 440 / 558 (78.9%) | CHECK — HF tag `MIT`, README lacks Licence section ([docs/f13-sources.md](../f13-sources.md)) |
+
+### Data (`hindi_v3`)
+
+The combined `hindi_v3` manifest contains **36,232 clips** across **3,748 speakers**, with the speaker-overlap leak check passed. All **16,958** clips from `hindi_v2` preserve their existing split assignments; **Lahaja** appears only in `test` / `test_unseen`, and **`indicf5_own`** appears only in `test_unseen`.
 
 ### Generation Rules
 
@@ -61,6 +65,13 @@ Source and licence details are tracked in [docs/f13-sources.md](../f13-sources.m
 - **Minimum duration filter:** Generated clips shorter than 4 s are dropped by `gen_part` before manifest inclusion.
 - **Speaker & split hygiene:** No speaker appears in more than one split (`train`, `val`, `test`, `test_unseen`).
 - **Held-out cloning system:** `indicf5_own` is strictly confined to `test_unseen` and never used in training; default tool watermarks (`PerTh` on `chatterbox_mtl`, `wavmark` on `openvoice_v2`) are kept intact and audited via the leave-one-tool-out protocol below.
+
+### Plan Changes
+
+- **Incremental feature cache (`data/features/xlsr300m_v3`):** reuses existing cached features by file path and encodes only newly added clips rather than running a full ~10 h re-cache.
+- **Channel preset subset:** training and evaluation use `clean`, `g711_mulaw`, and `opus_nb` (instead of all six presets).
+- **Cached evaluation:** evaluation scores are computed directly from the cached features (verified identical: diff `0.0`).
+- **Scoped leave-one-family-out (LOTO):** run only for the three newly added training families (`openvoice_v2`, `chatterbox_mtl`, `indic_parler`).
 
 ---
 

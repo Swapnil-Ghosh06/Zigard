@@ -37,6 +37,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | backlog |
 | F13-docs | `data/SOURCES.md`: record the F13 sources/tools (`IndicVoices`, `Lahaja`, `Indic Parler-TTS`, `Chatterbox Multilingual`, `IndicF5`, `OpenVoice V2`) matching `docs/f13-sources.md` | Claude Code | backlog |
 | F13-demo | `demo/models.py`: set `_V2_RUN_DIR` and `_V2C_RUN_DIR` after F13 Task 10 | Claude Code | backlog |
+| F13-gen-qa | Check ~1.5% F13 prompts containing raw `<tag>` tokens (e.g. `<unintelligible>` in `indic_parler` 14/1,000, `chatterbox_mtl` 10/500, `indicf5_own` 7/558 — spoken aloud in `indic_parler_train_00521`) and `indic_parler` mean silence (`37.2% < -40 dBFS`, worst 5 clips `61%–64%`); format/mono/16-bit/Hindi audio OK | Claude Code | backlog |
 | F14 | Stronger channel noise: street, crowd, low signal, packet loss | Claude Code | backlog |
 | F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
 | F16 | Indian English: Svarah reals + English fakes | Claude Code | backlog |
