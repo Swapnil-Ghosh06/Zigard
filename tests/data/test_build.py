@@ -81,3 +81,39 @@ def test_build_unchanged_for_existing_rows_when_fleurs_added():
     key = ["path", "split"]
     b = b[b.source != "fleurs"]
     assert a[key].sort_values(key).reset_index(drop=True).equals(b[key].sort_values(key).reset_index(drop=True))
+
+
+# F21: rebuild splits of an existing manifest with a new held-out list
+from zigard.data.build import resplit  # noqa: E402
+from zigard.data.manifest import split_changes  # noqa: E402
+
+
+def _key(df):
+    k = ["path", "split"]
+    return df[k].sort_values(k).reset_index(drop=True)
+
+
+def test_resplit_same_heldout_is_identity():
+    df = build_manifest(_parts(), HELDOUT, _fixed())
+    assert _key(resplit(df, HELDOUT)).equals(_key(df))
+
+
+def test_resplit_swaps_only_the_two_tools():
+    old = build_manifest(_parts(), HELDOUT, _fixed())
+    new_heldout = ["freevc24", "mlaad/OmniVoice"]  # IndicF5 into training, OmniVoice held out
+    new = resplit(old, new_heldout)
+    check_no_leaks(new, new_heldout)
+    assert set(new[new.system == "mlaad/OmniVoice"].split) == {"test_unseen"}
+    assert len(new[new.system == "mlaad/OmniVoice"]) == len(old[old.system == "mlaad/OmniVoice"])
+    assert {"train", "val", "test"} == set(new[new.system == "mlaad/IndicF5"].split)
+    ch = split_changes(old, new)
+    moved = ch[ch.old_split != ch.new_split]
+    assert set(moved.system) == {"mlaad/IndicF5", "mlaad/OmniVoice"}
+    assert ch.new_split.notna().all() and ch.old_split.notna().all()
+
+
+def test_split_changes_reports_added_and_dropped_rows():
+    old = build_manifest(_parts(), HELDOUT, _fixed())
+    new = old[old.path != "hi-20-r.wav"]
+    ch = split_changes(old, new)
+    assert ch[ch.path == "hi-20-r.wav"].new_split.isna().all()

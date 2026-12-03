@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import pandas as pd
@@ -16,12 +16,14 @@ class Call:
 
 
 def build_calls(manifest: pd.DataFrame, duration: Callable[[str], float], target_seconds: float = 60.0,
-                max_per_group: int = 10) -> list[Call]:
+                max_per_group: int = 10, fake_test_systems: Sequence[str] = ()) -> list[Call]:
     """Real calls: `test` reals of one speaker, grouped by real source; fake calls: `test_unseen` fakes of one
-    system. Each call takes clips in manifest order until `target_seconds`; no clip is used twice; a speaker
-    or system without enough audio left gives no further call."""
+    system, plus `test` fakes of each of `fake_test_systems` (F21: a seen tool's unseen test speakers).
+    Each call takes clips in manifest order until `target_seconds`; no clip is used twice; a speaker or system
+    without enough audio left gives no further call."""
     reals = manifest[(manifest.split == "test") & (manifest.label == 0)]
-    fakes = manifest[(manifest.split == "test_unseen") & (manifest.label == 1)]
+    fakes = manifest[(manifest.label == 1) & ((manifest.split == "test_unseen")
+                                               | ((manifest.split == "test") & manifest.system.isin(fake_test_systems)))]
     calls: list[Call] = []
     for label, pool, group_col, key_col in [(0, reals, "source", "speaker"), (1, fakes, "system", "system")]:
         for group, g in pool.groupby(group_col, sort=True):

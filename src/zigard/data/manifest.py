@@ -110,3 +110,14 @@ def check_no_leaks(df: pd.DataFrame, heldout_systems: list[str]) -> None:
     stray = sorted(set(unseen.system) - set(heldout_systems))
     if stray:
         raise LeakError(f"test_unseen has fakes from non-held-out systems: {stray}")
+
+
+def split_changes(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    """One row per path: its splits in `old` and `new` ("test+test_unseen" for mirrored reals; NaN if absent)."""
+    def splits(df: pd.DataFrame) -> pd.DataFrame:
+        return df.groupby("path").agg(system=("system", "first"), split=("split", lambda s: "+".join(sorted(s))))
+
+    a, b = splits(old), splits(new)
+    out = a.rename(columns={"split": "old_split"}).join(b.split.rename("new_split"), how="outer")
+    out["system"] = out.system.fillna(b.system)
+    return out.reset_index()

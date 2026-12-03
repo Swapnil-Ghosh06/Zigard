@@ -14,6 +14,12 @@ noise-free presets of the same clips from this cache's test split (run test befo
         --splits train --presets clean g711_mulaw opus_nb --val-presets clean g711_mulaw
 
 (F13 built data/features/xlsr300m_v3 this way from the hindi_v2 cache, since deleted.)
+
+--reuse-any-split (F21): also copy from the old cache's OTHER splits, for clips whose split changed (a held-out
+swap). Valid because a noise-free preset's features depend only on the file: fixed onset crop, deterministic codec.
+
+    uv run python scripts/cache_features.py --manifest data/manifests/hindi_v4.csv --out data/features/xlsr300m_v4 \
+        --reuse data/features/xlsr300m_v3 --reuse-manifest data/manifests/hindi_v3.csv --reuse-any-split
 """
 
 from __future__ import annotations
@@ -28,7 +34,8 @@ from zigard.channel.simulator import PRESETS
 from zigard.data.dataset import ClipDataset
 from zigard.data.manifest import read_manifest
 from zigard.features.cache import FeatureStore
-from zigard.features.encode import encode_split, encode_split_reusing, merge_sources, reusable_preset
+from zigard.features.encode import (encode_split, encode_split_reusing, merge_sources, pick_by_path,
+                                    reusable_preset)
 from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
 CLIP_SECONDS = 4.0
@@ -50,6 +57,8 @@ def main() -> None:
                     help="threads loading clips + running ffmpeg (DataLoader worker processes hung next to MPS)")
     ap.add_argument("--reuse", type=Path, help="old cache dir to copy features from (read only)")
     ap.add_argument("--reuse-manifest", type=Path, help="the manifest --reuse was built from")
+    ap.add_argument("--reuse-any-split", action="store_true",
+                    help="with --reuse: also copy clips cached under another split of the old cache (moved clips)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N clips per split (speed test)")
     args = ap.parse_args()
 
@@ -79,7 +88,14 @@ def main() -> None:
                 ds.df = ds.df.head(args.limit)
             t0 = time.time()
             reused, sources = 0, []
-            if old is not None and old.has(split, preset):
+            if old is not None and args.reuse_any_split:
+                order = [split, *(s for s in ("train", "val", "test", "test_unseen") if s != split)]
+                lazy = ((old_manifest[old_manifest.split == s].path.tolist(), *old.read(s, preset))
+                        for s in order if old.has(s, preset))
+                picked = pick_by_path(ds.df.path.tolist(), lazy)
+                if picked[0]:  # nothing found: encode everything (an empty source would not merge)
+                    sources.append(picked)
+            elif old is not None and old.has(split, preset):
                 sources.append((old_manifest[old_manifest.split == split].path.tolist(), *old.read(split, preset)))
             same = SAME_CLIPS.get(split)
             if same and reusable_preset(preset) and store.has(same, preset) and not args.limit:
