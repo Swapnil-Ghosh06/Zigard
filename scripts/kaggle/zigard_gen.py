@@ -39,11 +39,15 @@ def py(tool):
 
 def unpack():
     tars = glob.glob("/kaggle/input/**/zigard_bundle.tar", recursive=True)
-    if not tars:
-        sys.exit("zigard_bundle.tar not found under /kaggle/input: attach the private zigard-f13-bundle dataset")
-    R.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(tars[0]) as t:
-        t.extractall(R)
+    roots = [Path(p).parents[1] for p in glob.glob("/kaggle/input/**/src/zigard", recursive=True)]
+    if tars:
+        R.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(tars[0]) as t:
+            t.extractall(R)
+    elif roots:  # Kaggle unpacks uploaded archives into folders
+        shutil.copytree(roots[0], R, symlinks=False)
+    else:
+        sys.exit("bundle not found under /kaggle/input: attach the private zigard-f13-bundle dataset")
     gen = W / "data/gen"
     for prev in glob.glob("/kaggle/input/**/zigard_gen_*.tar", recursive=True):  # resume from an earlier version
         print("restoring", prev, flush=True)
