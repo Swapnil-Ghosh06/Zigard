@@ -12,5 +12,5 @@ dependencies = [
 ]
 
 [tool.uv]
-# torchaudio 2.11 does not pin torch; its Linux build fails to load with torch 2.12 (Kaggle, F13)
-constraint-dependencies = ["torch==2.11.*"]
+# torchaudio >= 2.11 fails to load on Linux (undefined torch symbol, Kaggle); 2.6.0 pair is proven there (Chatterbox, F13)
+constraint-dependencies = ["torch==2.6.0", "torchaudio==2.6.0"]
