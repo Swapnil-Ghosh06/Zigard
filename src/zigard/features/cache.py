@@ -47,6 +47,21 @@ class FeatureStore:
             meta_file.write_text(json.dumps(meta, indent=1))
         return cls(root, meta)
 
+    @classmethod
+    def open_old(cls, root: Path, encoder: str, manifest_path: Path, clip_seconds: float) -> FeatureStore:
+        """Open an existing cache read-only for reuse; `manifest_path` must be the manifest it was built from."""
+        root = Path(root)
+        from zigard.channel.simulator import presets_fingerprint
+        from zigard.data import audio
+
+        want = {"encoder": encoder, "manifest_sha256": file_sha256(manifest_path), "clip_seconds": clip_seconds,
+                "preprocess_version": audio.PREPROCESS_VERSION, "presets_fingerprint": presets_fingerprint()}
+        old = json.loads((root / "meta.json").read_text())
+        if old != want:
+            diff = {k: (old.get(k), v) for k, v in want.items() if old.get(k) != v}
+            raise StaleCacheError(f"cannot reuse {root}: {diff}")
+        return cls(root, old)
+
     def _path(self, split: str, preset: str) -> Path:
         return self.root / split / f"{preset}.npz"
 

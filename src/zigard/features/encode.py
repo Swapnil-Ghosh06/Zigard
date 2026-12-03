@@ -70,3 +70,63 @@ def encode_split(
     if feats:
         return np.concatenate(feats), np.concatenate(idxs), pd.DataFrame(failures, columns=FAILURE_COLUMNS)
     return np.zeros((0,), np.float16), np.zeros(0, np.int64), pd.DataFrame(failures, columns=FAILURE_COLUMNS)
+
+
+def reusable_preset(preset: str) -> bool:
+    """Whether a preset's features can be copied between manifests by file path.
+
+    Fixed crops start at speech onset and codecs are deterministic, but added noise is seeded by the clip's
+    position in its split, which changes when a manifest gains rows.
+    """
+    from zigard.channel.simulator import PRESETS
+
+    return PRESETS[preset].snr_db is None
+
+
+class _Positions:
+    """The rows `positions` of a ClipDataset-like `ds`; items keep their split position as "idx"."""
+
+    def __init__(self, ds, positions: np.ndarray) -> None:
+        self.ds, self.positions = ds, positions
+        self.df = ds.df.iloc[positions].reset_index(drop=True)
+
+    def __len__(self) -> int:
+        return len(self.positions)
+
+    def __getitem__(self, j: int) -> dict:
+        return self.ds[int(self.positions[j])]
+
+
+def encode_split_reusing(
+    ds,
+    encode: Callable[[torch.Tensor], torch.Tensor],
+    old_paths: list[str],
+    old_feats: np.ndarray,
+    old_idx: np.ndarray,
+    batch_size: int = 8,
+    workers: int = 4,
+    progress: str = "",
+) -> tuple[np.ndarray, np.ndarray, pd.DataFrame, int]:
+    """encode_split, but clips already cached for the same split of an older manifest are copied by file path.
+
+    `old_paths` = the old split's paths by position; (`old_feats`, `old_idx`) = its cached features.
+    -> (features, idx sorted by split position, failures with split positions, number of clips copied).
+    """
+    old_row = {old_paths[int(i)]: r for r, i in enumerate(old_idx)}
+    paths = ds.df.path.tolist()
+    hit = np.array([p in old_row for p in paths], dtype=bool)
+    reused_pos = np.flatnonzero(hit)
+    todo = np.flatnonzero(~hit)
+    feats, idx, failures = encode_split(_Positions(ds, todo), encode, batch_size, workers, progress=progress)
+    if len(failures):
+        failures["idx"] = todo[failures.idx.to_numpy()]
+    parts_f = [old_feats[[old_row[paths[p]] for p in reused_pos]].astype(np.float16)] if len(reused_pos) else []
+    parts_i = [reused_pos.astype(np.int64)] if len(reused_pos) else []
+    if len(idx):
+        parts_f.append(feats)
+        parts_i.append(idx)
+    if not parts_f:
+        return feats, idx, failures, 0
+    all_f, all_i = np.concatenate(parts_f), np.concatenate(parts_i)
+    order = np.argsort(all_i, kind="stable")
+    return all_f[order], all_i[order], failures, len(reused_pos)

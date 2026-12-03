@@ -3,6 +3,14 @@
 Resumable: (split, preset) files that already exist are skipped.
 
     uv run python scripts/cache_features.py --manifest data/manifests/hindi_v1.csv
+
+--reuse OLD_DIR --reuse-manifest OLD_MANIFEST (F13): write a NEW cache (--out) for a larger manifest, copying each
+clip's features from OLD_DIR by file path (same split only) and encoding only clips it lacks. OLD_DIR is read, never
+changed. Only noise-free presets can be reused (noise is seeded by split position).
+
+    uv run python scripts/cache_features.py --manifest data/manifests/hindi_v3.csv --out data/features/xlsr300m_v3 \
+        --reuse data/features/xlsr300m --reuse-manifest data/manifests/hindi_v2.csv \
+        --splits train --presets clean g711_mulaw --val-presets clean g711_mulaw
 """
 
 from __future__ import annotations
@@ -17,7 +25,7 @@ from zigard.channel.simulator import PRESETS
 from zigard.data.dataset import ClipDataset
 from zigard.data.manifest import read_manifest
 from zigard.features.cache import FeatureStore
-from zigard.features.encode import encode_split
+from zigard.features.encode import encode_split, encode_split_reusing, reusable_preset
 from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
 CLIP_SECONDS = 4.0
@@ -34,6 +42,8 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--workers", type=int, default=4,
                     help="threads loading clips + running ffmpeg (DataLoader worker processes hung next to MPS)")
+    ap.add_argument("--reuse", type=Path, help="old cache dir to copy features from (read only)")
+    ap.add_argument("--reuse-manifest", type=Path, help="the manifest --reuse was built from")
     ap.add_argument("--limit", type=int, default=0, help="only the first N clips per split (speed test)")
     args = ap.parse_args()
 
@@ -41,6 +51,15 @@ def main() -> None:
     # thread that feeds the GPU (measured: 4.6 clips/s with the default, encoder alone does ~13.8)
     torch.set_num_threads(1)
     manifest = read_manifest(args.manifest)
+    old = old_manifest = None
+    if args.reuse:
+        if not args.reuse_manifest or args.reuse.resolve() == args.out.resolve():
+            raise SystemExit("--reuse needs --reuse-manifest and an --out different from the old cache")
+        old = FeatureStore.open_old(args.reuse, DEFAULT_ENCODER, args.reuse_manifest, CLIP_SECONDS)
+        old_manifest = read_manifest(args.reuse_manifest)
+        bad = [p for p in set(args.presets) | set(args.val_presets) if not reusable_preset(p)]
+        if bad:
+            raise SystemExit(f"--reuse cannot copy noisy presets {bad}: their noise is seeded by split position")
     store = FeatureStore.open(args.out, DEFAULT_ENCODER, args.manifest, CLIP_SECONDS)
     encoder = SSLEncoder(DEFAULT_ENCODER)
     print(f"encoder on {encoder.device}", flush=True)
@@ -53,13 +72,22 @@ def main() -> None:
             if args.limit:
                 ds.df = ds.df.head(args.limit)
             t0 = time.time()
-            feats, idx, failures = encode_split(ds, encoder.encode, args.batch_size, args.workers,
-                                                progress=f"{split}/{preset}")
-            rate = len(ds) / max(time.time() - t0, 1e-9)
+            reused = 0
+            if old is not None and old.has(split, preset):
+                old_feats, old_idx = old.read(split, preset)
+                old_paths = old_manifest[old_manifest.split == split].path.tolist()
+                feats, idx, failures, reused = encode_split_reusing(
+                    ds, encoder.encode, old_paths, old_feats, old_idx, args.batch_size, args.workers,
+                    progress=f"{split}/{preset}")
+            else:
+                feats, idx, failures = encode_split(ds, encoder.encode, args.batch_size, args.workers,
+                                                    progress=f"{split}/{preset}")
+            rate = (len(ds) - reused) / max(time.time() - t0, 1e-9)
             if not args.limit:
                 store.write(split, preset, feats, idx)
                 store.write_failures(split, preset, failures)
-            print(f"{split}/{preset}: {len(idx)} clips, {len(failures)} failed, {rate:.1f} clips/s", flush=True)
+            print(f"{split}/{preset}: {len(idx)} clips ({reused} reused), {len(failures)} failed, "
+                  f"{rate:.1f} clips/s encoded, {time.time() - t0:.0f}s", flush=True)
             for f in failures.itertuples():
                 print(f"    failed {f.stage}: {f.path}: {f.error}", flush=True)
 
