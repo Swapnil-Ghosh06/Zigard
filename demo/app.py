@@ -159,7 +159,13 @@ html, body, .gradio-container {
         padding: 14px 14px 28px !important;
     }
     .gradio-container .zig-workspace {
+        flex-direction: column !important;
         gap: 14px !important;
+    }
+    .gradio-container .zig-workspace > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
     }
     .gradio-container .zig-audio-wrap .wrap,
     .gradio-container .zig-audio-wrap .upload-container {
@@ -303,14 +309,11 @@ def _dithered_wave_svg() -> str:
 
 
 def render_header_html() -> str:
-    """Render responsive monochrome header with custom Zigard shield mark."""
+    """Render responsive monochrome header with custom Zigard Split-Blade Z mark."""
     mark = (
         "<svg width='24' height='24' viewBox='0 0 256 256' fill='none' xmlns='http://www.w3.org/2000/svg' style='flex-shrink:0;'>"
-        "<path d='M128 14L224 54V124C224 182 182 224 128 242C74 224 32 182 32 124V54L128 14Z' "
-        "fill='#0B0D11' stroke='#2E323D' stroke-width='10' stroke-linejoin='round'/>"
-        "<path d='M74 78H160L138 104H74V78Z' fill='#FAFAFA'/>"
-        "<path d='M118 152H182V178H96L118 152Z' fill='#FAFAFA'/>"
-        "<path d='M156 78H182L100 178H74L156 78Z' fill='#F59E0B'/>"
+        "<path d='M48 64H204L114 154H48V130H104L146 88H48V64Z' fill='#FAFAFA'/>"
+        "<path d='M208 192H52L142 102H208V126H152L110 168H208V192Z' fill='#F59E0B'/>"
         "</svg>"
     )
     return (
@@ -598,7 +601,7 @@ def build_demo(active_predictor: Predictor) -> gr.Blocks:
         gr.HTML(value=render_header_html())
 
         with gr.Row(equal_height=False, elem_classes=["zig-workspace"]):
-            with gr.Column(scale=5, min_width=0):
+            with gr.Column(scale=5, min_width=320):
                 gr.HTML(
                     value=(
                         "<div style='font-size: 0.80rem; font-weight: 500; color: #d4d4d8; margin-bottom: 6px;'>"
@@ -643,7 +646,7 @@ def build_demo(active_predictor: Predictor) -> gr.Blocks:
                                 outputs=[audio_input],
                             )
 
-            with gr.Column(scale=7, min_width=0):
+            with gr.Column(scale=7, min_width=380):
                 report_out = gr.HTML(
                     value=render_placeholder_verdict(has_samples=has_samples),
                     show_progress="minimal",

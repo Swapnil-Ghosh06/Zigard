@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/results/assets/zigard_logo.svg" width="68" alt="Zigard logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/results/assets/zigard_logo_dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/results/assets/zigard_logo.svg" />
+  <img src="docs/results/assets/zigard_logo.svg" width="76" alt="Zigard logo" />
+</picture>
 
 # Zigard
 

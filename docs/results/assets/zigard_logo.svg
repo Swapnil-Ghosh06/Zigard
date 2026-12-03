@@ -1,9 +1,4 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M128 14L224 54V124C224 182 182 224 128 242C74 224 32 182 32 124V54L128 14Z" fill="#0B0D11" stroke="#2E323D" stroke-width="8" stroke-linejoin="round"/>
-  <!-- Top white bar clipped flush to the diagonal slash -->
-  <path d="M74 78H160L138 104H74V78Z" fill="#FAFAFA"/>
-  <!-- Bottom white bar clipped flush to the diagonal slash -->
-  <path d="M118 152H182V178H96L118 152Z" fill="#FAFAFA"/>
-  <!-- Signature amber verification slash -->
-  <path d="M156 78H182L100 178H74L156 78Z" fill="#F59E0B"/>
+  <path d="M48 64H204L114 154H48V130H104L146 88H48V64Z" fill="#18181B"/>
+  <path d="M208 192H52L142 102H208V126H152L110 168H208V192Z" fill="#D97706"/>
 </svg>
