@@ -15,14 +15,28 @@ order: (1) measure real-world false alarms, (2) the API, (3) a UI design spec, (
 - Baseline on our Hindi test reals (lahaja, indicvoices, kathbath, fleurs; 200 clips each): `runs/2026-12-03-realworld-hindi-{upload,g711_mulaw}`.
 - Indian English: **Svarah** (ai4bharat/Svarah, CC BY 4.0, gated; 6,656 clips, 117 speakers, 1.1 GB). Blocked: the
   user's HF account must request access.
-- Hindi browser recordings: **Mozilla Common Voice Hindi** (CC0). Since Oct 2025 only on Mozilla Data Collective;
-  the user must sign in there and download it. Blocked on the user.
+- Hindi everyday recordings: **simulated** on our Hindi test reals with `zigard.channel.recording` (ffmpeg,
+  deterministic, at 48 kHz): `mp3_48k`, `aac_48k`, `agc`, `noise_suppression`, `mic_eq`, and the composites
+  `browser_mp3` (laptop mic + noise suppression + AGC + MP3, like the user's recorder) and `phone_memo_aac`.
+  Kept separate from the phone presets so `presets_fingerprint()` and the v4 cache are untouched.
+  The same conditions become training augmentation in step 5.
 - Both are measured before any training change; record source + licence in `data/SOURCES.md` (row for Antigravity).
 
 ## Steps 2-5
 Each gets its own short plan when reached.
 
 ## Ledger
+- 2026-12-03: **Common Voice Hindi skipped by the user's choice** (no download; it is only on Mozilla Data Collective
+  now). Hindi everyday-recording conditions are simulated instead (see Step 1). Common Voice can be added later as a
+  real browser-recorded source if simulation turns out not to be enough. Cost if wrong: simulated AGC / noise
+  suppression / mic EQ may miss what real browsers and phones do, so measured false alarms could be too optimistic;
+  Svarah (real recordings) is the check on that.
+- 2026-12-03: Svarah fetched (1.0 GB, 5,395 clips >= 1 s of 6,656; 1,261 shorter dropped). No speaker column and the
+  file-name ids are per session (2,938 ids), so the speaker key is a hash of the speaker metadata: 115 values for
+  the card's 117 speakers.
+- 2026-12-03: Hindi baseline, 200 real test clips per source as uploads (v2 / v1, % likely cloned): fleurs 3.5 / 8.0,
+  indicvoices 0.0 / 24.5, kathbath 3.0 / 7.0, lahaja 2.5 / 15.5; % unsure v2 3.5-7.5. Through G.711: v2 cloned
+  1.5-3.0 %, unsure 3.0-12.5 %. Design target is ~1 % cloned / ~9 % unsure, so v2 is near target on in-domain Hindi.
 - 2026-12-03: user spoke English in the test recording; the model has only Hindi speech (English is out of domain).
 - 2026-12-03: `pseudo_calls.py` refactored onto `zigard.eval.calls.score_calls`; a 9-call sample reproduces the earlier
   run exactly (36 scores, max diff 0.0).

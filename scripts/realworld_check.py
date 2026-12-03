@@ -10,6 +10,7 @@ calibration.json), by default with NO phone-channel simulation. One row per reco
 
 --mode calls joins one speaker's clips into ~60 s recordings instead (like scripts/pseudo_calls.py, reals only).
 --preset g711_mulaw passes every recording through that phone preset first.
+--condition browser_mp3 (or another zigard.channel.recording condition) simulates an everyday recording first.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from pathlib import Path
 import pandas as pd
 import soundfile as sf
 
+from zigard.channel.recording import RECORDING_CONDITIONS
 from zigard.channel.simulator import PRESETS
 from zigard.data.audio import load_clip
 from zigard.data.manifest import read_manifest
@@ -54,6 +56,8 @@ def main() -> None:
     ap.add_argument("--mode", choices=["clips", "calls"], default="clips")
     ap.add_argument("--seconds", type=float, default=60.0, help="call length for --mode calls")
     ap.add_argument("--preset", choices=sorted(PRESETS), help="phone preset to apply first (default: none, as uploaded)")
+    ap.add_argument("--condition", choices=sorted(RECORDING_CONDITIONS),
+                    help="everyday recording condition to simulate first (F22; default: none)")
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--labels", nargs="+", required=True)
     ap.add_argument("--seed", type=int, default=0)
@@ -78,7 +82,7 @@ def main() -> None:
           flush=True)
     encoder = SSLEncoder(DEFAULT_ENCODER)
     df = score_calls(calls, lambda p: load_clip(p, max_seconds=MAX_SECONDS), encoder.encode, heads,
-                     preset=args.preset, seed=args.seed, progress_every=100)
+                     preset=args.preset, seed=args.seed, progress_every=100, condition=args.condition)
     args.out.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out / "recordings.csv", index=False)
     table = summary(df)

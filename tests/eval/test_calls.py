@@ -82,3 +82,18 @@ def test_score_calls_scores_every_head_and_marks_silence():
     assert voice.loc["a", "windows"] == 3 and voice.loc["b", "verdict"] == "likely cloned"
     assert voice.loc["b", "worst_start_s"] in (0.0, 4.0, 5.0)
     assert set(df[df.call == 2].verdict) == {"no speech"}
+
+
+def test_score_calls_applies_recording_condition_first():
+    import numpy as np
+
+    from zigard.eval.calls import Call, score_calls
+    from zigard.predict import calibrate
+
+    t = np.arange(16000 * 5) / 16000
+    audio = {"v.wav": (0.02 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)}
+    heads = [("rms", lambda f: f.pow(2).mean(dim=1), calibrate(np.linspace(0, 1, 50), "sha"))]
+    enc = lambda wav: wav[:, :8000]  # raw samples as "features": the score sees the loudness
+    plain = score_calls([Call("real/x", 0, ["v.wav"])], audio.__getitem__, enc, heads)
+    agc = score_calls([Call("real/x", 0, ["v.wav"])], audio.__getitem__, enc, heads, condition="agc")
+    assert len(agc) == 1 and agc.score.iloc[0] != plain.score.iloc[0]

@@ -60,11 +60,13 @@ CALL_COLUMNS = ["call", "group", "label", "model", "seconds", "windows", "score"
 
 
 def score_calls(calls: list[Call], load: Callable, encode: Callable, heads: list[tuple[str, Callable, dict]],
-                preset: str | None = None, seed: int = 0, progress_every: int = 10) -> pd.DataFrame:
+                preset: str | None = None, seed: int = 0, progress_every: int = 10,
+                condition: str | None = None) -> pd.DataFrame:
     """Score each call exactly as the predictor does (speech windows, max over windows, calibrated percent), each
     window encoded once and scored by every `(label, head, calibration)`. `preset=None` scores the audio as given
-    (an upload); otherwise it is first passed through that phone preset. Calls with no speech window get
-    verdict "no speech"."""
+    (an upload); otherwise it is first passed through that phone preset. `condition` (F22) first applies an everyday
+    recording condition (`zigard.channel.recording`), as if the speaker had recorded it on a phone or in a browser;
+    with both, the recording comes first, then the phone line. Calls with no speech window get verdict "no speech"."""
     import numpy as np
     import torch
 
@@ -75,6 +77,10 @@ def score_calls(calls: list[Call], load: Callable, encode: Callable, heads: list
     rows = []
     for n, call in enumerate(calls, 1):
         wav = np.concatenate([load(p) for p in call.paths])
+        if condition is not None:
+            from zigard.channel.recording import apply_recording
+
+            wav = apply_recording(wav, condition)
         if preset is not None:
             wav = apply_channel(wav, preset, rng=rng)
         speech = [w for w in split_windows(wav) if w.speech]
