@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from zigard.predict import DEFAULT_RUN, Predictor
+from zigard.predict import Predictor
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL_NAME = "v1 (current)"
+DEFAULT_MODEL_NAME = "v2 (current)"
 
 
 @dataclass(frozen=True)
@@ -30,18 +30,14 @@ def _resolve(path: Path | None) -> Path | None:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
-_V1_RUN_DIR = _resolve(DEFAULT_RUN)
-_V2_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2"))
+_V2_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2-v4"))
 _V2C_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2c"))
+_V1_RUN_DIR = _resolve(Path("runs/2026-12-02-xlsr-head-v1"))
+_V2_F13_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2"))
 
 MODEL_REGISTRY: dict[str, ModelEntry] = {
-    "v1 (current)": ModelEntry(
-        name="v1 (current)",
-        run_dir=_V1_RUN_DIR,
-        available=_checkpoint_exists(_V1_RUN_DIR),
-    ),
-    "v2 (all data)": ModelEntry(
-        name="v2 (all data)",
+    "v2 (current)": ModelEntry(
+        name="v2 (current)",
         run_dir=_V2_RUN_DIR,
         available=_checkpoint_exists(_V2_RUN_DIR),
     ),
@@ -49,6 +45,16 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
         name="v2c (commercial only)",
         run_dir=_V2C_RUN_DIR,
         available=_checkpoint_exists(_V2C_RUN_DIR),
+    ),
+    "v1": ModelEntry(
+        name="v1",
+        run_dir=_V1_RUN_DIR,
+        available=_checkpoint_exists(_V1_RUN_DIR),
+    ),
+    "v2 (F13)": ModelEntry(
+        name="v2 (F13)",
+        run_dir=_V2_F13_RUN_DIR,
+        available=_checkpoint_exists(_V2_F13_RUN_DIR),
     ),
 }
 
@@ -59,7 +65,7 @@ def available_model_names(registry: dict[str, ModelEntry] = MODEL_REGISTRY) -> l
 
 
 class ModelStore:
-    """Lazy-loading predictor cache with automatic fallback to v1 on error."""
+    """Lazy-loading predictor cache with automatic fallback to the default model on error."""
 
     def __init__(self, registry: dict[str, ModelEntry] = MODEL_REGISTRY) -> None:
         self.registry = registry
