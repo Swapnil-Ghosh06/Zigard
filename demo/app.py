@@ -12,11 +12,14 @@ from pathlib import Path
 
 import gradio as gr
 
+try:
+    from demo.models import DEFAULT_MODEL_NAME, ModelStore, available_model_names
+except ModuleNotFoundError:
+    from models import DEFAULT_MODEL_NAME, ModelStore, available_model_names
 from zigard.data.audio import ClipTooShortError
 from zigard.predict import NoSpeechError, Prediction, Predictor, real_percent
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RUN_DIR = REPO_ROOT / "runs" / "2026-12-02-xlsr-head-v1"
 FAVICON_PATH = REPO_ROOT / "docs" / "results" / "assets" / "zigard_favicon.png"
 
 SAMPLE_REAL = REPO_ROOT / "data" / "raw" / "kathbath" / "hi" / "844424930324980-261-f.m4a"
@@ -126,6 +129,21 @@ html, body, .gradio-container {
     background: #1c1c1c !important;
     border-color: #3f3f46 !important;
     color: #ffffff !important;
+}
+
+.gradio-container .zig-model-select .wrap,
+.gradio-container .zig-model-select .wrap-inner,
+.gradio-container .zig-model-select input {
+    background: #141414 !important;
+    border-color: #262626 !important;
+    color: #e4e4e7 !important;
+    border-radius: 4px !important;
+    font-size: 0.80rem !important;
+}
+
+.gradio-container .zig-model-select label > span {
+    font-size: 0.75rem !important;
+    color: #a1a1aa !important;
 }
 
 .zig-hdr {
@@ -432,8 +450,8 @@ def render_error_verdict(reason: str) -> str:
     )
 
 
-def render_verdict_html(p: Prediction) -> str:
-    """Render flat editorial verdict section."""
+def render_verdict_html(p: Prediction, model_name: str = DEFAULT_MODEL_NAME) -> str:
+    """Render flat editorial verdict section including the active model name."""
     theme = _VERDICT_THEME.get(p.verdict, _VERDICT_THEME["unsure"])
     total_s = p.windows[-1][1] if p.windows else 0.0
     n_total = len(p.windows)
@@ -444,7 +462,12 @@ def render_verdict_html(p: Prediction) -> str:
         "<div style='padding-bottom: 18px; border-bottom: 1px solid #1c1c1c;'>"
         "<div class='zig-verdict-head' style='display:flex; align-items:flex-start; justify-content:space-between; gap:16px;'>"
         "<div style='min-width:0;'>"
-        "<div style='font-size: 0.76rem; color: #71717a; margin-bottom: 6px;'>Assessment</div>"
+        "<div style='display:flex; flex-wrap:wrap; align-items:center; gap: 8px; margin-bottom: 6px;'>"
+        "<span style='font-size: 0.76rem; color: #71717a;'>Assessment</span>"
+        "<span style='font-family: var(--zig-mono); font-size: 0.70rem; color: #a1a1aa; "
+        "padding: 1px 6px; border: 1px solid #262626; border-radius: 3px; background: #141414;'>"
+        f"{html.escape(model_name)}</span>"
+        "</div>"
         "<div style='display:flex; align-items:center; gap: 10px;'>"
         f"<span style='width:9px; height:9px; border-radius:2px; background:{theme['dot']}; flex-shrink:0;'></span>"
         f"<span style='font-size: clamp(1.45rem, 3.5vw, 1.8rem); font-weight: 600; letter-spacing: -0.025em; "
@@ -574,44 +597,90 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
     )
 
 
-def render_report_html(p: Prediction, cal: dict) -> str:
-    """Wrap verdict, percentile track, and segment ledger into one flat editorial panel."""
+def render_report_html(
+    p: Prediction,
+    cal: dict,
+    model_name: str = DEFAULT_MODEL_NAME,
+    warning: str | None = None,
+) -> str:
+    """Wrap optional fallback warning, verdict, percentile track, and segment ledger into one flat editorial panel."""
+    warn_html = ""
+    if warning:
+        warn_html = (
+            "<div style='padding: 9px 12px; margin-bottom: 14px; background: #141414; "
+            "border: 1px solid #eab308; border-radius: 3px; font-size: 0.78rem; color: #fde68a;'>"
+            f"{html.escape(warning)}</div>"
+        )
     return (
         "<div class='zig-panel-pad' style='box-sizing:border-box; width:100%; background:#0d0d0d; "
         "border: 1px solid #1f1f1f; border-radius: 4px; padding: 22px 24px;'>"
-        f"{render_verdict_html(p)}"
+        f"{warn_html}"
+        f"{render_verdict_html(p, model_name=model_name)}"
         f"{render_percent_bar_html(p)}"
         f"{render_timeline_html(p.windows, cal)}"
         "</div>"
     )
 
 
-def score_audio(path: str | None, active_predictor: Predictor, has_samples: bool = False) -> str:
-    """Run Zigard prediction on an uploaded audio file and return the report HTML."""
+def score_audio(
+    path: str | None,
+    active_store: ModelStore | Predictor,
+    model_name: str = DEFAULT_MODEL_NAME,
+    has_samples: bool = False,
+) -> tuple[str, str]:
+    """Run Zigard prediction with the selected model (falling back cleanly to v1 on error)."""
+    warning: str | None = None
+    active_model = model_name
+    if isinstance(active_store, Predictor):
+        active_predictor = active_store
+    else:
+        active_predictor, active_model, warning = active_store.get(model_name)
+
     if not path:
-        return render_placeholder_verdict(has_samples=has_samples)
+        placeholder = render_placeholder_verdict(has_samples=has_samples)
+        if warning:
+            banner = (
+                "<div style='padding: 9px 12px; margin-bottom: 10px; background: #141414; "
+                "border: 1px solid #eab308; border-radius: 3px; font-size: 0.78rem; color: #fde68a;'>"
+                f"{html.escape(warning)}</div>"
+            )
+            return banner + placeholder, active_model
+        return placeholder, active_model
+
     try:
         p = active_predictor(path)
     except (ClipTooShortError, NoSpeechError) as exc:
-        return render_error_verdict(str(exc))
+        return render_error_verdict(str(exc)), active_model
 
-    return render_report_html(p, active_predictor.cal)
+    return render_report_html(p, active_predictor.cal, model_name=active_model, warning=warning), active_model
 
 
-def build_demo(active_predictor: Predictor) -> gr.Blocks:
-    """Construct the responsive monochrome Gradio interface with guided walkthrough."""
+def build_demo(active_store: ModelStore | Predictor) -> gr.Blocks:
+    """Construct the responsive monochrome Gradio interface with model picker and walkthrough."""
     has_real = SAMPLE_REAL.exists()
     has_cloned = SAMPLE_CLONED.exists()
     has_samples = has_real or has_cloned
+    model_choices = (
+        available_model_names(active_store.registry)
+        if isinstance(active_store, ModelStore)
+        else [DEFAULT_MODEL_NAME]
+    )
 
     with gr.Blocks(title="Zigard — Cloned Voice Detector") as demo:
         gr.HTML(value=render_header_html())
 
         with gr.Row(equal_height=False, elem_classes=["zig-workspace"]):
             with gr.Column(scale=5, min_width=320):
+                model_select = gr.Dropdown(
+                    choices=model_choices,
+                    value=DEFAULT_MODEL_NAME,
+                    label="Model",
+                    interactive=True,
+                    elem_classes=["zig-model-select"],
+                )
                 gr.HTML(
                     value=(
-                        "<div style='font-size: 0.80rem; font-weight: 500; color: #d4d4d8; margin-bottom: 6px;'>"
+                        "<div style='font-size: 0.80rem; font-weight: 500; color: #d4d4d8; margin: 4px 0 6px;'>"
                         "1. Audio clip <span style='color:#71717a; font-weight:400;'>(&ge; 1 s &middot; WAV, MP3, M4A)</span>"
                         "</div>"
                     )
@@ -661,17 +730,29 @@ def build_demo(active_predictor: Predictor) -> gr.Blocks:
 
         gr.HTML(value=render_reference_footer_html())
 
+        def _on_update(path: str | None, selected_model: str):
+            report_html, active_model = score_audio(
+                path, active_store, model_name=selected_model, has_samples=has_samples
+            )
+            return report_html, (gr.skip() if active_model == selected_model else active_model)
+
         audio_input.change(
-            fn=lambda path: score_audio(path, active_predictor, has_samples=has_samples),
-            inputs=[audio_input],
-            outputs=[report_out],
+            fn=_on_update,
+            inputs=[audio_input, model_select],
+            outputs=[report_out, model_select],
+        )
+        model_select.change(
+            fn=_on_update,
+            inputs=[audio_input, model_select],
+            outputs=[report_out, model_select],
         )
 
     return demo
 
 
-predictor = Predictor.from_run(DEFAULT_RUN_DIR)
-demo = build_demo(predictor)
+model_store = ModelStore()
+predictor = model_store.get(DEFAULT_MODEL_NAME)[0]
+demo = build_demo(model_store)
 
 if __name__ == "__main__":
     demo.launch(
