@@ -16,18 +16,16 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import soundfile as sf
-import torch
 
-from zigard.channel.simulator import PRESETS, apply_channel
+from zigard.channel.simulator import PRESETS
 from zigard.data.audio import load_clip
 from zigard.data.manifest import read_manifest
-from zigard.eval.calls import build_calls
+from zigard.eval.calls import build_calls, score_calls
 from zigard.models.head import load_head
 from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
-from zigard.predict import MAX_SECONDS, check_calibration, file_sha256, real_percent, split_windows, verdict
+from zigard.predict import MAX_SECONDS, check_calibration, file_sha256
 
 
 def main() -> None:
@@ -55,23 +53,8 @@ def main() -> None:
                         fake_test_systems=args.fake_test_systems)
     print(f"{len(calls)} calls: {pd.Series([c.group for c in calls]).value_counts().sort_index().to_dict()}", flush=True)
     encoder = SSLEncoder(DEFAULT_ENCODER)
-    rng = np.random.default_rng(0)
-    rows = []
-    for n, call in enumerate(calls, 1):
-        wav = np.concatenate([load_clip(p, max_seconds=MAX_SECONDS) for p in call.paths])
-        wav = apply_channel(wav, args.preset, rng=rng)
-        speech = [w for w in split_windows(wav) if w.speech]
-        with torch.no_grad():
-            feats = torch.cat([encoder.encode(torch.from_numpy(np.stack([w.samples for w in speech[i:i + 8]])))
-                               for i in range(0, len(speech), 8)]).float()
-            for label, head, cal in zip(args.labels, heads, cals):
-                score = float(head(feats).max())
-                pct = real_percent(score, cal, len(speech))
-                rows.append(dict(call=n, group=call.group, label=call.label, model=label, seconds=len(wav) / 16000,
-                                 windows=len(speech), score=score, percent=pct, verdict=verdict(pct)))
-        if n % 10 == 0:
-            print(f"  {n}/{len(calls)} calls", flush=True)
-    df = pd.DataFrame(rows)
+    df = score_calls(calls, lambda p: load_clip(p, max_seconds=MAX_SECONDS), encoder.encode,
+                     list(zip(args.labels, heads, cals)), preset=args.preset)
     args.out.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out / "calls.csv", index=False)
     counts = df.groupby(["model", "group", "verdict"]).size().unstack(fill_value=0)

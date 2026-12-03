@@ -54,3 +54,31 @@ def test_fake_test_systems_adds_seen_tool_calls_from_test_only():
     calls = build_calls(m, dur, target_seconds=20, max_per_group=10, fake_test_systems=["voxtral"])
     vox = [p for c in calls if c.group == "fake/voxtral" for p in c.paths]
     assert vox and all(p.startswith("vox_test_") for p in vox)
+
+
+def test_clip_calls_one_call_per_sampled_real_clip():
+    calls = __import__("zigard.eval.calls", fromlist=["clip_calls"]).clip_calls(
+        _manifest(), "test", ["kathbath", "lahaja"], per_source=5)
+    groups = pd.Series([c.group for c in calls]).value_counts().to_dict()
+    assert groups == {"real/kathbath": 5, "real/lahaja": 5}
+    assert all(len(c.paths) == 1 and c.label == 0 for c in calls)
+
+
+def test_score_calls_scores_every_head_and_marks_silence():
+    import numpy as np
+    import torch
+
+    from zigard.eval.calls import Call, score_calls
+    from zigard.predict import calibrate
+
+    t = np.arange(16000 * 9) / 16000
+    audio = {"voice.wav": (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32),
+             "quiet.wav": np.zeros(16000 * 9, np.float32)}
+    cal = calibrate(np.linspace(-5, 5, 100), "sha")
+    heads = [("a", lambda f: f.mean(dim=1), cal), ("b", lambda f: f.mean(dim=1) + 100, cal)]
+    df = score_calls([Call("real/x", 0, ["voice.wav"]), Call("real/x", 0, ["quiet.wav"])], audio.__getitem__,
+                     lambda wav: wav[:, :4], heads)
+    voice = df[df.call == 1].set_index("model")
+    assert voice.loc["a", "windows"] == 3 and voice.loc["b", "verdict"] == "likely cloned"
+    assert voice.loc["b", "worst_start_s"] in (0.0, 4.0, 5.0)
+    assert set(df[df.call == 2].verdict) == {"no speech"}
