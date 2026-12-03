@@ -13,8 +13,8 @@ order: (1) measure real-world false alarms, (2) the API, (3) a UI design spec, (
 - `scripts/realworld_check.py`: real recordings scored as uploads (no channel) and through a phone line; verdict
   shares per source and model; share whose worst window is the first one.
 - Baseline on our Hindi test reals (lahaja, indicvoices, kathbath, fleurs; 200 clips each): `runs/2026-12-03-realworld-hindi-{upload,g711_mulaw}`.
-- Indian English: **Svarah** (ai4bharat/Svarah, CC BY 4.0, gated; 6,656 clips, 117 speakers, 1.1 GB). Blocked: the
-  user's HF account must request access.
+- Indian English: **Svarah** (ai4bharat/Svarah, CC BY 4.0, gated; 6,656 clips, 117 speakers, 1.1 GB): access
+  approved 2026-12-03, fetched with `scripts/fetch_svarah.py` (test only, never trained on in step 1).
 - Hindi everyday recordings: **simulated** on our Hindi test reals with `zigard.channel.recording` (ffmpeg,
   deterministic, at 48 kHz): `mp3_48k`, `aac_48k`, `agc`, `noise_suppression`, `mic_eq`, and the composites
   `browser_mp3` (laptop mic + noise suppression + AGC + MP3, like the user's recorder) and `phone_memo_aac`.
@@ -26,6 +26,15 @@ order: (1) measure real-world false alarms, (2) the API, (3) a UI design spec, (
 Each gets its own short plan when reached.
 
 ## Ledger
+- 2026-12-03: **Run A, Svarah (Indian English, real recordings), v2 / v1, % likely cloned | % unsure:**
+  400 clips as uploaded 3.5 / 5.2 | 18.2 / 31.5; through G.711 3.5 / 6.8 | 15.0 / 32.5; simulated `browser_mp3`
+  5.2 / 5.5 | 18.0 / 34.5; 100 one-speaker ~60 s calls 2.0 / 3.0 | 14.0 / 34.0 (`runs/2026-12-03-realworld-svarah-*`).
+  Versus Hindi uploads (v2 cloned 0-3.5 %, unsure 3.5-7.5 %): English roughly doubles-to-triples "unsure" and adds a
+  little "likely cloned"; a browser-style recording on top adds ~2 points of "likely cloned". The design target is
+  ~1 % / ~9 %. Matches the user's own clip (English, browser MP3 -> "unsure").
+  "Worst window first" is ~50-60 % on single clips (median 2 windows, so chance) and 5 % on calls (16 windows,
+  chance ~6 %): no systematic first-window effect. Run B (Hindi x 7 simulated conditions, ~45 min) deferred to
+  daytime 2026-12-04 by the user's choice.
 - 2026-12-03: **Common Voice Hindi skipped by the user's choice** (no download; it is only on Mozilla Data Collective
   now). Hindi everyday-recording conditions are simulated instead (see Step 1). Common Voice can be added later as a
   real browser-recorded source if simulation turns out not to be enough. Cost if wrong: simulated AGC / noise
