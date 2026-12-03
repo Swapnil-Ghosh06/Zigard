@@ -6,7 +6,7 @@
   <img src="docs/results/assets/zigard_logo.svg" width="76" alt="Zigard logo" />
 </picture>
 
-# Zigard
+# Zigard :)
 
 **Detecting cloned voices in Indian phone-call audio.**
 
