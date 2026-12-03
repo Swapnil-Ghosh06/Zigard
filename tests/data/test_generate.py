@@ -139,3 +139,10 @@ def test_runner_prints_seconds_per_written_clip(tmp_path, capsys):
     lines = [l for l in capsys.readouterr().out.splitlines() if l.startswith("clip ")]
     assert [l.split()[1] for l in lines] == ["chatterbox_mtl_train_00000", "chatterbox_mtl_train_00001"]
     assert all(l.split()[2].endswith("s") and float(l.split()[2][:-1]) >= 0 for l in lines)
+
+
+def test_strip_tags_removes_transcript_tags_and_extra_spaces():
+    from zigard.data.generate import strip_tags
+    assert strip_tags("घर <unintelligible> जाओ [noise] अभी") == "घर जाओ अभी"
+    assert strip_tags("<laugh>") == ""
+    assert strip_tags("साफ़ वाक्य") == "साफ़ वाक्य"

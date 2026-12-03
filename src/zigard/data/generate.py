@@ -15,6 +15,7 @@ native rate, to `<out>.part` and renamed, so a crash never leaves a "done" file.
 from __future__ import annotations
 
 import os
+import re
 import time
 from pathlib import Path
 from typing import Callable
@@ -25,6 +26,13 @@ import soundfile as sf
 
 from zigard.data.audio import load_clip
 from zigard.data.manifest import MANIFEST_COLUMNS
+
+_TAG = re.compile(r"<[^>]*>|\[[^\]]*\]")
+
+
+def strip_tags(text: str) -> str:
+    """Drop transcript annotation tags (`<unintelligible>`, `[noise]`): TTS would speak them aloud."""
+    return " ".join(_TAG.sub(" ", text).split())
 from zigard.data.sources import LANG, _row
 
 JOB_COLUMNS = ["job_id", "tool", "split", "speaker", "ref_path", "src_path", "text", "out_path"]

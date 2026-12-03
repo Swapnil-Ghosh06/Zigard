@@ -20,6 +20,8 @@ import pandas as pd
 import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem, hf_hub_download
 
+from zigard.data.generate import strip_tags
+
 KATH_ROOT = "datasets/ai4bharat/Kathbath/hindi"
 IV_ROOT = "datasets/ai4bharat/IndicVoices/hindi"
 
@@ -77,7 +79,7 @@ def main() -> None:
 
     frames = [kathbath(fs, v2, d / "meta/kathbath_hindi_meta.parquet"), fleurs(v2), indicvoices(fs, iv_part, iv_map)]
     out = pd.concat([f[["path", "split", "source", "text"]] for f in frames], ignore_index=True)
-    out["text"] = out.text.fillna("").str.strip()
+    out["text"] = out.text.fillna("").map(strip_tags)  # tags like <unintelligible> would be spoken
     n_all = len(out)
     out = out[out.text.str.len().between(args.min_chars, args.max_chars)]
     out.to_csv(d / "manifests/texts_hi.csv", index=False)

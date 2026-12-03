@@ -24,6 +24,8 @@ from pathlib import Path
 import pandas as pd
 from huggingface_hub import HfFileSystem
 
+from zigard.data.generate import strip_tags
+
 TOOLS = ["indic_parler", "chatterbox_mtl", "indicf5_own"]
 
 
@@ -49,7 +51,7 @@ def ref_texts(d: Path, refs: pd.Series) -> pd.DataFrame:
                  ([ct.indicvoices(fs, iv, {})] if len(iv) else []):
             known.update(zip(f.path, f.text.fillna("").str.strip()))
     out = pd.DataFrame({"ref_path": sorted(set(refs))})
-    out["ref_text"] = out.ref_path.map(known).fillna("")
+    out["ref_text"] = out.ref_path.map(known).fillna("").map(strip_tags)
     if (out.ref_text == "").any():
         raise SystemExit(f"no transcript for {(out.ref_text == '').sum()} refs, e.g. {out[out.ref_text == ''].ref_path.iloc[0]}")
     return out
