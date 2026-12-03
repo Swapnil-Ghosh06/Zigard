@@ -3,8 +3,8 @@
 The cache's fixed crops are the same ones evaluate.py feeds the encoder (verified identical features), so the
 scores match a live evaluate.py run for the cached presets.
 
-    uv run python scripts/score_cached.py --head runs/2026-12-02-xlsr-head-v1 --run-name v1-on-v3 \
-        --manifest data/manifests/hindi_v3.csv --features data/features/xlsr300m_v3 \
+    uv run python scripts/score_cached.py --head runs/2026-12-02-xlsr-head-v1 --run-name v1-on-v4 \
+        --manifest data/manifests/hindi_v4.csv --features data/features/xlsr300m_v4 \
         --splits val test test_unseen --presets clean g711_mulaw opus_nb
 """
 

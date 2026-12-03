@@ -1,7 +1,7 @@
 """Train Zigard v0 (frozen XLS-R + LayerWeightedHead) on cached features and evaluate it.
 
-    uv run python scripts/train_head.py --features data/features/xlsr300m_v3 \\
-        --manifest data/manifests/hindi_v3.csv --presets clean g711_mulaw opus_nb --run-name xlsr-head-v2
+    uv run python scripts/train_head.py --features data/features/xlsr300m_v4 \\
+        --manifest data/manifests/hindi_v4.csv --presets clean g711_mulaw opus_nb --run-name xlsr-head-v2-v4
 """
 
 from __future__ import annotations
@@ -25,11 +25,11 @@ from zigard.models.ssl import DEFAULT_ENCODER
 from zigard.train.train_head import HeadConfig, score_features, train_head
 
 
-V3_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v3 holds (F13)
+CACHE_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v4 holds (F21; same as v3)
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v3"))
+    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v4"))
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", type=Path, default=Path("runs"))
@@ -37,7 +37,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--commercial-only", action="store_true",
                     help="train/val only on commercially licensed sources (zigard.data.sources.COMMERCIAL_SOURCES)")
-    ap.add_argument("--presets", nargs="+", default=V3_PRESETS, choices=sorted(PRESETS),
+    ap.add_argument("--presets", nargs="+", default=CACHE_PRESETS, choices=sorted(PRESETS),
                     help="train and score on these cached presets (the cache must hold them for train/test splits)")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
     args = ap.parse_args()

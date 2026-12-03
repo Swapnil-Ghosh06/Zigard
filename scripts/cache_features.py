@@ -13,7 +13,7 @@ noise-free presets of the same clips from this cache's test split (run test befo
         --reuse data/features/<old cache> --reuse-manifest data/manifests/<old>.csv \
         --splits train --presets clean g711_mulaw opus_nb --val-presets clean g711_mulaw
 
-(F13 built data/features/xlsr300m_v3 this way from the hindi_v2 cache, since deleted.)
+(F13 built data/features/xlsr300m_v3 this way from the hindi_v2 cache; both since deleted.)
 
 --reuse-any-split (F21): also copy from the old cache's OTHER splits, for clips whose split changed (a held-out
 swap). Valid because a noise-free preset's features depend only on the file: fixed onset crop, deterministic codec.
@@ -42,14 +42,14 @@ CLIP_SECONDS = 4.0
 SAME_CLIPS = {"test_unseen": "test"}  # test_unseen reals are the test reals: copy noise-free presets, do not re-encode
 
 
-V3_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v3 holds (F13)
+CACHE_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v4 holds (F21; same as v3)
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v3"))
+    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v4"))
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test", "test_unseen"])
-    ap.add_argument("--presets", nargs="+", default=V3_PRESETS, choices=sorted(PRESETS))
+    ap.add_argument("--presets", nargs="+", default=CACHE_PRESETS, choices=sorted(PRESETS))
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),
                     help="val only feeds early stopping, which uses these presets")
     ap.add_argument("--batch-size", type=int, default=8)
