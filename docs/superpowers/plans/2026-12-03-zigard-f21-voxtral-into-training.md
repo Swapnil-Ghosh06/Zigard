@@ -63,5 +63,51 @@ commit; don't push. Calibrate on val only; never tune on test.
 - If it switches: `docs/TASKS.md` rows + paste-ready Antigravity prompt (demo default + results doc). `AGENTS.md`
   current-plan line. Final review, tests green, merge to main locally, show the result. No push.
 
-## Ledger
-(filled in as the work runs)
+## Ledger (2026-12-03)
+
+**Runs:** manifest `data/manifests/hindi_v4.csv` (36,232 rows); cache `data/features/xlsr300m_v4` (built in ~90 s:
+all clips copied from v3 except 89 OmniVoice ex-val clips × opus_nb, 0 failed); heads `runs/2026-12-03-xlsr-head-v2-v4`,
+`-v2c-v4`, `-v2-v4-loto-voxtral`; LOTO `runs/2026-12-03-v2-v4-loto-voxtral`; scored on v4
+`runs/2026-12-03-{v1,v2old,v2-v4,v2c-v4}-on-v4`; comparison `runs/2026-12-03-f21-compare` (overall/by_system/
+by_real_source.csv); pseudo calls `runs/2026-12-03-f21-pseudo-calls`. Disk: project 22 → 32 GB, HF cache 4.2 GB.
+
+**hindi_v4 vs v3:** Voxtral 928 test_unseen → train 644 / val 102 / test 182; OmniVoice train 562 / val 89 / test 151
+→ test_unseen 802. Other 28,107 paths unchanged; v3 rebuilt with the v3 list reproduces v3 exactly; leak check passed.
+Totals train 14,449 → 14,531, val 2,440 → 2,453, test 7,895 → 7,926, test_unseen 11,448 → 11,322.
+
+**Results (EER %, clean / g711_mulaw / opus_nb):**
+- Never-seen Voxtral (head trained without it, v4 test): 26.4 / 37.4 / 38.9 (FPR@FNR5 59 / 82 / 85).
+- Voxtral test (seen tool, unseen text groups): v1 38.0 / 39.6 / 40.6; old v2 24.2 / 32.3 / 30.7; **new v2 0.00 / 0.07 / 0.52**.
+- Fair test_unseen (excl. OmniVoice, 4,125 fakes): v1 11.8 / 12.9 / 13.6; old v2 3.9 / 4.7 / 5.8;
+  **new v2 3.4 / 3.6 / 4.6, FPR@FNR5 2.0 / 2.3 / 4.2**; v2c 6.0 / 6.7 / 8.7.
+- OmniVoice (never seen by new v2 only): new v2 0.47 / 0.63 / 1.12.
+- Regression: indicf5_own old v2 5.7 / 5.9 / 6.8 → new v2 8.2 / 7.9 / 8.6 (seeds 1–2: 7.5–10.2).
+- Seeds 0/1/2 of new v2 (scratch, not kept): fair test_unseen EER 3.25–4.99, Voxtral test ≤ 0.55: stable.
+- Pseudo calls (90, g711_mulaw, ~60 s): real flagged "likely cloned" v1 0/20, old v2 1/20, **new v2 0/20**, v2c 0/20;
+  fakes caught v1 68/70, old v2 66/70, **new v2 70/70**, v2c 65/70. New v2: worst real call 87.3 % (unsure ≥ 90),
+  every fake call 100 %.
+
+**Decision: switch the demo default to new v2** (`runs/2026-12-03-xlsr-head-v2-v4`). Rule met: 0 real calls flagged
+(≤ v1's 0) and 70/70 = 100 % fakes caught (≥ 95 %). Cost if wrong: on 20 real calls, 0 flagged still allows a
+call-level false-alarm rate up to ~14 % (95 % bound); same uncertainty for v1, so the switch is not worse on evidence.
+
+**Rulings (cost if wrong):**
+1. OmniVoice held out (user). If it is easier than a future unknown tool, v4 test_unseen flatters; the never-seen
+   Voxtral row is the honest worst case and is reported next to it.
+2. hindi_v4 re-split from v3 rows (no audio re-read) instead of rebuilding from parts. Proven equal by the identity
+   rebuild; cost if wrong: none found.
+3. Features copied across splits for moved clips. Live re-encode differs by the same tiny amount as unmoved clips
+   (score diff ≤ 0.007). Cost if wrong: slightly stale scores; low.
+4. Fair overall test_unseen excludes OmniVoice (v1/old v2 trained on 651 of its 802 clips). OmniVoice is reported on
+   its own. Cost if wrong: none for new v2, whose number with OmniVoice is better still.
+5. Voxtral's 0–0.5 % and 10/10 calls are "seen tool, unseen MLAAD text groups": MLAAD groups are not distinct human
+   voices, so this measures memory of Voxtral, not generalisation. Cost if wrong: overclaiming; the never-seen
+   26–39 % says a new tool like Voxtral would still slip through. Results doc must say this plainly.
+6. v2c retrained on v4 is byte-identical to F13 v2c (commercial-only training never used MLAAD). Report it once;
+   it still cannot learn Voxtral while MLAAD stays CC BY-NC.
+7. Calibration as F13: val reals, g711_mulaw (val has no opus cache). No threshold tuned on test.
+8. Pseudo calls take Voxtral from its test split (`--fake-test-systems`), not the clips F13 used.
+9. `zigard.predict.DEFAULT_RUN` (CLI default) stays v1 for now: `demo/models.py` uses it as its "v1" entry, so
+   changing it would mislabel the demo. The demo default changes in `demo/models.py` (Antigravity, A20).
+   Cost: CLI users keep v1 until a small follow-up after A20.
+10. Ran at ~22:30 with the user's OK; every run < 5 min. `xlsr300m_v3` (10 GB) kept pending the user's decision.
