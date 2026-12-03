@@ -136,3 +136,31 @@ def test_reuse_maps_encode_failure_at_high_position():
                                                    batch_size=4, workers=1)
     assert n == 3 and idx.tolist() == [0, 1, 2, 3, 4]
     assert failures[["idx", "path", "stage"]].values.tolist() == [[5, "c5.wav", "encode"]]
+
+
+def test_pick_by_path_takes_wanted_rows_from_any_split_first_wins():
+    from zigard.features.encode import pick_by_path
+
+    read = []
+
+    def sources():
+        for name, src in [("train", (["a.wav", "b.wav"], np.array([[1, 1], [2, 2]], np.float16), np.array([0, 1]))),
+                          ("unseen", (["c.wav", "a.wav"], np.array([[3, 3], [9, 9]], np.float16), np.array([1, 0]))),
+                          ("never", (["d.wav"], np.array([[4, 4]], np.float16), np.array([0])))]:
+            read.append(name)
+            yield src
+
+    paths, feats, idx = pick_by_path(["a.wav", "c.wav"], sources())
+    got = {paths[i]: feats[r].tolist() for r, i in enumerate(idx)}
+    assert got == {"a.wav": [1, 1], "c.wav": [9, 9]}  # a from the first source (unseen's a = [3, 3] is ignored)
+    assert read == ["train", "unseen"]  # stops once everything is found
+
+
+def test_pick_by_path_feeds_reuse_and_encodes_the_rest():
+    from zigard.features.encode import pick_by_path
+
+    old_unseen = (["moved.wav", "other.wav"], np.array([[5, 5], [7, 7]], np.float16), np.array([0, 1]))
+    ds = PathDS(["moved.wav", "new.wav"])
+    src = pick_by_path(ds.df.path.tolist(), [old_unseen])
+    feats, idx, _, n = encode_split_reusing(ds, enc, *merge_sources([src]), batch_size=2, workers=1)
+    assert n == 1 and set(ds.calls) == {1} and feats[0].tolist() == [5, 5]

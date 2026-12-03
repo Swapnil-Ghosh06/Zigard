@@ -143,3 +143,25 @@ def merge_sources(sources: list[tuple[list[str], np.ndarray, np.ndarray]]) -> tu
         feats.append(np.asarray(src_feats)[keep])
         paths.extend(src_paths)
     return paths, np.concatenate(feats), np.concatenate(idx)
+
+
+def pick_by_path(wanted: list[str], sources) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """From (paths, feats, idx) caches tried in order (an iterable, read lazily), keep only rows whose path is in
+    `wanted`, first source wins; stops reading once every wanted path is found (F21: reuse across splits).
+    -> one (paths, feats, idx) for merge_sources / encode_split_reusing."""
+    need, paths, feats = set(wanted), [], []
+    for src_paths, src_feats, src_idx in sources:
+        rows = []
+        for r, i in enumerate(src_idx):
+            p = src_paths[int(i)]
+            if p in need:
+                need.discard(p)
+                rows.append(r)
+                paths.append(p)
+        if rows:
+            feats.append(np.asarray(src_feats)[rows])
+        if not need:
+            break
+    if not feats:
+        return [], np.zeros((0,), np.float16), np.zeros(0, np.int64)
+    return paths, np.concatenate(feats), np.arange(len(paths), dtype=np.int64)
