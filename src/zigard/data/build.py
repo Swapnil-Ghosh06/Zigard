@@ -32,3 +32,20 @@ def build_manifest(
     out = assign_splits(df, heldout_systems=heldout, speaker_split=mapping)
     check_no_leaks(out, heldout)
     return out
+
+
+def resplit(manifest: pd.DataFrame, heldout: list[str], seed: int = 0) -> pd.DataFrame:
+    """Re-split an already split manifest for a new held-out list, reading no audio (F21).
+
+    Every speaker keeps its split (`test_unseen` counts as test) except speakers whose clips all come from systems
+    whose held-out status changed; those are re-split by `build_manifest` (newly held out -> test_unseen, newly seen
+    -> per-system train/val/test). The mirrored `test_unseen` reals are dropped first and rebuilt.
+    """
+    df = manifest[~((manifest.split == "test_unseen") & (manifest.label == 0))]
+    was_heldout = set(df[df.split == "test_unseen"].system)
+    swapped = (was_heldout ^ set(heldout)) & set(df.system)
+    spk_systems = df.groupby("speaker").system.agg(set)
+    free = {s for s, systems in spk_systems.items() if systems <= swapped}
+    fixed = {s: ("test" if sp == "test_unseen" else sp)
+             for s, sp in df.drop_duplicates("speaker").set_index("speaker").split.items() if s not in free}
+    return build_manifest([df.assign(split="")], heldout, fixed, seed=seed)
