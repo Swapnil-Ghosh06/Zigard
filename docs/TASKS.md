@@ -35,6 +35,7 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 |---|---|---|---|
 | F12 | Second source of real Hindi clips (FLEURS `hi_in` or IndicSUPERB). Tests whether seen-tool EER is real or "Kathbath vs not", and the 24-bit reals vs 16-bit fakes confound | Claude Code | done (runs/2026-12-02-xlsr-head-v1, runs/2026-12-02-v12-before-after) |
 | F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | backlog |
+| F13-docs | `data/SOURCES.md`: record the F13 sources/tools (`IndicVoices`, `Lahaja`, `Indic Parler-TTS`, `Chatterbox Multilingual`, `IndicF5`, `OpenVoice V2`) matching `docs/f13-sources.md` | Claude Code | backlog |
 | F14 | Stronger channel noise: street, crowd, low signal, packet loss | Claude Code | backlog |
 | F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
 | F16 | Indian English: Svarah reals + English fakes | Claude Code | backlog |
