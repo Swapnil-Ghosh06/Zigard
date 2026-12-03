@@ -10,3 +10,7 @@ dependencies = [
     "soundfile>=0.12",
     "setuptools<70",
 ]
+
+[tool.uv]
+# torchaudio 2.11 does not pin torch; its Linux build fails to load with torch 2.12 (Kaggle, F13)
+constraint-dependencies = ["torch==2.11.*"]
