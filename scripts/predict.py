@@ -1,6 +1,6 @@
 """Score recordings with Zigard: verdict, model score and per-window scores.
 
-    uv run python scripts/predict.py call.wav [more.wav ...] [--run runs/2026-12-02-xlsr-head-v1]
+    uv run python scripts/predict.py call.wav [more.wav ...] [--run runs/2026-12-03-xlsr-head-v2-v4]
 """
 
 from __future__ import annotations

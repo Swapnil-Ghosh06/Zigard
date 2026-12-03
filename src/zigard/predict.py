@@ -28,7 +28,7 @@ from zigard.data.audio import PREPROCESS_VERSION, TRIM_FRAME, TRIM_TOP_DB, load_
 SR = 16000
 WINDOW_SECONDS = 4.0  # the training crop length
 MAX_SECONDS = 3600.0  # load_clip cap for whole calls
-DEFAULT_RUN = Path("runs/2026-12-02-xlsr-head-v1")
+DEFAULT_RUN = Path("runs/2026-12-03-xlsr-head-v2-v4")  # F21 v2 (v1: runs/2026-12-02-xlsr-head-v1)
 CLONED_PERCENT = 99.0  # ~1% of real recordings reach "likely cloned"
 UNSURE_PERCENT = 90.0
 MIN_SPEECH_FRACTION = 0.5  # a window needs this share of frames within TRIM_TOP_DB of the loudest frame
