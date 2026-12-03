@@ -92,7 +92,9 @@ def main() -> None:
                 order = [split, *(s for s in ("train", "val", "test", "test_unseen") if s != split)]
                 lazy = ((old_manifest[old_manifest.split == s].path.tolist(), *old.read(s, preset))
                         for s in order if old.has(s, preset))
-                sources.append(pick_by_path(ds.df.path.tolist(), lazy))
+                picked = pick_by_path(ds.df.path.tolist(), lazy)
+                if picked[0]:  # nothing found: encode everything (an empty source would not merge)
+                    sources.append(picked)
             elif old is not None and old.has(split, preset):
                 sources.append((old_manifest[old_manifest.split == split].path.tolist(), *old.read(split, preset)))
             same = SAME_CLIPS.get(split)
