@@ -68,10 +68,10 @@ The combined `hindi_v3` manifest contains **36,232 clips** across **3,748 speake
 
 ### Plan Changes
 
-- **Incremental feature cache (`data/features/xlsr300m_v3`):** reuses existing cached features by file path and encodes only newly added clips rather than running a full ~10 h re-cache.
-- **Channel preset subset:** training and evaluation use `clean`, `g711_mulaw`, and `opus_nb` (instead of all six presets).
-- **Cached evaluation:** evaluation scores are computed directly from the cached features (verified identical: diff `0.0`).
-- **Scoped leave-one-family-out (LOTO):** run only for the three newly added training families (`openvoice_v2`, `chatterbox_mtl`, `indic_parler`).
+- **Incremental feature cache (`data/features/xlsr300m_v3`):** copies existing cached features by file path and encodes only newly added clips instead of a full re-cache (keeping the original `data/features/xlsr300m` cache intact).
+- **Channel preset subset & `test_unseen` reuse:** training and evaluation use `clean`, `g711_mulaw`, and `opus_nb` (replacing the 6-preset sweep); `test_unseen` real clips copy the `test` split's cached features.
+- **Cached evaluation:** evaluation scores are computed directly from the cached features (verified identical to live feature extraction: diff `0.0`).
+- **Scoped leave-one-family-out (LOTO) & pseudo calls:** LOTO runs only for the three newly added training families (`openvoice_v2`, `chatterbox_mtl`, `indic_parler`); whole-call `~60 s` pseudo calls run through `g711_mulaw` (`<= 10` calls per group).
 
 ---
 
