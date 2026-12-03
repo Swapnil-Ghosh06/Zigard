@@ -135,7 +135,7 @@ def test_runner_writes_16bit_and_clips(tmp_path):
 def test_runner_prints_seconds_per_written_clip(tmp_path, capsys):
     jobs = pd.DataFrame([_job(tmp_path, i) for i in range(2)], columns=JOB_COLUMNS)
     jobs.to_csv(tmp_path / "jobs.csv", index=False)
-    run_jobs(tmp_path / "jobs.csv", lambda job: (np.zeros(SR, dtype=np.float32), SR))
+    run_jobs(tmp_path / "jobs.csv", lambda job: (np.full(SR, 0.1, dtype=np.float32), SR))
     lines = [l for l in capsys.readouterr().out.splitlines() if l.startswith("clip ")]
     assert [l.split()[1] for l in lines] == ["chatterbox_mtl_train_00000", "chatterbox_mtl_train_00001"]
     assert all(l.split()[2].endswith("s") and float(l.split()[2][:-1]) >= 0 for l in lines)
@@ -146,3 +146,26 @@ def test_strip_tags_removes_transcript_tags_and_extra_spaces():
     assert strip_tags("घर <unintelligible> जाओ [noise] अभी") == "घर जाओ अभी"
     assert strip_tags("<laugh>") == ""
     assert strip_tags("साफ़ वाक्य") == "साफ़ वाक्य"
+
+
+def test_gen_part_drops_silent_output(tmp_path):
+    jobs = pd.DataFrame([_job(tmp_path, 0)], columns=JOB_COLUMNS)
+    sf.write(tmp_path / "0.wav", np.zeros(6 * SR, dtype=np.float32), SR)
+    rows, dropped = gen_part(jobs)
+    assert rows.empty and dropped.reason.tolist() == ["silent"]
+
+
+def test_runner_fails_silent_or_nonfinite_output(tmp_path):
+    jobs = pd.DataFrame([_job(tmp_path, i) for i in range(2)], columns=JOB_COLUMNS)
+    jobs_csv = tmp_path / "jobs.csv"
+    jobs.to_csv(jobs_csv, index=False)
+
+    def synth(job):
+        wav = np.zeros(SR * 5, dtype=np.float32)
+        if job.job_id.endswith("1"):
+            wav[100] = np.nan
+        return wav, 24000
+
+    counts = run_jobs(jobs_csv, synth)
+    assert counts == {"done_before": 0, "written": 0, "failed": 2}
+    assert not list(tmp_path.glob("*.wav"))

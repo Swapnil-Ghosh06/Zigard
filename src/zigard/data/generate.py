@@ -26,14 +26,16 @@ import soundfile as sf
 
 from zigard.data.audio import load_clip
 from zigard.data.manifest import MANIFEST_COLUMNS
+from zigard.data.sources import LANG, _row
 
+SILENT_PEAK = 1e-3  # peak below this (full scale 1.0): the generator produced silence
 _TAG = re.compile(r"<[^>]*>|\[[^\]]*\]")
 
 
 def strip_tags(text: str) -> str:
     """Drop transcript annotation tags (`<unintelligible>`, `[noise]`): TTS would speak them aloud."""
     return " ".join(_TAG.sub(" ", text).split())
-from zigard.data.sources import LANG, _row
+
 
 JOB_COLUMNS = ["job_id", "tool", "split", "speaker", "ref_path", "src_path", "text", "out_path"]
 CLONE_SOURCES = ("kathbath", "indicvoices")
@@ -157,9 +159,13 @@ def gen_part(jobs: pd.DataFrame, min_seconds: float = 4.0) -> tuple[pd.DataFrame
             dropped.append((job.job_id, "missing"))
             continue
         try:
+            raw, _ = sf.read(job.out_path, dtype="float32")
             wav = load_clip(job.out_path, min_seconds=1.0)
         except Exception:  # noqa: BLE001 - any decode failure means the file is unusable
             dropped.append((job.job_id, "unloadable"))
+            continue
+        if not np.isfinite(raw).all() or np.abs(raw).max(initial=0.0) < SILENT_PEAK:
+            dropped.append((job.job_id, "silent"))  # a collapsed generator must not become "silence = fake"
             continue
         if len(wav) < int(min_seconds * 16000):
             dropped.append((job.job_id, "short"))
@@ -187,7 +193,10 @@ def run_jobs(jobs_csv: Path | str, synth: Callable[[pd.Series], tuple[np.ndarray
             secs = time.perf_counter() - t0
             out.parent.mkdir(parents=True, exist_ok=True)
             part = out.with_name(out.name + ".part")
-            pcm = np.round(np.clip(np.asarray(wav, dtype=np.float32), -1.0, 1.0) * 32767).astype(np.int16)
+            wav = np.asarray(wav, dtype=np.float32)
+            if not np.isfinite(wav).all() or np.abs(wav).max(initial=0.0) < SILENT_PEAK:
+                raise ValueError("generator output is silent or not finite")
+            pcm = np.round(np.clip(wav, -1.0, 1.0) * 32767).astype(np.int16)
             sf.write(part, pcm, int(sr), format="WAV", subtype="PCM_16")
             os.replace(part, out)
             counts["written"] += 1

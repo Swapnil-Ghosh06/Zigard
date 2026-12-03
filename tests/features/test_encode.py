@@ -122,3 +122,17 @@ def test_merge_sources_feeds_reuse_across_splits():
     feats, idx, _, n = encode_split_reusing(ds, enc, *merge_sources([old_unseen, new_test]), batch_size=2, workers=1)
     assert n == 2 and set(ds.calls) == {2}
     assert feats[0].tolist() == [6, 6] and feats[1].tolist() == [5, 5]
+
+
+def test_reuse_maps_encode_failure_at_high_position():
+    def picky(wav):
+        if (wav[:, 0] == 105).any():  # clip at split position 5
+            raise RuntimeError("encoder failed")
+        return enc(wav)
+
+    ds = PathDS([f"c{i}.wav" for i in range(6)])
+    old = np.array([[1, 1], [2, 2], [3, 3]], np.float16)
+    feats, idx, failures, n = encode_split_reusing(ds, picky, ["c0.wav", "c1.wav", "c2.wav"], old, np.array([0, 1, 2]),
+                                                   batch_size=4, workers=1)
+    assert n == 3 and idx.tolist() == [0, 1, 2, 3, 4]
+    assert failures[["idx", "path", "stage"]].values.tolist() == [[5, "c5.wav", "encode"]]

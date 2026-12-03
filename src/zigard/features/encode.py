@@ -38,18 +38,18 @@ def encode_split(
     def fail(i, stage, err):
         failures.append(dict(idx=i, path=paths[i], stage=stage, error=f"{type(err).__name__}: {err}"))
 
-    def flush(batch):
+    def flush(batch):  # batch: (position in ds, item); failures record the ds position, like load failures
         try:
-            out = [encode(torch.stack([b["wav"] for b in batch])).numpy()]
-            good = batch
+            out = [encode(torch.stack([b["wav"] for _, b in batch])).numpy()]
+            good = [b for _, b in batch]
         except Exception:  # noqa: BLE001 - isolate the bad clip by encoding one at a time
             out, good = [], []
-            for b in batch:
+            for j, b in batch:
                 try:
                     out.append(encode(b["wav"][None]).numpy())
                     good.append(b)
                 except Exception as e:  # noqa: BLE001
-                    fail(int(b["idx"]), "encode", e)
+                    fail(j, "encode", e)
         if good:
             feats.append(np.concatenate(out).astype(np.float16))
             idxs.append(np.array([int(b["idx"]) for b in good], dtype=np.int64))
@@ -61,7 +61,7 @@ def encode_split(
             if err is not None:
                 fail(i - 1, "load", err)
             else:
-                batch.append(item)
+                batch.append((i - 1, item))
             if len(batch) == batch_size or (i == len(ds) and batch):
                 flush(batch)
                 batch = []
