@@ -35,13 +35,15 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--commercial-only", action="store_true",
                     help="train/val only on commercially licensed sources (zigard.data.sources.COMMERCIAL_SOURCES)")
+    ap.add_argument("--presets", nargs="+", default=sorted(PRESETS), choices=sorted(PRESETS),
+                    help="train and score on these cached presets (the cache must hold them for train/test splits)")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
     args = ap.parse_args()
 
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
-    cfg = HeadConfig(epochs=args.epochs, seed=args.seed)
+    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets))
     mask = pd.Series(True, index=manifest.index)
     if args.commercial_only:
         mask &= commercial_mask(manifest)
@@ -50,7 +52,7 @@ def main() -> None:
     head, history = train_head(store, manifest, cfg, train_mask=mask)
     print(history.to_string(index=False))
 
-    frame = score_features(head, store, manifest, sorted(PRESETS))
+    frame = score_features(head, store, manifest, cfg.presets)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": DEFAULT_ENCODER, "manifest": str(args.manifest),

@@ -110,3 +110,27 @@ def test_score_clips_same_scores_with_threads(manifest):
     b = score_clips(energy, manifest, ["clean", "g711_mulaw"], workers=4, batch_size=5)
     pd.testing.assert_frame_equal(a, b)
     assert "source" in a.columns
+
+
+def _scored_frame():
+    rows = []
+    for split in ["val", "test"]:
+        for i, (label, system, source) in enumerate([(0, "bonafide", "kathbath"), (0, "bonafide", "lahaja"),
+                                                     (1, "sysA", "gen"), (1, "sysB", "gen")]):
+            rows.append(dict(split=split, preset="clean", path=f"{split}{i}.wav", label=label, system=system,
+                             source=source, language="hi", speaker=f"s{i}", score=float(label) + 0.1 * i))
+    return pd.DataFrame(rows)
+
+
+def test_write_eval_run_writes_evaluate_outputs(tmp_path):
+    from zigard.eval.harness import write_eval_run
+    run = tmp_path / "run"
+    write_eval_run(_scored_frame(), run, {"model": "x"})
+    assert {p.name for p in run.iterdir()} >= {"metrics.csv", "config.json", "metrics_by_system.csv",
+                                               "metrics_by_real_source.csv", "scores.csv"}
+    scores = pd.read_csv(run / "scores.csv")
+    assert scores.columns.tolist() == ["split", "preset", "path", "label", "system", "source", "score"]
+    assert len(scores) == 8
+    metrics = pd.read_csv(run / "metrics.csv")
+    assert set(metrics.split) == {"val", "test"} and (metrics.eer == 0).all()
+    assert json.loads((run / "config.json").read_text())["model"] == "x"
