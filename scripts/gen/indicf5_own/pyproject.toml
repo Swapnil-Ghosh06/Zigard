@@ -13,4 +13,4 @@ dependencies = [
 
 [tool.uv]
 # torchaudio >= 2.11 fails to load on Linux (undefined torch symbol, Kaggle); 2.6.0 pair is proven there (Chatterbox, F13)
-constraint-dependencies = ["torch==2.6.0", "torchaudio==2.6.0"]
+constraint-dependencies = ["torch==2.6.0", "torchaudio==2.6.0", "pyarrow<19", "pandas<2.3"]  # f5-tts pins numpy 1.26
