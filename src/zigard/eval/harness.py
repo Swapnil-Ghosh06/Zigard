@@ -160,3 +160,15 @@ def save_run(run_dir: Path, results: pd.DataFrame, config: dict, store_meta: dic
         changed = (provenance["git_sha"], provenance["git_dirty"]) != (now["git_sha"], now["git_dirty"])
         now = {**provenance, "feature_store": store_meta, "git_changed_during_run": changed}
     (run_dir / "config.json").write_text(json.dumps({**config, "provenance": now}, indent=2))
+
+
+def write_eval_run(frame: pd.DataFrame, run_dir: Path, config: dict, provenance: dict | None = None,
+                   store_meta: dict | None = None) -> pd.DataFrame:
+    """Write an evaluation run (metrics, per-system, per-real-source, scores.csv) from a scored-clips frame."""
+    run_dir = Path(run_dir)
+    results = summarize(frame)
+    save_run(run_dir, results, config, store_meta=store_meta, provenance=provenance)
+    summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
+    summarize_by_real_source(frame).to_csv(run_dir / "metrics_by_real_source.csv", index=False)
+    frame[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(run_dir / "scores.csv", index=False)
+    return results

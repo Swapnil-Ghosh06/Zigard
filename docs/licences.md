@@ -1,17 +1,23 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS).  
-Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [data sources template](data-sources-template.md).
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources).  
+Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [F13 design spec](superpowers/specs/2026-12-02-zigard-f13-more-tools-and-voices-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
 
-| Dataset | Confirmed Licence | Commercial Use | Access / Gating | Zigard v1 (Research) | Future Commercial Product | Official Source |
+| Dataset / Tool | Confirmed Licence | Commercial Use | Access / Gating | Zigard Research (`v1` / `v2`) | Commercial (`v2-commercial`) | Official Source |
 |---|---|---|---|---|---|---|
-| **Svarah** (AI4Bharat) | **CC BY 4.0** | Permitted (with attribution) | Public, HF auto-gated (account + terms) | Yes | Yes (with attribution) | [huggingface.co/datasets/ai4bharat/Svarah](https://huggingface.co/datasets/ai4bharat/Svarah) |
+| **Svarah** (AI4Bharat) | **CC BY 4.0** | Permitted (with attribution) | Public, HF auto-gated (account + terms) | Yes (planned English) | Yes (with attribution) | [huggingface.co/datasets/ai4bharat/Svarah](https://huggingface.co/datasets/ai4bharat/Svarah) |
 | **MLAAD** (Fraunhofer AISEC, v9) | **CC BY-NC 4.0** | Not permitted (academic/non-commercial only) | Public, HF auto-gated (account + terms) | Yes (`fake/hi/` has 9 systems) | No (must exclude / retrain) | [deepfake-total.com/mlaad](https://deepfake-total.com/mlaad) |
 | **HAV-DF** (BML Munjal Univ.) | **None published** (all rights reserved; request-only) | Not permitted / unclear (plus YouTube source rights risk) | Not publicly hosted; email corresponding authors | Skip / hold unless written permission + licence | No | [arxiv.org/abs/2411.15457](https://arxiv.org/abs/2411.15457) |
 | **ASVspoof 2019 LA** (Univ. of Edinburgh CSTR) | **ODC-By 1.0** | Permitted (with attribution; database licence) | Open direct download (`LA.zip`, ungated) | Yes | Yes (with attribution; review privacy/content caveats) | [datashare.ed.ac.uk/handle/10283/3336](https://datashare.ed.ac.uk/handle/10283/3336) |
 | **FLEURS** (Google, `hi_in`) | **CC BY 4.0** | Permitted (with attribution) | Public, HF ungated (`parquet-data/hi_in/*`) | Yes (`hindi_v2` second real Hindi source) | Yes (with attribution) | [huggingface.co/datasets/google/fleurs](https://huggingface.co/datasets/google/fleurs) |
+| **IndicVoices** (AI4Bharat, Hindi) | **CC BY 4.0** (no redistribution) | Permitted (with attribution; no redistribution of real audio) | Gated (`auto`) on Hugging Face | Yes (`v2` real Hindi speech) | Yes (with attribution; no redistribution) | [huggingface.co/datasets/ai4bharat/IndicVoices](https://huggingface.co/datasets/ai4bharat/IndicVoices) |
+| **Lahaja** (AI4Bharat) | **CHECK** — card badge says **CC BY 4.0**, HF tag says **MIT** | Permitted under either (CHECK mismatch; no redistribution) | Gated (`auto`) on Hugging Face | Yes (`v2` test only) | Yes (`v2-commercial` test only; resolve tag mismatch) | [huggingface.co/datasets/ai4bharat/Lahaja](https://huggingface.co/datasets/ai4bharat/Lahaja) |
+| **Chatterbox Multilingual** (Resemble AI) | **MIT** | Permitted | Open on Hugging Face | Yes (`v2` generated fakes; PerTh watermark kept) | Yes (PerTh watermark kept) | [huggingface.co/ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) |
+| **Indic Parler-TTS** (AI4Bharat) | **Apache-2.0** | Permitted | Gated (`auto`) on Hugging Face | Yes (`v2` generated fakes) | Yes | [huggingface.co/ai4bharat/indic-parler-tts](https://huggingface.co/ai4bharat/indic-parler-tts) |
+| **OpenVoice V2** (MyShell AI) | **MIT** | Permitted | Open on Hugging Face | Yes (`v2` generated fakes; `wavmark` watermark kept) | Yes (`wavmark` watermark kept) | [huggingface.co/myshell-ai/OpenVoiceV2](https://huggingface.co/myshell-ai/OpenVoiceV2) |
+| **IndicF5** (AI4Bharat) | **CHECK** (HF tag says **MIT**; README has no Licence section) | CHECK (never trained on) | Gated (`auto`) on Hugging Face | Yes (`v2` held-out test only, never trained on) | CHECK (held-out test only, never trained on) | [huggingface.co/ai4bharat/IndicF5](https://huggingface.co/ai4bharat/IndicF5) |
 
 ---
 
@@ -114,9 +120,87 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 
 ---
 
-## Implications for Zigard (v1 vs. Startup Path)
+## 6. IndicVoices (AI4Bharat)
 
-- **Zigard v1 (research & portfolio):** **Svarah** (CC BY 4.0), **FLEURS `hi_in`** (CC BY 4.0), **ASVspoof 2019 LA** (ODC-By 1.0), and **MLAAD `fake/hi/`** (CC BY-NC 4.0) have confirmed licences and are usable for v1. Skip **HAV-DF** for v1. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
-- **Future commercial / startup path:** **Svarah**, **FLEURS**, **Kathbath**, and **ASVspoof 2019 LA** permit commercial use with attribution (subject to standard privacy review). **MLAAD (CC BY-NC 4.0)** joins **IndicSynth (CC BY-NC 4.0)** on the non-commercial-only list and must be excluded from any commercial training or evaluation pipeline.
+- **Role in Zigard:** Real Hindi speech for F13 / `v2` (and commercial path).
+- **Licence:** **CC BY 4.0** (commercial use OK with attribution; **no redistribution** of real dataset audio, so any training bundles remain private).
+- **Access & gating:** `gated: "auto"` on Hugging Face.
+- **Official link:** <https://huggingface.co/datasets/ai4bharat/IndicVoices>
+- **Notes:**
+  - 51K speakers across Indian languages, mostly unscripted speech (`6,029` Hindi clips across `1,725` speakers fetched; `5,943` kept >= 4 s in `hindi_v3`).
+
+---
+
+## 7. Lahaja (AI4Bharat)
+
+- **Role in Zigard:** Real Hindi speech for F13 / `v2`, used as **test only** (`test` / `test_unseen`).
+- **Licence:** **CHECK** — the dataset card badge says **CC BY 4.0**, while the Hugging Face metadata tag says **MIT**; **no redistribution** of real dataset audio. Both licences allow commercial use (with attribution under CC BY 4.0).
+- **Access & gating:** `gated: "auto"` on Hugging Face.
+- **Official link:** <https://huggingface.co/datasets/ai4bharat/Lahaja>
+- **Notes:**
+  - Multi-accent Hindi, about 12.5 hours (`5,630` clips across `132` speakers fetched; `4,398` kept >= 4 s in `hindi_v3`).
+
+---
+
+## 8. Chatterbox Multilingual (Resemble AI)
+
+- **Role in Zigard:** Fake-speech generation tool for F13 / `v2` (we generate the fakes ourselves).
+- **Licence:** **MIT** (commercial use permitted).
+- **Official link:** <https://huggingface.co/ResembleAI/chatterbox>
+- **Notes:**
+  - Supports Hindi; performs zero-shot voice cloning.
+  - Every output carries Resemble's **PerTh** watermark, and we keep it (we do not remove it).
+
+---
+
+## 9. Indic Parler-TTS (AI4Bharat)
+
+- **Role in Zigard:** Fake-speech generation tool for F13 / `v2` (we generate the fakes ourselves).
+- **Licence:** **Apache-2.0** (commercial use permitted).
+- **Access & gating:** `gated: "auto"` on Hugging Face.
+- **Official link:** <https://huggingface.co/ai4bharat/indic-parler-tts>
+- **Notes:**
+  - Text-to-speech from a voice description (4 preset Hindi voices; no voice cloning).
+
+---
+
+## 10. OpenVoice V2 (MyShell AI)
+
+- **Role in Zigard:** Fake-speech generation tool for F13 / `v2` (we generate the fakes ourselves).
+- **Licence:** **MIT** (commercial use permitted).
+- **Official link:** <https://huggingface.co/myshell-ai/OpenVoiceV2>
+- **Notes:**
+  - Voice conversion.
+  - Its outputs carry a **`wavmark`** watermark by default, and we keep it.
+
+---
+
+## 11. IndicF5 (AI4Bharat)
+
+- **Role in Zigard:** Fake-speech generation tool for F13 / `v2` (we generate the fakes ourselves), used for **testing only (held out)** in `test_unseen`, never for training (`v2` or `v2-commercial`).
+- **Licence:** **CHECK** — Hugging Face metadata tag says **MIT**, but the README has no Licence section and cites upstream `F5-TTS` / `Rasa`. Never trained on; verify upstream terms before any non-test reuse.
+- **Access & gating:** `gated: "auto"` on Hugging Face.
+- **Official link:** <https://huggingface.co/ai4bharat/IndicF5>
+
+---
+
+## Rejected Candidates (F13)
+
+- **F5-TTS base, XTTS v2, MMS-TTS:** non-commercial licences.
+- **Seed-VC:** GPL-3.0, unclear for our use.
+- **kNN-VC:** licence unclear.
+- **Veena:** too large for the Mac.
+- **Shrutilipi:** radio news, wrong kind of audio.
+- **Rasa:** no Hindi.
+
+---
+
+## Implications for Zigard (v1, v2, and Commercial Path)
+
+- **Commercial sources:** **Kathbath**, **FLEURS**, **IndicVoices**, **Lahaja**, and our own generated fakes (plus **Svarah** and **ASVspoof 2019 LA** from v1; subject to attribution and standard review where applicable).
+- **Non-commercial sources:** **IndicSynth** and **MLAAD** (CC BY-NC 4.0).
+- **Two models (`v2` and `v2-commercial`):** We train two models: **`v2`** on all data (for research and demo) and **`v2-commercial`** on commercial data only (sellable).
+- **Watermark risk:** Both **Chatterbox Multilingual** (PerTh) and **OpenVoice V2** (wavmark) fakes carry watermarks, which we keep. The model might learn the watermark instead of real cloning cues, and the leave-one-tool-out test will check for this.
+- **v1 & skipped sources:** For v1, **Svarah**, **FLEURS `hi_in`**, **ASVspoof 2019 LA**, and **MLAAD `fake/hi/`** were used; **HAV-DF** was skipped. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
 - **Cross-check note on Kathbath:** The v1 design spec lists **Kathbath** as `CC0`; on [huggingface.co/datasets/ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath), the Hugging Face metadata tag is `cc-by-4.0` while the dataset card text states that the IndicSUPERB data packaging is released under **CC0** (*"no rights reserved"*). Both permit commercial use, and attributing AI4Bharat satisfies either reading.
 - **Cross-check note on IndicSynth:** Verified on [huggingface.co/datasets/vdivyasharma/IndicSynth](https://huggingface.co/datasets/vdivyasharma/IndicSynth) (`gated: False`): licence is **CC BY-NC 4.0** (non-commercial only), and the repository contains **synthetic audio only** (`205,938` Hindi examples). While the dataset README lists `xtts_v2`, `vits`, and `freevc24` across all 12 languages, the Hindi subset (`data/meta/indicsynth_hindi_meta.parquet`) contains only `freevc24` (`104,736`) and `xtts_v2` (`101,202`) — no `vits` — and matching bona fide Hindi speech comes from IndicSUPERB / [ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath).

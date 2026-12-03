@@ -1,7 +1,7 @@
 """Train Zigard v0 (frozen XLS-R + LayerWeightedHead) on cached features and evaluate it.
 
-    uv run python scripts/train_head.py --features data/features/xlsr300m \\
-        --manifest data/manifests/hindi_v1.csv --run-name xlsr-head-v0
+    uv run python scripts/train_head.py --features data/features/xlsr300m_v3 \\
+        --manifest data/manifests/hindi_v3.csv --presets clean g711_mulaw opus_nb --run-name xlsr-head-v2
 """
 
 from __future__ import annotations
@@ -12,39 +12,55 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import torch
 
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
 from zigard.provenance import run_provenance
+from zigard.data.sources import commercial_mask, family_mask
 from zigard.eval.harness import save_run, summarize, summarize_by_system
 from zigard.features.cache import FeatureStore
 from zigard.models.ssl import DEFAULT_ENCODER
 from zigard.train.train_head import HeadConfig, score_features, train_head
 
 
+V3_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v3 holds (F13)
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m"))
+    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v3"))
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", type=Path, default=Path("runs"))
     ap.add_argument("--epochs", type=int, default=HeadConfig.epochs)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--commercial-only", action="store_true",
+                    help="train/val only on commercially licensed sources (zigard.data.sources.COMMERCIAL_SOURCES)")
+    ap.add_argument("--presets", nargs="+", default=V3_PRESETS, choices=sorted(PRESETS),
+                    help="train and score on these cached presets (the cache must hold them for train/test splits)")
+    ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
     args = ap.parse_args()
 
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
-    cfg = HeadConfig(epochs=args.epochs, seed=args.seed)
-    head, history = train_head(store, manifest, cfg)
+    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets))
+    mask = pd.Series(True, index=manifest.index)
+    if args.commercial_only:
+        mask &= commercial_mask(manifest)
+    if args.exclude_family:
+        mask &= family_mask(manifest, args.exclude_family)
+    head, history = train_head(store, manifest, cfg, train_mask=mask)
     print(history.to_string(index=False))
 
-    frame = score_features(head, store, manifest, sorted(PRESETS))
+    frame = score_features(head, store, manifest, cfg.presets)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": DEFAULT_ENCODER, "manifest": str(args.manifest),
-                                **dataclasses.asdict(cfg)}, store_meta=store.meta, provenance=provenance)
+                                **dataclasses.asdict(cfg), "commercial_only": args.commercial_only,
+                                "exclude_family": args.exclude_family, "n_train_val_masked": int((~mask).sum())},
+             store_meta=store.meta, provenance=provenance)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "score"]].to_csv(run_dir / "scores.csv", index=False)
     history.to_csv(run_dir / "history.csv", index=False)

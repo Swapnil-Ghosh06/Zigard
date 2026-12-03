@@ -21,6 +21,33 @@ from zigard.data.manifest import BONAFIDE, MANIFEST_COLUMNS
 
 LANG = "hi"
 
+# Licence of each source: only commercial sources may train a model that is sold (F13).
+COMMERCIAL_SOURCES = frozenset({"kathbath", "fleurs", "indicvoices", "lahaja", "zigard_gen"})
+NONCOMMERCIAL_SOURCES = frozenset({"indicsynth", "mlaad"})  # CC BY-NC 4.0
+
+# Systems built on the same underlying model form one family (left out together in leave-one-family-out).
+TOOL_FAMILIES = {"mlaad/tts_models_multilingual_multi-dataset_xtts_v2": "xtts_v2"}
+
+
+def family_of(system: str) -> str:
+    return TOOL_FAMILIES.get(system, system)
+
+
+def commercial_mask(df: pd.DataFrame) -> pd.Series:
+    """True for rows from commercially usable sources (rows a sellable model may train on)."""
+    unknown = set(df.source) - COMMERCIAL_SOURCES - NONCOMMERCIAL_SOURCES
+    if unknown:
+        raise ValueError(f"sources with no licence entry: {sorted(unknown)}")
+    return df.source.isin(COMMERCIAL_SOURCES)
+
+
+def family_mask(df: pd.DataFrame, family: str) -> pd.Series:
+    """False for train/val rows of `family` (left out of training); test rows stay True."""
+    fam = df.system.map(family_of)
+    if family not in set(fam):
+        raise ValueError(f"no system of family {family!r} in the manifest")
+    return ~((fam == family) & df.split.isin(["train", "val"]))
+
 
 def speaker_key(speaker_id: int | float, lang: str = LANG) -> str:
     return f"{lang}-{int(speaker_id)}"
@@ -44,6 +71,23 @@ def mlaad_row(record: dict, audio_path: str, system_folder: str, lang: str = LAN
     group = zlib.crc32(str(record["original_file"]).encode()) % 10
     system = f"mlaad/{system_folder}"
     return _row(audio_path, 1, f"{system}/g{group}", system, "mlaad", lang)
+
+
+def indicvoices_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    """IndicVoices real clip; speaker ids are namespaced so they never collide with Kathbath's `hi-<id>`."""
+    return _row(audio_path, 0, f"indicvoices/{record['speaker_id']}", BONAFIDE, "indicvoices", lang)
+
+
+def lahaja_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
+    """Lahaja real clip (test-only source)."""
+    return _row(audio_path, 0, f"lahaja/{record['sp_id']}", BONAFIDE, "lahaja", lang)
+
+
+def cap_per_speaker(df: pd.DataFrame, n: int, seed: int = 0, speaker_col: str = "speaker") -> pd.DataFrame:
+    """Keep at most `n` random rows per speaker (seeded; original row order kept)."""
+    shuffled = df.sample(frac=1.0, random_state=seed)
+    kept = shuffled[shuffled.groupby(speaker_col).cumcount() < n]
+    return df.loc[sorted(kept.index)]
 
 
 # FLEURS split -> Zigard split. FLEURS has no speaker ids, but its train speakers differ from its

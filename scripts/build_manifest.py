@@ -16,7 +16,8 @@ from zigard.data.build import build_manifest
 from zigard.data.manifest import read_manifest
 from zigard.data.sources import drop_short
 
-HELDOUT = ["freevc24", "mlaad/IndicF5", "mlaad/VoxCPM2", "mlaad/Voxtral", "mlaad/tts_models_multilingual_multi-dataset_bark"]
+HELDOUT = ["freevc24", "mlaad/IndicF5", "mlaad/VoxCPM2", "mlaad/Voxtral", "mlaad/tts_models_multilingual_multi-dataset_bark",
+           "indicf5_own"]  # F13: IndicF5 (own generation) is the held-out tool
 
 
 def main() -> None:

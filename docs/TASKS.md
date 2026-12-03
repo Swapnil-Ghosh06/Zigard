@@ -34,14 +34,20 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | # | Task | Owner | Status |
 |---|---|---|---|
 | F12 | Second source of real Hindi clips (FLEURS `hi_in` or IndicSUPERB). Tests whether seen-tool EER is real or "Kathbath vs not", and the 24-bit reals vs 16-bit fakes confound | Claude Code | done (runs/2026-12-02-xlsr-head-v1, runs/2026-12-02-v12-before-after) |
-| F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | backlog |
+| F13 | More cloning tools in training, **Hindi only** (other Hindi tools, or our own fakes from Kathbath with permissively licensed open TTS, which also starts a commercially usable set). Keep Voxtral and bark held out. No other languages: all-Hindi reals would teach "not Hindi = fake" | Claude Code | done (runs/2026-12-03-xlsr-head-v2, -v2c, -v2-loto-*; runs/2026-12-03-{v1,v2,v2c}-on-v3-cached; runs/2026-12-03-f13-v1-v2-v2c; runs/2026-12-03-v2-loto; runs/2026-12-03-pseudo-calls; demo stays on v1) |
+| F13-docs | `data/SOURCES.md`: record the F13 sources/tools (`IndicVoices`, `Lahaja`, `Indic Parler-TTS`, `Chatterbox Multilingual`, `IndicF5`, `OpenVoice V2`) matching `docs/f13-sources.md` | Claude Code | backlog |
+| F13-demo | `demo/models.py`: set `_V2_RUN_DIR = runs/2026-12-03-xlsr-head-v2` and `_V2C_RUN_DIR = runs/2026-12-03-xlsr-head-v2c` (both calibrated); keep v1 the default (F13 demo check: v2 flags 1/20 real calls, catches 55/60 fakes; v1 0/20, 57/60) | Antigravity | done (`demo/models.py`) |
+| F13-gen-qa | Check ~1.5% F13 prompts containing raw `<tag>` tokens (e.g. `<unintelligible>` in `indic_parler` 14/1,000, `chatterbox_mtl` 10/500, `indicf5_own` 7/558 — spoken aloud in `indic_parler_train_00521`) and `indic_parler` mean silence (`37.2% < -40 dBFS`, worst 5 clips `61%–64%`); format/mono/16-bit/Hindi audio OK | Claude Code | done for tags (`strip_tags` in `collect_texts.py` / `build_bundle.py`, future generation only; 28 tagged kept fakes left in v3, ruling); Parler silence not handled |
 | F14 | Stronger channel noise: street, crowd, low signal, packet loss | Claude Code | backlog |
 | F15 | Fine-tune XLS-R's top layers (Mac first, small batches; Colab only if too slow) | Claude Code | backlog |
 | F16 | Indian English: Svarah reals + English fakes | Claude Code | backlog |
 | F20 | In-the-wild sanity check: score 20–50 publicly posted deepfake-call clips (licence recorded in `data/SOURCES.md`) | Claude Code | backlog |
 | A12 | `docs/licences.md`: add FLEURS Hindi (`google/fleurs`, CC BY 4.0, ungated); no speaker ids, relies on FLEURS's train vs dev/test speaker separation | Antigravity | done |
 | A8 | Voxtral error analysis: listen to the missed clips, compare length and loudness with caught ones | Antigravity | done |
+| A15 | `notebooks/04_false_alarms.ipynb`: which real recordings v1 wrongly flags. Score test + test_unseen reals with `zigard.predict.Predictor.from_run("runs/2026-12-02-xlsr-head-v1")` (single clips and ~60 s same-speaker joins), then break down "likely cloned"/"unsure" by real source (Kathbath/FLEURS), gender, duration, loudness and noise; listen to the top 20 and note patterns | Antigravity | done |
+| A16 | `docs/pitch/one-pager.md`: one-page brief for a bank / call-centre pilot: problem, what Zigard does, current honest numbers (v1 + demo check: 12% of 60 s real calls flagged, 100% of unseen-tool fake calls caught), known limits, what F13 changes, data licences (commercial path via v2-commercial). No claims beyond `docs/results/` | Antigravity | done |
 | A13 | Results report: before/after table from `runs/2026-12-02-v12-before-after/before_after_wide.csv` (A → B = bit depth; B → C = FLEURS training + 16-bit cache + val-loss stopping, not separated; FLEURS is a seen source for v1) and v1 all-presets numbers from `runs/2026-12-02-xlsr-head-v1/`. Add duration-only control v2 (`data/manifests/duration_control_v2.csv`: test 0.485, test_unseen 0.373). README.md joins the AGENTS.md shared row for this task | Antigravity | done |
+| A14 | `docs/licences.md`: write up F13 licence findings (IndicVoices, Lahaja, Chatterbox Multilingual, Indic Parler-TTS, OpenVoice V2, IndicF5), rejected tools, and `v2` / `v2-commercial` + watermark notes | Antigravity | done |
 
 **Product**
 
@@ -51,6 +57,9 @@ Suggested order: F10 → F12 → F17 + F18 + A9 → F14 → F16 → F15.
 | F18 | Calibrated output: percentage + verdict (likely real / unsure / likely cloned), thresholds chosen on val | Claude Code | done (`scripts/calibrate.py` → `<run>/calibration.json`, val reals q99/q90) |
 | F19 | Long recordings: score 4 s windows, report which parts look fake | Claude Code | done (4 s windows, last window = final 4 s, score = max) |
 | A9 | Gradio demo: upload a clip → verdict, score bar, per-chunk timeline | Antigravity | done (`demo/app.py`) |
+| A18 | `docs/results/f13-results.md`: F13 results — v1 vs v2 vs v2c on `test_unseen` (clean/g711_mulaw/opus_nb) from `runs/2026-12-03-f13-v1-v2-v2c` and `runs/2026-12-03-{v1,v2,v2c}-on-v3-cached/metrics.csv`, per real source (`metrics_by_real_source.csv`), leave-one-family-out (`runs/2026-12-03-v2-loto/loto.csv`), pseudo-call verdicts (`runs/2026-12-03-pseudo-calls/verdicts.csv`), demo decision (v1 kept). Note: scores come from the feature cache (identical to live evaluate.py, max diff 0.002); heads train on 3 presets | Antigravity | done (`docs/results/f13-results.md`) |
+| A19 | `notebooks/f13_compare.ipynb`: point v2/v2c cells at `runs/2026-12-03-xlsr-head-v2` / `-v2c` and the `*-on-v3-cached` runs; add LOTO table and pseudo-call verdict chart | Antigravity | done (`notebooks/f13_compare.ipynb`) |
+| A17 | Gradio demo: score-coloured 4 s call timeline (green→red, grey for skipped non-speech) + top 3 most suspicious time ranges (`m:ss–m:ss`) | Antigravity | done (`demo/app.py`) |
 | A10 | Model card: training data, known failures (Voxtral, noisy calls), licence limits (CC BY-NC: not for paid use) | Antigravity | done (`v1`) |
 | A11 | README with results chart and demo GIF | Antigravity | done (`zigard_v1_results.png` + `zigard_demo.gif`) |
 

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from zigard.features.encode import encode_split
+from zigard.features.encode import encode_split, encode_split_reusing, merge_sources, reusable_preset
 
 
 class FakeDS:
@@ -54,3 +54,85 @@ def test_encode_split_isolates_bad_clip_in_batch():
     assert idx.tolist() == [0, 1, 2, 3, 4, 6, 7, 8, 9]
     assert failures[["idx", "stage"]].values.tolist() == [[5, "encode"]]
     assert np.allclose(feats[:, 0], idx * 1.5)
+
+
+class PathDS(FakeDS):
+    """FakeDS over given paths; wav value = 100 + position, so encoded features differ from reused ones."""
+
+    def __init__(self, paths):
+        super().__init__(len(paths))
+        self.df = pd.DataFrame({"path": paths})
+
+    def __getitem__(self, i):
+        self.calls[i] = self.calls.get(i, 0) + 1
+        return {"wav": torch.full((4,), 100.0 + i), "idx": i}
+
+
+def test_reuse_copies_old_features_by_path_and_encodes_only_new():
+    old_paths = ["a.wav", "b.wav", "gone.wav"]
+    old_feats = np.array([[1, 1], [2, 2], [3, 3]], np.float16)
+    ds = PathDS(["new.wav", "b.wav", "a.wav"])  # reordered + one new clip
+    feats, idx, failures, n_reused = encode_split_reusing(ds, enc, old_paths, old_feats, np.array([0, 1, 2]),
+                                                          batch_size=2, workers=1)
+    assert idx.tolist() == [0, 1, 2] and failures.empty and n_reused == 2
+    assert feats[1].tolist() == [2, 2] and feats[2].tolist() == [1, 1]  # b, a copied from the old cache
+    assert feats[0].tolist() == [150.0, 150.0]  # new.wav encoded: (100 + 0) * 1.5
+    assert set(ds.calls) == {0}  # only the new clip was loaded
+
+
+def test_reuse_skips_old_rows_missing_from_old_cache():
+    ds = PathDS(["a.wav", "b.wav"])
+    feats, idx, _, n_reused = encode_split_reusing(ds, enc, ["a.wav", "b.wav"], np.array([[7, 7]], np.float16),
+                                                   np.array([1]), batch_size=2, workers=1)  # a failed back then
+    assert n_reused == 1 and set(ds.calls) == {0}
+    assert feats[1].tolist() == [7, 7] and feats[0].tolist() == [150.0, 150.0]
+
+
+def test_reuse_maps_failure_idx_to_split_position():
+    class BadDS(PathDS):
+        def __getitem__(self, i):
+            if i == 2:
+                raise RuntimeError("cannot load")
+            return super().__getitem__(i)
+
+    ds = BadDS(["a.wav", "x.wav", "y.wav"])
+    feats, idx, failures, _ = encode_split_reusing(ds, enc, ["a.wav"], np.array([[1, 1]], np.float16),
+                                                   np.array([0]), batch_size=2, workers=1)
+    assert idx.tolist() == [0, 1]
+    assert failures[["idx", "path"]].values.tolist() == [[2, "y.wav"]]
+
+
+def test_reusable_presets_exclude_noise():
+    assert reusable_preset("clean") and reusable_preset("g711_mulaw")
+    assert not reusable_preset("g711_mulaw_noisy")  # noise is seeded by split position, which v3 changes
+
+
+def test_merge_sources_offsets_idx_and_first_source_wins():
+    a = (["x.wav", "y.wav"], np.array([[1, 1], [2, 2]], np.float16), np.array([1, 0]))
+    b = (["y.wav", "z.wav"], np.array([[9, 9], [3, 3]], np.float16), np.array([0, 1]))
+    paths, feats, idx = merge_sources([a, b])
+    by_path = {paths[i]: feats[r].tolist() for r, i in enumerate(idx)}
+    assert by_path == {"x.wav": [2, 2], "y.wav": [1, 1], "z.wav": [3, 3]}  # y from the first source
+
+
+def test_merge_sources_feeds_reuse_across_splits():
+    old_unseen = (["fake.wav"], np.array([[5, 5]], np.float16), np.array([0]))
+    new_test = (["real.wav"], np.array([[6, 6]], np.float16), np.array([0]))
+    ds = PathDS(["real.wav", "fake.wav", "new.wav"])
+    feats, idx, _, n = encode_split_reusing(ds, enc, *merge_sources([old_unseen, new_test]), batch_size=2, workers=1)
+    assert n == 2 and set(ds.calls) == {2}
+    assert feats[0].tolist() == [6, 6] and feats[1].tolist() == [5, 5]
+
+
+def test_reuse_maps_encode_failure_at_high_position():
+    def picky(wav):
+        if (wav[:, 0] == 105).any():  # clip at split position 5
+            raise RuntimeError("encoder failed")
+        return enc(wav)
+
+    ds = PathDS([f"c{i}.wav" for i in range(6)])
+    old = np.array([[1, 1], [2, 2], [3, 3]], np.float16)
+    feats, idx, failures, n = encode_split_reusing(ds, picky, ["c0.wav", "c1.wav", "c2.wav"], old, np.array([0, 1, 2]),
+                                                   batch_size=4, workers=1)
+    assert n == 3 and idx.tolist() == [0, 1, 2, 3, 4]
+    assert failures[["idx", "path", "stage"]].values.tolist() == [[5, "c5.wav", "encode"]]

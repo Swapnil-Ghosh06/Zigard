@@ -1,0 +1,16 @@
+[project]
+name = "zigard-gen-indic-parler"
+version = "0.1.0"
+description = "Isolated env for Indic Parler-TTS (Apache 2.0) fake generation (F13); parler-tts pins its own transformers"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "parler-tts @ git+https://github.com/huggingface/parler-tts.git",
+    "pandas>=2.2",
+    "soundfile>=0.12",
+    "setuptools<70",
+    "sentencepiece==0.2.0",
+]
+
+[tool.uv]
+# torchaudio >= 2.11 fails to load on Linux (undefined torch symbol, Kaggle); 2.6.0 pair is proven there (Chatterbox, F13)
+constraint-dependencies = ["torch==2.6.0", "torchaudio==2.6.0"]

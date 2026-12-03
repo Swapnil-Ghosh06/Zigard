@@ -20,7 +20,7 @@ import torch
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
 from zigard.provenance import run_provenance
-from zigard.eval.harness import save_run, score_clips, summarize, summarize_by_real_source, summarize_by_system
+from zigard.eval.harness import score_clips, write_eval_run
 
 def _constant():
     return lambda batch: torch.zeros(len(batch["wav"]))
@@ -64,14 +64,11 @@ def main() -> None:
     failures = frame.attrs.pop("failures")
     if args.raw_control:
         frame = pd.concat([frame, _aasist_raw(manifest)], ignore_index=True)
-    results = summarize(frame)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
-    save_run(run_dir, results, {"manifest": str(args.manifest), "presets": args.presets, "model": args.model,
-                                "raw_control": args.raw_control, "splits": args.splits,
-                                "head": str(args.head) if args.head else None, "n_failed": len(failures)}, provenance=provenance)
-    summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
-    summarize_by_real_source(frame).to_csv(run_dir / "metrics_by_real_source.csv", index=False)
-    frame[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(run_dir / "scores.csv", index=False)
+    results = write_eval_run(frame, run_dir, {"manifest": str(args.manifest), "presets": args.presets,
+                                              "model": args.model, "raw_control": args.raw_control,
+                                              "splits": args.splits, "head": str(args.head) if args.head else None,
+                                              "n_failed": len(failures)}, provenance=provenance)
     if len(failures):
         failures.to_csv(run_dir / "failures.csv", index=False)
         print(f"{len(failures)} clips failed to load; see {run_dir / 'failures.csv'}")

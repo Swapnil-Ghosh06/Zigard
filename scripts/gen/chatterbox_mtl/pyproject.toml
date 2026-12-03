@@ -1,0 +1,10 @@
+[project]
+name = "zigard-gen-chatterbox"
+version = "0.1.0"
+description = "Isolated env for Chatterbox Multilingual fake generation (F13); deps pin their own torch"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "chatterbox-tts>=0.1.7",
+    "pandas>=3.0.6",
+    "setuptools<70",
+]

@@ -71,3 +71,23 @@ def test_store_rejects_other_preprocess_version(tmp_path, monkeypatch):
     monkeypatch.setattr(audio, "PREPROCESS_VERSION", audio.PREPROCESS_VERSION + 1)
     with pytest.raises(StaleCacheError):
         _store(tmp_path)
+
+
+def test_open_old_for_reuse_accepts_its_own_manifest(tmp_path):
+    _store(tmp_path, "a,b\n1,2\n")
+    old = FeatureStore.open_old(tmp_path / "feats", encoder="tiny", manifest_path=tmp_path / "m.csv", clip_seconds=4.0)
+    assert old.root == tmp_path / "feats"
+
+
+def test_open_old_for_reuse_rejects_other_manifest(tmp_path):
+    _store(tmp_path, "a,b\n1,2\n")
+    other = tmp_path / "other.csv"
+    other.write_text("a,b\n9,9\n")
+    with pytest.raises(StaleCacheError):
+        FeatureStore.open_old(tmp_path / "feats", encoder="tiny", manifest_path=other, clip_seconds=4.0)
+
+
+def test_open_old_for_reuse_rejects_other_encoder(tmp_path):
+    _store(tmp_path)
+    with pytest.raises(StaleCacheError):
+        FeatureStore.open_old(tmp_path / "feats", encoder="other", manifest_path=tmp_path / "m.csv", clip_seconds=4.0)

@@ -1,0 +1,16 @@
+[project]
+name = "zigard-gen-openvoice"
+version = "0.1.0"
+description = "Isolated env for OpenVoice V2 tone-colour conversion (F13)"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "myshell-openvoice",
+    "setuptools<70",
+]
+
+[tool.uv]
+# OpenVoice pins faster-whisper 0.9 -> av 10, which has no macOS arm64 wheel; only the tone-colour converter is used.
+override-dependencies = ["faster-whisper>=1.0", "av>=12"]
+
+[tool.uv.sources]
+myshell-openvoice = { git = "https://github.com/myshell-ai/OpenVoice" }

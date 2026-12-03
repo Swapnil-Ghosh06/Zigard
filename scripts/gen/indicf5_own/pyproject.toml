@@ -1,0 +1,16 @@
+[project]
+name = "zigard-gen-indicf5"
+version = "0.1.0"
+description = "Isolated env for IndicF5 (ai4bharat, gated) own Hindi clones (F13, test_unseen only); runs on a CUDA GPU (Kaggle)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "f5-tts @ git+https://github.com/ai4bharat/IndicF5.git",
+    "transformers==4.49.0",
+    "pandas>=2.2",
+    "soundfile>=0.12",
+    "setuptools<70",
+]
+
+[tool.uv]
+# torchaudio >= 2.11 fails to load on Linux (undefined torch symbol, Kaggle); 2.6.0 pair is proven there (Chatterbox, F13)
+constraint-dependencies = ["torch==2.6.0", "torchaudio==2.6.0", "pyarrow<19", "pandas<2.3"]  # f5-tts pins numpy 1.26
