@@ -56,7 +56,15 @@ html, body, .gradio-container {
     max-width: 1080px !important;
     width: 100% !important;
     margin: 0 auto !important;
-    padding: 24px 24px 36px !important;
+    padding: 18px 16px 32px !important;
+}
+
+.gradio-container .main,
+.gradio-container .app,
+.gradio-container .contain {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
 }
 
 .gradio-container .html-container {
@@ -69,16 +77,15 @@ html, body, .gradio-container {
     box-shadow: none !important;
 }
 
-.gradio-container .zig-workspace,
-.gradio-container .zig-workspace > div,
-.gradio-container .zig-sample-row,
-.gradio-container .zig-sample-row > div {
-    min-width: 0 !important;
-}
-
 .gradio-container .zig-workspace {
     gap: 20px !important;
     align-items: flex-start !important;
+    flex-wrap: wrap !important;
+}
+
+.gradio-container .zig-sample-row,
+.gradio-container .zig-sample-row > div {
+    min-width: 0 !important;
 }
 
 .gradio-container .zig-audio-wrap {
@@ -670,6 +677,7 @@ if __name__ == "__main__":
     demo.launch(
         theme=gr.themes.Base(primary_hue="neutral", secondary_hue="neutral", neutral_hue="neutral"),
         css=CUSTOM_CSS,
+        head=f"<style>{CUSTOM_CSS}</style>",
         footer_links=[],
         favicon_path=str(FAVICON_PATH) if FAVICON_PATH.exists() else None,
     )
