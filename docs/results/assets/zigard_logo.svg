@@ -1,19 +1,9 @@
-<svg width="576" height="576" viewBox="0 0 576 576" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M287.5 229L86 344.5L287.5 460L489 344.5L287.5 229Z" stroke="url(#paint0_linear_102_7)" stroke-width="59" stroke-linejoin="round"/>
-<path d="M287.5 116L86 231.5L287.5 347L489 231.5L287.5 116Z" stroke="url(#paint1_linear_102_7)" stroke-width="59" stroke-linejoin="round"/>
-<path d="M86 344L288 229" stroke="url(#paint2_linear_102_7)" stroke-width="59" stroke-linejoin="bevel"/>
-<defs>
-<linearGradient id="paint0_linear_102_7" x1="60" y1="344" x2="429.5" y2="344" gradientUnits="userSpaceOnUse">
-<stop stop-color="#F9D100"/>
-<stop offset="1" stop-color="#F97700"/>
-</linearGradient>
-<linearGradient id="paint1_linear_102_7" x1="513.5" y1="231" x2="143.5" y2="231" gradientUnits="userSpaceOnUse">
-<stop stop-color="#F9D100"/>
-<stop offset="1" stop-color="#F97700"/>
-</linearGradient>
-<linearGradient id="paint2_linear_102_7" x1="60" y1="344" x2="428.987" y2="341.811" gradientUnits="userSpaceOnUse">
-<stop stop-color="#F9D100"/>
-<stop offset="1" stop-color="#F97700"/>
-</linearGradient>
-</defs>
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M128 14L224 54V124C224 182 182 224 128 242C74 224 32 182 32 124V54L128 14Z" fill="#0B0D11" stroke="#2E323D" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Top white bar clipped flush to the diagonal slash -->
+  <path d="M74 78H160L138 104H74V78Z" fill="#FAFAFA"/>
+  <!-- Bottom white bar clipped flush to the diagonal slash -->
+  <path d="M118 152H182V178H96L118 152Z" fill="#FAFAFA"/>
+  <!-- Signature amber verification slash -->
+  <path d="M156 78H182L100 178H74L156 78Z" fill="#F59E0B"/>
 </svg>

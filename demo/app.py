@@ -1,4 +1,4 @@
-"""Gradio web demo for Zigard cloned-voice detection (Task A9).
+"""Gradio web demo for Zigard cloned-voice detection (Tasks A9 & A17).
 
 Run from the repository root:
     uv run python demo/app.py
@@ -15,11 +15,16 @@ import gradio as gr
 from zigard.data.audio import ClipTooShortError
 from zigard.predict import NoSpeechError, Prediction, Predictor, real_percent
 
-DEFAULT_RUN_DIR = Path(__file__).resolve().parent.parent / "runs" / "2026-12-02-xlsr-head-v1"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_RUN_DIR = REPO_ROOT / "runs" / "2026-12-02-xlsr-head-v1"
+FAVICON_PATH = REPO_ROOT / "docs" / "results" / "assets" / "zigard_favicon.png"
+
+SAMPLE_REAL = REPO_ROOT / "data" / "raw" / "kathbath" / "hi" / "844424930324980-261-f.m4a"
+SAMPLE_CLONED = REPO_ROOT / "data" / "raw" / "indicsynth" / "hi" / "train-00001-of-00107_00678.wav"
 
 DISCLAIMER_TEXT = (
     "Research prototype for Hindi phone-call audio, not for real-world decisions. "
-    "About 1 in 8 real calls from unseen voices may be flagged; clips under 3 s are less reliable."
+    "About 1 in 8 real calls from unseen voices may be flagged; clips under 3 s carry higher variance."
 )
 
 CUSTOM_CSS = """
@@ -36,16 +41,22 @@ CUSTOM_CSS = """
     --zig-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 html, body, .gradio-container {
     background: var(--zig-bg) !important;
     color: var(--zig-text) !important;
     font-family: var(--zig-sans) !important;
+    overflow-x: hidden !important;
 }
 
 .gradio-container {
-    max-width: 1040px !important;
+    max-width: 1080px !important;
+    width: 100% !important;
     margin: 0 auto !important;
-    padding: 28px 28px 40px !important;
+    padding: 24px 24px 36px !important;
 }
 
 .gradio-container .html-container {
@@ -58,20 +69,127 @@ html, body, .gradio-container {
     box-shadow: none !important;
 }
 
+.gradio-container .zig-workspace,
+.gradio-container .zig-workspace > div,
+.gradio-container .zig-sample-row,
+.gradio-container .zig-sample-row > div {
+    min-width: 0 !important;
+}
+
+.gradio-container .zig-workspace {
+    gap: 20px !important;
+    align-items: flex-start !important;
+}
+
 .gradio-container .zig-audio-wrap {
     background: var(--zig-well) !important;
     border: 1px solid var(--zig-border) !important;
     border-radius: 4px !important;
     padding: 8px !important;
+    width: 100% !important;
 }
 
 .gradio-container .zig-audio-wrap .wrap,
 .gradio-container .zig-audio-wrap .upload-container {
     width: 100% !important;
-    min-height: 152px !important;
+    min-height: 148px !important;
     background: var(--zig-panel) !important;
     border: 1px dashed #2e2e2e !important;
     border-radius: 3px !important;
+}
+
+.gradio-container .zig-sample-row {
+    gap: 8px !important;
+    margin-top: 2px !important;
+}
+
+.gradio-container .zig-sample-btn {
+    background: #141414 !important;
+    border: 1px solid #262626 !important;
+    border-radius: 4px !important;
+    color: #e4e4e7 !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    padding: 8px 10px !important;
+    min-height: 36px !important;
+    box-shadow: none !important;
+}
+
+.gradio-container .zig-sample-btn:hover {
+    background: #1c1c1c !important;
+    border-color: #3f3f46 !important;
+    color: #ffffff !important;
+}
+
+.zig-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #1c1c1c;
+}
+
+.zig-hdr-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    min-width: 0;
+}
+
+.zig-bands-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.zig-ledger-row {
+    display: grid;
+    grid-template-columns: 116px 1fr 68px;
+    align-items: center;
+    padding: 8px 2px;
+    border-bottom: 1px solid #181818;
+}
+
+@media (max-width: 768px) {
+    .gradio-container {
+        padding: 14px 14px 28px !important;
+    }
+    .gradio-container .zig-workspace {
+        gap: 14px !important;
+    }
+    .gradio-container .zig-audio-wrap .wrap,
+    .gradio-container .zig-audio-wrap .upload-container {
+        min-height: 120px !important;
+    }
+    .zig-hdr {
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+    }
+    .zig-hdr-slash,
+    .zig-hdr-sub {
+        display: none;
+    }
+    .zig-bands-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .zig-panel-pad {
+        padding: 16px !important;
+    }
+    .zig-verdict-head {
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .zig-verdict-pct {
+        text-align: left !important;
+    }
+    .zig-ledger-row {
+        grid-template-columns: 96px 1fr 58px;
+    }
 }
 
 footer {
@@ -157,9 +275,9 @@ def top_suspicious_windows(
 
 
 def _dithered_wave_svg() -> str:
-    """Generate a stark monochrome halftone dot-matrix acoustic waveform SVG."""
-    cols = 49
-    rows = 21
+    """Generate a compact monochrome halftone dot-matrix acoustic waveform SVG."""
+    cols = 41
+    rows = 15
     mid = rows // 2
     dots: list[str] = []
     for c in range(cols):
@@ -172,11 +290,11 @@ def _dithered_wave_svg() -> str:
             dist = abs(r - mid) / max(1, half_h)
             if (c + r) % 2 == 0 or dist < 0.45:
                 fill = "#e4e4e7" if dist < 0.35 else ("#71717a" if dist < 0.72 else "#3f3f46")
-                cx = 8 + c * 7
-                cy = 8 + r * 6
-                dots.append(f"<rect x='{cx}' y='{cy}' width='2.2' height='2.2' fill='{fill}'/>")
-    w = 8 + cols * 7 + 4
-    h = 8 + rows * 6 + 4
+                cx = 6 + c * 7
+                cy = 6 + r * 6
+                dots.append(f"<rect x='{cx}' y='{cy}' width='2.1' height='2.1' fill='{fill}'/>")
+    w = 6 + cols * 7 + 4
+    h = 6 + rows * 6 + 4
     return (
         f"<svg viewBox='0 0 {w} {h}' width='{w}' height='{h}' "
         "xmlns='http://www.w3.org/2000/svg' style='max-width:100%; height:auto; display:block;'>"
@@ -185,66 +303,105 @@ def _dithered_wave_svg() -> str:
 
 
 def render_header_html() -> str:
-    """Render minimal monochrome header echoing clean product craft."""
+    """Render responsive monochrome header with custom Zigard shield mark."""
     mark = (
-        "<svg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>"
-        "<circle cx='12' cy='12' r='9' stroke='#fafafa' stroke-width='2.2'/>"
-        "<path d='M7 16L17 8' stroke='#fafafa' stroke-width='2.2' stroke-linecap='round'/>"
+        "<svg width='24' height='24' viewBox='0 0 256 256' fill='none' xmlns='http://www.w3.org/2000/svg' style='flex-shrink:0;'>"
+        "<path d='M128 14L224 54V124C224 182 182 224 128 242C74 224 32 182 32 124V54L128 14Z' "
+        "fill='#0B0D11' stroke='#2E323D' stroke-width='10' stroke-linejoin='round'/>"
+        "<path d='M74 78H160L138 104H74V78Z' fill='#FAFAFA'/>"
+        "<path d='M118 152H182V178H96L118 152Z' fill='#FAFAFA'/>"
+        "<path d='M156 78H182L100 178H74L156 78Z' fill='#F59E0B'/>"
         "</svg>"
     )
     return (
-        "<div style='display:flex; align-items:center; justify-content:space-between; "
-        "padding-bottom: 18px; margin-bottom: 24px; border-bottom: 1px solid #1c1c1c;'>"
-        "<div style='display:flex; align-items:center; gap: 11px;'>"
+        "<div class='zig-hdr'>"
+        "<div class='zig-hdr-left'>"
         f"{mark}"
-        "<span style='font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; color: #fafafa;'>Zigard</span>"
-        "<span style='color:#3f3f46;'>/</span>"
-        "<span style='font-size: 0.86rem; color: #71717a;'>Hindi Phone-Call Voice Detector</span>"
+        "<span style='font-size: 1.04rem; font-weight: 600; letter-spacing: -0.02em; color: #fafafa;'>Zigard</span>"
+        "<span class='zig-hdr-slash' style='color:#3f3f46;'>/</span>"
+        "<span class='zig-hdr-sub' style='font-size: 0.85rem; color: #71717a;'>Hindi Phone-Call Voice Detector</span>"
         "</div>"
-        "<span style='font-family: var(--zig-mono); font-size: 0.75rem; color: #71717a;'>"
+        "<span style='font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; white-space: nowrap;'>"
         "v1 · XLS-R 300M"
         "</span>"
         "</div>"
     )
 
 
-def render_reference_html() -> str:
-    """Render quiet flat operating thresholds and disclaimer below the audio input."""
-    row = (
-        "display:flex; align-items:center; justify-content:space-between; "
-        "padding: 7px 0; font-size: 0.80rem; border-bottom: 1px solid #181818;"
+def render_reference_footer_html() -> str:
+    """Render full-width calibration bands and research notice below the workspace."""
+    card = (
+        "display:flex; align-items:center; justify-content:space-between; gap:10px; "
+        "padding: 10px 12px; background: #0d0d0d; border: 1px solid #1c1c1c; border-radius: 4px;"
     )
-    dot = "display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:9px;"
-    mono = "font-family: var(--zig-mono); font-size: 0.75rem; color: #71717a; font-variant-numeric: tabular-nums;"
+    dot = "display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:8px; flex-shrink:0;"
+    mono = "font-family: var(--zig-mono); font-size: 0.74rem; color: #a1a1aa; white-space: nowrap;"
     return (
-        "<div style='margin-top: 14px;'>"
-        "<div style='font-size: 0.76rem; font-weight: 500; color: #71717a; margin-bottom: 6px;'>"
-        "Calibration thresholds</div>"
-        f"<div style='{row}'><span style='color:#d4d4d8;'><span style='{dot} background:#22c55e;'></span>Likely real</span>"
-        f"<span style='{mono}'>&lt; 90%</span></div>"
-        f"<div style='{row}'><span style='color:#d4d4d8;'><span style='{dot} background:#eab308;'></span>Unsure</span>"
-        f"<span style='{mono}'>90 – 99%</span></div>"
-        "<div style='display:flex; align-items:center; justify-content:space-between; padding: 7px 0; font-size: 0.80rem;'>"
-        f"<span style='color:#d4d4d8;'><span style='{dot} background:#ef4444;'></span>Likely cloned</span>"
-        f"<span style='{mono}'>&ge; 99%</span></div>"
-        "<div style='margin-top: 14px; font-size: 0.76rem; line-height: 1.55; color: #52525b;'>"
+        "<div style='margin-top: 18px; padding-top: 16px; border-top: 1px solid #181818;'>"
+        "<div style='font-size: 0.76rem; font-weight: 500; color: #71717a; margin-bottom: 8px;'>"
+        "How verdicts are calibrated (against real Hindi phone calls of the same length)"
+        "</div>"
+        "<div class='zig-bands-grid'>"
+        f"<div style='{card}'><span style='font-size:0.80rem; color:#e4e4e7; display:flex; align-items:center;'>"
+        f"<span style='{dot} background:#22c55e;'></span>Likely real</span>"
+        f"<span style='{mono}'>&lt; 90th pct</span></div>"
+        f"<div style='{card}'><span style='font-size:0.80rem; color:#e4e4e7; display:flex; align-items:center;'>"
+        f"<span style='{dot} background:#eab308;'></span>Unsure</span>"
+        f"<span style='{mono}'>90 – 99th pct</span></div>"
+        f"<div style='{card}'><span style='font-size:0.80rem; color:#e4e4e7; display:flex; align-items:center;'>"
+        f"<span style='{dot} background:#ef4444;'></span>Likely cloned</span>"
+        f"<span style='{mono}'>&ge; 99th pct</span></div>"
+        "</div>"
+        "<div style='margin-top: 10px; font-size: 0.75rem; line-height: 1.5; color: #52525b;'>"
         f"{html.escape(DISCLAIMER_TEXT)}"
         "</div>"
         "</div>"
     )
 
 
-def render_placeholder_verdict() -> str:
-    """Render monochrome halftone empty state panel."""
+def render_placeholder_verdict(has_samples: bool = False) -> str:
+    """Render guided 3-step walkthrough in the result panel before a recording is scored."""
+    step_row = (
+        "display:grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; "
+        "padding: 10px 0; border-top: 1px solid #181818;"
+    )
+    step_num = (
+        "font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; padding-top: 2px;"
+    )
+    step1_desc = (
+        "Drop a Hindi call recording (WAV, MP3, or M4A, &ge; 1 s) or click a sample clip on the left to test right away."
+        if has_samples
+        else "Drop a Hindi call recording (WAV, MP3, or M4A, &ge; 1 s) on the left to run an inspection."
+    )
     return (
-        "<div style='box-sizing:border-box; width:100%; min-height: 360px; "
-        "background: #0d0d0d; border: 1px solid #1f1f1f; border-radius: 4px; "
-        "padding: 36px 28px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;'>"
-        f"<div style='margin-bottom: 24px;'>{_dithered_wave_svg()}</div>"
-        "<div style='font-size: 0.96rem; font-weight: 500; color: #e4e4e7; letter-spacing: -0.01em;'>"
-        "Upload a recording to analyze</div>"
-        "<div style='font-size: 0.81rem; color: #71717a; margin-top: 6px; max-width: 340px; line-height: 1.5;'>"
-        "Scored in 4-second speech windows against calibrated real Hindi phone calls."
+        "<div class='zig-panel-pad' style='box-sizing:border-box; width:100%; background:#0d0d0d; "
+        "border: 1px solid #1f1f1f; border-radius: 4px; padding: 22px 24px;'>"
+        "<div style='display:flex; flex-direction:column; align-items:center; text-align:center; padding-bottom: 16px;'>"
+        f"<div style='margin-bottom: 14px;'>{_dithered_wave_svg()}</div>"
+        "<div style='font-size: 0.98rem; font-weight: 600; color: #fafafa; letter-spacing: -0.015em;'>"
+        "How Zigard inspects a recording</div>"
+        "<div style='font-size: 0.80rem; color: #71717a; margin-top: 4px; max-width: 420px; line-height: 1.45;'>"
+        "Three quick steps from raw phone audio to a calibrated authenticity timeline."
+        "</div>"
+        "</div>"
+        f"<div style='{step_row}'>"
+        f"<span style='{step_num}'>01</span>"
+        "<div><div style='font-size:0.83rem; font-weight:500; color:#e4e4e7;'>Load audio</div>"
+        f"<div style='font-size:0.78rem; color:#71717a; margin-top:2px; line-height:1.45;'>{step1_desc}</div></div>"
+        "</div>"
+        f"<div style='{step_row}'>"
+        f"<span style='{step_num}'>02</span>"
+        "<div><div style='font-size:0.83rem; font-weight:500; color:#e4e4e7;'>Scan 4-second speech windows</div>"
+        "<div style='font-size:0.78rem; color:#71717a; margin-top:2px; line-height:1.45;'>"
+        "Audio is standardised (16 kHz mono, 16-bit, ~6.7 kHz band-limit) and scored across 4 s windows; silent pauses are skipped."
+        "</div></div>"
+        "</div>"
+        f"<div style='{step_row}'>"
+        f"<span style='{step_num}'>03</span>"
+        "<div><div style='font-size:0.83rem; font-weight:500; color:#e4e4e7;'>Review verdict &amp; suspicious ranges</div>"
+        "<div style='font-size:0.78rem; color:#71717a; margin-top:2px; line-height:1.45;'>"
+        "See the calibrated real-call percentile, a colour-coded call timeline, and the top 3 highest-scoring time spans."
+        "</div></div>"
         "</div>"
         "</div>"
     )
@@ -253,11 +410,11 @@ def render_placeholder_verdict() -> str:
 def render_error_verdict(reason: str) -> str:
     """Render minimal flat error panel when a clip cannot be scored."""
     return (
-        "<div style='box-sizing:border-box; width:100%; background:#0d0d0d; border:1px solid #262626; "
-        "border-radius:4px; padding: 24px;'>"
+        "<div class='zig-panel-pad' style='box-sizing:border-box; width:100%; background:#0d0d0d; "
+        "border:1px solid #262626; border-radius:4px; padding: 22px;'>"
         "<div style='font-size: 0.80rem; font-weight: 500; color: #eab308; margin-bottom: 6px;'>"
         "Cannot score file</div>"
-        f"<div style='font-size: 0.95rem; color: #fafafa;'>{html.escape(reason)}</div>"
+        f"<div style='font-size: 0.94rem; color: #fafafa;'>{html.escape(reason)}</div>"
         "<div style='font-size: 0.80rem; color: #71717a; margin-top: 8px;'>"
         "Provide a recording containing at least 1 second of audible speech."
         "</div>"
@@ -274,22 +431,22 @@ def render_verdict_html(p: Prediction) -> str:
     pct_str = f"{p.percent:.1f}%" if p.percent < 99.95 else "~100%"
 
     return (
-        "<div style='padding-bottom: 20px; border-bottom: 1px solid #1c1c1c;'>"
-        "<div style='display:flex; align-items:flex-start; justify-content:space-between; gap:16px;'>"
-        "<div>"
-        "<div style='font-size: 0.76rem; color: #71717a; margin-bottom: 8px;'>Assessment</div>"
-        "<div style='display:flex; align-items:center; gap: 11px;'>"
+        "<div style='padding-bottom: 18px; border-bottom: 1px solid #1c1c1c;'>"
+        "<div class='zig-verdict-head' style='display:flex; align-items:flex-start; justify-content:space-between; gap:16px;'>"
+        "<div style='min-width:0;'>"
+        "<div style='font-size: 0.76rem; color: #71717a; margin-bottom: 6px;'>Assessment</div>"
+        "<div style='display:flex; align-items:center; gap: 10px;'>"
         f"<span style='width:9px; height:9px; border-radius:2px; background:{theme['dot']}; flex-shrink:0;'></span>"
-        f"<span style='font-size: 1.85rem; font-weight: 600; letter-spacing: -0.025em; "
+        f"<span style='font-size: clamp(1.45rem, 3.5vw, 1.8rem); font-weight: 600; letter-spacing: -0.025em; "
         f"color: #fafafa; line-height: 1.1;'>{theme['title']}</span>"
         "</div>"
-        "<div style='font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; margin-top: 10px; white-space: nowrap;'>"
+        "<div style='font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; margin-top: 8px; line-height: 1.4;'>"
         f"{total_s:.1f} s &middot; {n_speech}/{n_total} speech windows &middot; peak {p.score:+.2f}"
         "</div>"
         "</div>"
-        "<div style='text-align:right; flex-shrink:0;'>"
-        "<div style='font-size: 0.76rem; color: #71717a; margin-bottom: 6px;'>Real-call percentile</div>"
-        f"<div style='font-family: var(--zig-mono); font-size: 1.85rem; font-weight: 600; "
+        "<div class='zig-verdict-pct' style='text-align:right; flex-shrink:0;'>"
+        "<div style='font-size: 0.76rem; color: #71717a; margin-bottom: 4px;'>Real-call percentile</div>"
+        f"<div style='font-family: var(--zig-mono); font-size: clamp(1.45rem, 3.5vw, 1.8rem); font-weight: 600; "
         f"letter-spacing: -0.03em; color: #fafafa; line-height: 1.1; font-variant-numeric: tabular-nums;'>"
         f"{pct_str}</div>"
         "</div>"
@@ -306,15 +463,15 @@ def render_percent_bar_html(p: Prediction) -> str:
         f"More fake-sounding than ~{p.percent:.0f}% of real recordings this long"
     )
     return (
-        "<div style='padding: 18px 0; border-bottom: 1px solid #1c1c1c;'>"
-        f"<div style='font-size: 0.82rem; color: #a1a1aa; margin-bottom: 12px;'>{caption}</div>"
+        "<div style='padding: 16px 0; border-bottom: 1px solid #1c1c1c;'>"
+        f"<div style='font-size: 0.81rem; color: #a1a1aa; margin-bottom: 12px; line-height: 1.4;'>{caption}</div>"
         "<div style='position: relative; width: 100%; height: 6px; background: #1e1e1e; border-radius: 2px;'>"
         f"<div style='width: {pct:.2f}%; height: 100%; background: {theme['bar']}; border-radius: 2px;'></div>"
         "<div style='position:absolute; left:90%; top:-3px; bottom:-3px; width:1px; background:#71717a;'></div>"
         "<div style='position:absolute; left:99%; top:-3px; bottom:-3px; width:1px; background:#d4d4d8;'></div>"
         "</div>"
         "<div style='display:flex; justify-content:space-between; font-family: var(--zig-mono); "
-        "font-size: 0.72rem; color: #71717a; margin-top: 8px;'>"
+        "font-size: 0.71rem; color: #71717a; margin-top: 8px;'>"
         "<span>0%</span>"
         "<span>90% unsure &middot; 99% cloned</span>"
         "</div>"
@@ -342,14 +499,13 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
             f"style='flex: {dur:.2f} 1 0; height: 22px; background: {color}; border-radius: 2px;'></div>"
         )
         rows.append(
-            "<div style='display:grid; grid-template-columns: 118px 1fr 72px; align-items:center; "
-            "padding: 7px 2px; border-bottom: 1px solid #181818;'>"
-            f"<span style='font-family: var(--zig-mono); font-size: 0.76rem; color: #d4d4d8; "
+            "<div class='zig-ledger-row'>"
+            f"<span style='font-family: var(--zig-mono); font-size: 0.75rem; color: #d4d4d8; "
             f"font-variant-numeric: tabular-nums;'>{span_text}</span>"
-            "<span style='display:inline-flex; align-items:center; gap: 8px; font-size: 0.78rem; color: #a1a1aa;'>"
+            "<span style='display:inline-flex; align-items:center; gap: 7px; font-size: 0.77rem; color: #a1a1aa;'>"
             f"<span style='width:6px; height:6px; border-radius:50%; background:{color}; flex-shrink:0;'></span>"
             f"{wt['label']}</span>"
-            f"<span style='font-family: var(--zig-mono); font-size: 0.75rem; color: #71717a; "
+            f"<span style='font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; "
             f"text-align:right; font-variant-numeric: tabular-nums;'>{logit_text}</span>"
             "</div>"
         )
@@ -384,11 +540,11 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
     total_s = windows[-1][1]
     legend_dot = "display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:5px;"
     return (
-        "<div style='padding-top: 18px;'>"
+        "<div style='padding-top: 16px;'>"
         "<div style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; "
         "gap: 8px; margin-bottom: 10px;'>"
         "<span style='font-size: 0.80rem; color: #a1a1aa;'>Call timeline (4 s windows)</span>"
-        "<div style='display:flex; align-items:center; gap: 12px; font-size: 0.72rem; color: #71717a;'>"
+        "<div style='display:flex; flex-wrap:wrap; align-items:center; gap: 10px; font-size: 0.72rem; color: #71717a;'>"
         f"<span><span style='{legend_dot} background:#22c55e;'></span>Low</span>"
         f"<span><span style='{legend_dot} background:#eab308;'></span>Mid</span>"
         f"<span><span style='{legend_dot} background:#ef4444;'></span>High</span>"
@@ -411,8 +567,8 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
 def render_report_html(p: Prediction, cal: dict) -> str:
     """Wrap verdict, percentile track, and segment ledger into one flat editorial panel."""
     return (
-        "<div style='box-sizing:border-box; width:100%; background:#0d0d0d; "
-        "border: 1px solid #1f1f1f; border-radius: 4px; padding: 24px 26px;'>"
+        "<div class='zig-panel-pad' style='box-sizing:border-box; width:100%; background:#0d0d0d; "
+        "border: 1px solid #1f1f1f; border-radius: 4px; padding: 22px 24px;'>"
         f"{render_verdict_html(p)}"
         f"{render_percent_bar_html(p)}"
         f"{render_timeline_html(p.windows, cal)}"
@@ -420,10 +576,10 @@ def render_report_html(p: Prediction, cal: dict) -> str:
     )
 
 
-def score_audio(path: str | None, active_predictor: Predictor) -> str:
+def score_audio(path: str | None, active_predictor: Predictor, has_samples: bool = False) -> str:
     """Run Zigard prediction on an uploaded audio file and return the report HTML."""
     if not path:
-        return render_placeholder_verdict()
+        return render_placeholder_verdict(has_samples=has_samples)
     try:
         p = active_predictor(path)
     except (ClipTooShortError, NoSpeechError) as exc:
@@ -433,16 +589,20 @@ def score_audio(path: str | None, active_predictor: Predictor) -> str:
 
 
 def build_demo(active_predictor: Predictor) -> gr.Blocks:
-    """Construct the stark monochrome two-column Gradio interface."""
+    """Construct the responsive monochrome Gradio interface with guided walkthrough."""
+    has_real = SAMPLE_REAL.exists()
+    has_cloned = SAMPLE_CLONED.exists()
+    has_samples = has_real or has_cloned
+
     with gr.Blocks(title="Zigard — Cloned Voice Detector") as demo:
         gr.HTML(value=render_header_html())
 
-        with gr.Row(equal_height=False):
-            with gr.Column(scale=5, min_width=290):
+        with gr.Row(equal_height=False, elem_classes=["zig-workspace"]):
+            with gr.Column(scale=5, min_width=0):
                 gr.HTML(
                     value=(
                         "<div style='font-size: 0.80rem; font-weight: 500; color: #d4d4d8; margin-bottom: 6px;'>"
-                        "Audio clip <span style='color:#71717a; font-weight:400;'>(&ge; 1 s · WAV, MP3, M4A)</span>"
+                        "1. Audio clip <span style='color:#71717a; font-weight:400;'>(&ge; 1 s &middot; WAV, MP3, M4A)</span>"
                         "</div>"
                     )
                 )
@@ -452,16 +612,47 @@ def build_demo(active_predictor: Predictor) -> gr.Blocks:
                     show_label=False,
                     elem_classes=["zig-audio-wrap"],
                 )
-                gr.HTML(value=render_reference_html())
+                if has_samples:
+                    gr.HTML(
+                        value=(
+                            "<div style='font-size: 0.75rem; color: #71717a; margin: 8px 0 4px;'>"
+                            "Or load a sample Hindi call in one click:</div>"
+                        )
+                    )
+                    with gr.Row(elem_classes=["zig-sample-row"]):
+                        if has_real:
+                            btn_real = gr.Button(
+                                "Sample: Real Hindi call",
+                                size="sm",
+                                elem_classes=["zig-sample-btn"],
+                            )
+                            btn_real.click(
+                                fn=lambda: str(SAMPLE_REAL),
+                                inputs=None,
+                                outputs=[audio_input],
+                            )
+                        if has_cloned:
+                            btn_cloned = gr.Button(
+                                "Sample: Cloned Hindi call",
+                                size="sm",
+                                elem_classes=["zig-sample-btn"],
+                            )
+                            btn_cloned.click(
+                                fn=lambda: str(SAMPLE_CLONED),
+                                inputs=None,
+                                outputs=[audio_input],
+                            )
 
-            with gr.Column(scale=7, min_width=380):
+            with gr.Column(scale=7, min_width=0):
                 report_out = gr.HTML(
-                    value=render_placeholder_verdict(),
+                    value=render_placeholder_verdict(has_samples=has_samples),
                     show_progress="minimal",
                 )
 
+        gr.HTML(value=render_reference_footer_html())
+
         audio_input.change(
-            fn=lambda path: score_audio(path, active_predictor),
+            fn=lambda path: score_audio(path, active_predictor, has_samples=has_samples),
             inputs=[audio_input],
             outputs=[report_out],
         )
@@ -477,4 +668,5 @@ if __name__ == "__main__":
         theme=gr.themes.Base(primary_hue="neutral", secondary_hue="neutral", neutral_hue="neutral"),
         css=CUSTOM_CSS,
         footer_links=[],
+        favicon_path=str(FAVICON_PATH) if FAVICON_PATH.exists() else None,
     )

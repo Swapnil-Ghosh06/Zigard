@@ -433,4 +433,3 @@ Two coding agents collaborate under [AGENTS.md](AGENTS.md), with shared tasks tr
 ## Credits
 
 - **Backbone:** `facebook/wav2vec2-xls-r-300m` (Apache 2.0) and zero-shot baseline `clovaai/aasist` (MIT).
-- **Logo icon:** Stacked-diamond icon adapted from [Gradio](https://www.gradio.app/) (`logo.svg`, Apache License 2.0).
