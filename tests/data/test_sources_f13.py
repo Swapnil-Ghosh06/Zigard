@@ -52,3 +52,16 @@ def test_cap_per_speaker_limits_and_is_deterministic():
     out = cap_per_speaker(df, 4, seed=0)
     assert out.groupby("speaker").size().to_dict() == {"a": 4, "b": 2, "c": 4}
     assert out.x.tolist() == cap_per_speaker(df, 4, seed=0).x.tolist()
+
+
+def test_svarah_row_is_real_english_with_speaker_from_metadata():
+    from zigard.data.sources import svarah_row
+
+    rec = {"gender": "Female", "age-group": "18-30", "primary_language": "Kannada", "native_place_state": "Karnataka",
+           "native_place_district": "Hassan", "highest_qualification": "PG", "job_category": "Full Time",
+           "occupation_domain": "Tech"}
+    row = svarah_row(rec, "s.wav")
+    assert row["label"] == 0 and row["system"] == "bonafide" and row["source"] == "svarah" and row["language"] == "en"
+    assert row["speaker"] == svarah_row(dict(rec), "t.wav")["speaker"]
+    assert row["speaker"] != svarah_row({**rec, "native_place_district": "Mysuru"}, "s.wav")["speaker"]
+    assert "svarah" in COMMERCIAL_SOURCES  # CC BY 4.0

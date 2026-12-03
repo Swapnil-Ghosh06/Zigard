@@ -22,7 +22,7 @@ from zigard.data.manifest import BONAFIDE, MANIFEST_COLUMNS
 LANG = "hi"
 
 # Licence of each source: only commercial sources may train a model that is sold (F13).
-COMMERCIAL_SOURCES = frozenset({"kathbath", "fleurs", "indicvoices", "lahaja", "zigard_gen"})
+COMMERCIAL_SOURCES = frozenset({"kathbath", "fleurs", "indicvoices", "lahaja", "zigard_gen", "svarah"})
 NONCOMMERCIAL_SOURCES = frozenset({"indicsynth", "mlaad"})  # CC BY-NC 4.0
 
 # Systems built on the same underlying model form one family (left out together in leave-one-family-out).
@@ -81,6 +81,18 @@ def indicvoices_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
 def lahaja_row(record: dict, audio_path: str, lang: str = LANG) -> dict:
     """Lahaja real clip (test-only source)."""
     return _row(audio_path, 0, f"lahaja/{record['sp_id']}", BONAFIDE, "lahaja", lang)
+
+
+SVARAH_SPEAKER_FIELDS = ["gender", "age-group", "primary_language", "native_place_state", "native_place_district",
+                         "highest_qualification", "job_category", "occupation_domain"]
+
+
+def svarah_row(record: dict, audio_path: str, lang: str = "en") -> dict:
+    """Svarah real clip (Indian-accented English, CC BY 4.0; F22 real-world check). Svarah has no speaker column and
+    its file-name ids are per recording session, so the speaker key is a hash of the speaker's metadata
+    (115 distinct values for the card's 117 speakers: a near-exact proxy)."""
+    key = zlib.crc32("|".join(str(record.get(k, "")) for k in SVARAH_SPEAKER_FIELDS).encode())
+    return _row(audio_path, 0, f"svarah/{key:08x}", BONAFIDE, "svarah", lang)
 
 
 def cap_per_speaker(df: pd.DataFrame, n: int, seed: int = 0, speaker_col: str = "speaker") -> pd.DataFrame:
