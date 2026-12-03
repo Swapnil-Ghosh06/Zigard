@@ -1,4 +1,4 @@
-# Zigard
+# Zigard :)
 
 **Detecting cloned voices in Indian phone-call audio.**
 
