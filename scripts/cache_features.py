@@ -9,9 +9,11 @@ clip's features from OLD_DIR by file path (same split only) and encoding only cl
 changed. Only noise-free presets can be reused (noise is seeded by split position). test_unseen also copies
 noise-free presets of the same clips from this cache's test split (run test before test_unseen).
 
-    uv run python scripts/cache_features.py --manifest data/manifests/hindi_v3.csv --out data/features/xlsr300m_v3 \
-        --reuse data/features/xlsr300m --reuse-manifest data/manifests/hindi_v2.csv \
-        --splits train --presets clean g711_mulaw --val-presets clean g711_mulaw
+    uv run python scripts/cache_features.py --manifest data/manifests/<new>.csv --out data/features/<new cache> \
+        --reuse data/features/<old cache> --reuse-manifest data/manifests/<old>.csv \
+        --splits train --presets clean g711_mulaw opus_nb --val-presets clean g711_mulaw
+
+(F13 built data/features/xlsr300m_v3 this way from the hindi_v2 cache, since deleted.)
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ SAME_CLIPS = {"test_unseen": "test"}  # test_unseen reals are the test reals: co
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m"))
+    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v3"))
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test", "test_unseen"])
     ap.add_argument("--presets", nargs="+", default=sorted(PRESETS), choices=sorted(PRESETS))
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),

@@ -1,7 +1,7 @@
 """Train Zigard v0 (frozen XLS-R + LayerWeightedHead) on cached features and evaluate it.
 
-    uv run python scripts/train_head.py --features data/features/xlsr300m \\
-        --manifest data/manifests/hindi_v1.csv --run-name xlsr-head-v0
+    uv run python scripts/train_head.py --features data/features/xlsr300m_v3 \\
+        --manifest data/manifests/hindi_v3.csv --presets clean g711_mulaw opus_nb --run-name xlsr-head-v2
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from zigard.train.train_head import HeadConfig, score_features, train_head
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m"))
+    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v3"))
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", type=Path, default=Path("runs"))
