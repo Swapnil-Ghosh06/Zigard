@@ -43,3 +43,14 @@ def test_calls_do_not_reuse_clips_and_are_deterministic():
     paths = [p for c in a for p in c.paths]
     assert len(paths) == len(set(paths))
     assert [c.paths for c in a] == [c.paths for c in build_calls(_manifest(), dur, target_seconds=20, max_per_group=10)]
+
+
+def test_fake_test_systems_adds_seen_tool_calls_from_test_only():
+    m = _manifest()
+    extra = [dict(path=f"vox_{s}_{k}.wav", label=1, speaker="vox/g0", system="voxtral", split=s, source="mlaad")
+             for s in ["train", "test"] for k in range(10)]
+    m = pd.concat([m, pd.DataFrame(extra)], ignore_index=True)
+    assert not any(c.group == "fake/voxtral" for c in build_calls(m, dur, target_seconds=20))
+    calls = build_calls(m, dur, target_seconds=20, max_per_group=10, fake_test_systems=["voxtral"])
+    vox = [p for c in calls if c.group == "fake/voxtral" for p in c.paths]
+    assert vox and all(p.startswith("vox_test_") for p in vox)

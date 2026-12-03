@@ -6,6 +6,8 @@ once by XLS-R and scored by every head; each head's verdict uses its own calibra
 
     uv run python scripts/pseudo_calls.py --manifest data/manifests/hindi_v3.csv \
         --runs runs/2026-12-02-xlsr-head-v1 runs/<v2> runs/<v2c> --labels v1 v2 v2c --out runs/<date>-pseudo-calls
+
+F21: add --fake-test-systems mlaad/Voxtral for calls of a now-seen tool from its (unseen) test speakers.
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ def main() -> None:
     ap.add_argument("--preset", default="g711_mulaw", choices=sorted(PRESETS))
     ap.add_argument("--max-per-group", type=int, default=10)
     ap.add_argument("--seconds", type=float, default=60.0)
+    ap.add_argument("--fake-test-systems", nargs="*", default=[],
+                    help="also make fake calls from these systems' test clips (seen tools, unseen speakers; F21)")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     if len(args.labels) != len(args.runs):
@@ -47,7 +51,8 @@ def main() -> None:
         check_calibration(cal, file_sha256(run / "head.pt"))
         heads.append(load_head(run))
         cals.append(cal)
-    calls = build_calls(read_manifest(args.manifest), lambda p: sf.info(p).duration, args.seconds, args.max_per_group)
+    calls = build_calls(read_manifest(args.manifest), lambda p: sf.info(p).duration, args.seconds, args.max_per_group,
+                        fake_test_systems=args.fake_test_systems)
     print(f"{len(calls)} calls: {pd.Series([c.group for c in calls]).value_counts().sort_index().to_dict()}", flush=True)
     encoder = SSLEncoder(DEFAULT_ENCODER)
     rng = np.random.default_rng(0)
