@@ -35,12 +35,14 @@ CLIP_SECONDS = 4.0
 SAME_CLIPS = {"test_unseen": "test"}  # test_unseen reals are the test reals: copy noise-free presets, do not re-encode
 
 
+V3_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300m_v3 holds (F13)
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v3"))
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test", "test_unseen"])
-    ap.add_argument("--presets", nargs="+", default=sorted(PRESETS), choices=sorted(PRESETS))
+    ap.add_argument("--presets", nargs="+", default=V3_PRESETS, choices=sorted(PRESETS))
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),
                     help="val only feeds early stopping, which uses these presets")
     ap.add_argument("--batch-size", type=int, default=8)
