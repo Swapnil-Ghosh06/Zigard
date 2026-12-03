@@ -28,6 +28,42 @@
 
 ---
 
+## Data Summary (`hindi_v3`)
+
+### Real Sources
+
+Counts read directly from `data/manifests/hindi_v2.csv`, `data/manifests/parts/hindi_indicvoices.csv`, `data/manifests/speaker_split_indicvoices.json`, and `data/manifests/parts/hindi_lahaja.csv`.
+
+| source | clips | speakers | splits used |
+|---|---:|---:|---|
+| `kathbath` (`hindi_v2.csv`) | 3,361 unique (4,060 rows) | 101 | `train` (2,349), `val` (313), `test` (699), `test_unseen` (699, mirrored from `test`) |
+| `fleurs` (`hindi_v2.csv`) | 2,751 unique (3,164 rows) | 1,696* | `train` (2,104), `val` (234), `test` (413), `test_unseen` (413, mirrored from `test`) |
+| `indicvoices` (`parts/hindi_indicvoices.csv`) | 6,029 | 1,725 | `train` (4,213), `val` (915), `test` (901) |
+| `lahaja` (`parts/hindi_lahaja.csv`) | 5,630 | 132 | `test` / `test_unseen` only |
+
+\* In `hindi_v2.csv`, `fleurs` `speaker` IDs are prompt-ID groups (`fleurs/<split>/<prompt_id>`) rather than unique human speaker IDs.
+
+### Self-Generated Fake Tools (`zigard_gen`)
+
+Source and licence details are tracked in [docs/f13-sources.md](../f13-sources.md). Generated counts remain `TBD (after generation)` until the F13 `gen_part` filtering step finishes.
+
+| tool | type | planned clips | splits | held out? | generated (kept >=4 s) | licence |
+|---|---|---:|---|---|---|---|
+| `indic_parler` | Description-conditioned TTS (4 Hindi voices: Rohit, Divya, Aman, Rani) | 1,000 | `train` / `val` / `test` | No | TBD (after generation) | Apache 2.0 ([docs/f13-sources.md](../f13-sources.md)) |
+| `chatterbox_mtl` | Zero-shot voice cloning TTS | 500 | `train` / `val` / `test` | No | TBD (after generation) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
+| `openvoice_v2` | Tone-colour voice conversion | 2,000 | `train` / `val` / `test` | No | TBD (after generation) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
+| `indicf5_own` | Zero-shot voice cloning TTS | 558 | `test_unseen` only | Yes | TBD (after generation) | CHECK — HF tag `MIT`, README lacks Licence section ([docs/f13-sources.md](../f13-sources.md)) |
+
+### Generation Rules
+
+- **Prompts:** Hindi transcripts sampled from `data/manifests/texts_hi.csv` (25–160 characters).
+- **Audio format:** 16-bit PCM `.wav` files generated per tool (`data/gen/<tool>/`), later standardized to Zigard's mono 16 kHz `float32` pipeline input.
+- **Minimum duration filter:** Generated clips shorter than 4 s are dropped by `gen_part` before manifest inclusion.
+- **Speaker & split hygiene:** No speaker appears in more than one split (`train`, `val`, `test`, `test_unseen`).
+- **Held-out cloning system:** `indicf5_own` is strictly confined to `test_unseen` and never used in training; default tool watermarks (`PerTh` on `chatterbox_mtl`, `wavmark` on `openvoice_v2`) are kept intact and audited via the leave-one-tool-out protocol below.
+
+---
+
 ## 2. `v1` vs. `v2` vs. `v2-commercial` Across All 6 Phone Presets
 
 Evaluated on matched rows of `hindi_v3` (`test` = seen cloning tools; `test_unseen` = held-out cloning tools including `indicf5_own`). Lower is better.
