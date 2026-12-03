@@ -11,10 +11,12 @@ matches) and written to a temporary 16 kHz WAV. Needs HF_TOKEN (gated repo) and,
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import tempfile
 from pathlib import Path
 
+os.environ["MPLBACKEND"] = "Agg"  # a notebook parent passes its inline backend, which this env lacks
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 

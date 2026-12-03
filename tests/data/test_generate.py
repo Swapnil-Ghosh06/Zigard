@@ -130,3 +130,12 @@ def test_runner_writes_16bit_and_clips(tmp_path):
     run_jobs(tmp_path / "jobs.csv", lambda job: (np.array([1.5, -2.0, 0.5], dtype=np.float32), SR))
     wav, _ = sf.read(tmp_path / "0.wav", dtype="int16")
     assert wav.tolist()[:2] == [32767, -32767] and abs(wav[2] - 16384) <= 1
+
+
+def test_runner_prints_seconds_per_written_clip(tmp_path, capsys):
+    jobs = pd.DataFrame([_job(tmp_path, i) for i in range(2)], columns=JOB_COLUMNS)
+    jobs.to_csv(tmp_path / "jobs.csv", index=False)
+    run_jobs(tmp_path / "jobs.csv", lambda job: (np.zeros(SR, dtype=np.float32), SR))
+    lines = [l for l in capsys.readouterr().out.splitlines() if l.startswith("clip ")]
+    assert [l.split()[1] for l in lines] == ["chatterbox_mtl_train_00000", "chatterbox_mtl_train_00001"]
+    assert all(l.split()[2].endswith("s") and float(l.split()[2][:-1]) >= 0 for l in lines)

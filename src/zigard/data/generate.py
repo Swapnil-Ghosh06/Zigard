@@ -15,6 +15,7 @@ native rate, to `<out>.part` and renamed, so a crash never leaves a "done" file.
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -173,13 +174,16 @@ def run_jobs(jobs_csv: Path | str, synth: Callable[[pd.Series], tuple[np.ndarray
         if limit is not None and counts["written"] + counts["failed"] >= limit:
             break
         try:
+            t0 = time.perf_counter()
             wav, sr = synth(job)
+            secs = time.perf_counter() - t0
             out.parent.mkdir(parents=True, exist_ok=True)
             part = out.with_name(out.name + ".part")
             pcm = np.round(np.clip(np.asarray(wav, dtype=np.float32), -1.0, 1.0) * 32767).astype(np.int16)
             sf.write(part, pcm, int(sr), format="WAV", subtype="PCM_16")
             os.replace(part, out)
             counts["written"] += 1
+            print(f"clip {job.job_id} {secs:.2f}s", flush=True)  # generation time only (no load), for timing runs
         except Exception as e:  # noqa: BLE001 - one bad job must not stop a multi-hour run
             failures.append((job.job_id, f"{type(e).__name__}: {e}"))
             counts["failed"] += 1
