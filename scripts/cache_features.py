@@ -6,7 +6,8 @@ Resumable: (split, preset) files that already exist are skipped.
 
 --reuse OLD_DIR --reuse-manifest OLD_MANIFEST (F13): write a NEW cache (--out) for a larger manifest, copying each
 clip's features from OLD_DIR by file path (same split only) and encoding only clips it lacks. OLD_DIR is read, never
-changed. Only noise-free presets can be reused (noise is seeded by split position).
+changed. Only noise-free presets can be reused (noise is seeded by split position). test_unseen also copies
+noise-free presets of the same clips from this cache's test split (run test before test_unseen).
 
     uv run python scripts/cache_features.py --manifest data/manifests/hindi_v3.csv --out data/features/xlsr300m_v3 \
         --reuse data/features/xlsr300m --reuse-manifest data/manifests/hindi_v2.csv \
@@ -25,10 +26,11 @@ from zigard.channel.simulator import PRESETS
 from zigard.data.dataset import ClipDataset
 from zigard.data.manifest import read_manifest
 from zigard.features.cache import FeatureStore
-from zigard.features.encode import encode_split, encode_split_reusing, reusable_preset
+from zigard.features.encode import encode_split, encode_split_reusing, merge_sources, reusable_preset
 from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
 CLIP_SECONDS = 4.0
+SAME_CLIPS = {"test_unseen": "test"}  # test_unseen reals are the test reals: copy noise-free presets, do not re-encode
 
 
 def main() -> None:
@@ -72,12 +74,15 @@ def main() -> None:
             if args.limit:
                 ds.df = ds.df.head(args.limit)
             t0 = time.time()
-            reused = 0
+            reused, sources = 0, []
             if old is not None and old.has(split, preset):
-                old_feats, old_idx = old.read(split, preset)
-                old_paths = old_manifest[old_manifest.split == split].path.tolist()
+                sources.append((old_manifest[old_manifest.split == split].path.tolist(), *old.read(split, preset)))
+            same = SAME_CLIPS.get(split)
+            if same and reusable_preset(preset) and store.has(same, preset) and not args.limit:
+                sources.append((manifest[manifest.split == same].path.tolist(), *store.read(same, preset)))
+            if sources:
                 feats, idx, failures, reused = encode_split_reusing(
-                    ds, encoder.encode, old_paths, old_feats, old_idx, args.batch_size, args.workers,
+                    ds, encoder.encode, *merge_sources(sources), args.batch_size, args.workers,
                     progress=f"{split}/{preset}")
             else:
                 feats, idx, failures = encode_split(ds, encoder.encode, args.batch_size, args.workers,

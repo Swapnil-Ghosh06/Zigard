@@ -130,3 +130,16 @@ def encode_split_reusing(
     all_f, all_i = np.concatenate(parts_f), np.concatenate(parts_i)
     order = np.argsort(all_i, kind="stable")
     return all_f[order], all_i[order], failures, len(reused_pos)
+
+
+def merge_sources(sources: list[tuple[list[str], np.ndarray, np.ndarray]]) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """Several (paths, feats, idx) caches -> one, for encode_split_reusing; a path in two sources keeps the first."""
+    paths, feats, idx, seen = [], [], [], set()
+    for src_paths, src_feats, src_idx in sources:
+        keep = [r for r, i in enumerate(src_idx) if src_paths[int(i)] not in seen]
+        for r in keep:
+            seen.add(src_paths[int(src_idx[r])])
+        idx.append(len(paths) + np.asarray(src_idx, dtype=np.int64)[keep])
+        feats.append(np.asarray(src_feats)[keep])
+        paths.extend(src_paths)
+    return paths, np.concatenate(feats), np.concatenate(idx)

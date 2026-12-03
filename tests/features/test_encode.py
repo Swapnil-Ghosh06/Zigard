@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from zigard.features.encode import encode_split, encode_split_reusing, reusable_preset
+from zigard.features.encode import encode_split, encode_split_reusing, merge_sources, reusable_preset
 
 
 class FakeDS:
@@ -105,3 +105,20 @@ def test_reuse_maps_failure_idx_to_split_position():
 def test_reusable_presets_exclude_noise():
     assert reusable_preset("clean") and reusable_preset("g711_mulaw")
     assert not reusable_preset("g711_mulaw_noisy")  # noise is seeded by split position, which v3 changes
+
+
+def test_merge_sources_offsets_idx_and_first_source_wins():
+    a = (["x.wav", "y.wav"], np.array([[1, 1], [2, 2]], np.float16), np.array([1, 0]))
+    b = (["y.wav", "z.wav"], np.array([[9, 9], [3, 3]], np.float16), np.array([0, 1]))
+    paths, feats, idx = merge_sources([a, b])
+    by_path = {paths[i]: feats[r].tolist() for r, i in enumerate(idx)}
+    assert by_path == {"x.wav": [2, 2], "y.wav": [1, 1], "z.wav": [3, 3]}  # y from the first source
+
+
+def test_merge_sources_feeds_reuse_across_splits():
+    old_unseen = (["fake.wav"], np.array([[5, 5]], np.float16), np.array([0]))
+    new_test = (["real.wav"], np.array([[6, 6]], np.float16), np.array([0]))
+    ds = PathDS(["real.wav", "fake.wav", "new.wav"])
+    feats, idx, _, n = encode_split_reusing(ds, enc, *merge_sources([old_unseen, new_test]), batch_size=2, workers=1)
+    assert n == 2 and set(ds.calls) == {2}
+    assert feats[0].tolist() == [6, 6] and feats[1].tolist() == [5, 5]
