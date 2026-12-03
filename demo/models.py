@@ -31,11 +31,8 @@ def _resolve(path: Path | None) -> Path | None:
 
 
 _V1_RUN_DIR = _resolve(DEFAULT_RUN)
-
-# TODO: path set by Claude after F13 Task 10
-_V2_RUN_DIR: Path | None = None
-# TODO: path set by Claude after F13 Task 10
-_V2C_RUN_DIR: Path | None = None
+_V2_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2"))
+_V2C_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2c"))
 
 MODEL_REGISTRY: dict[str, ModelEntry] = {
     "v1 (current)": ModelEntry(
@@ -43,13 +40,11 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
         run_dir=_V1_RUN_DIR,
         available=_checkpoint_exists(_V1_RUN_DIR),
     ),
-    # TODO: path set by Claude after F13 Task 10
     "v2 (all data)": ModelEntry(
         name="v2 (all data)",
         run_dir=_V2_RUN_DIR,
         available=_checkpoint_exists(_V2_RUN_DIR),
     ),
-    # TODO: path set by Claude after F13 Task 10
     "v2c (commercial only)": ModelEntry(
         name="v2c (commercial only)",
         run_dir=_V2C_RUN_DIR,
