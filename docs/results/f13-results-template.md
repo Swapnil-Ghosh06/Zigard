@@ -51,7 +51,7 @@ Source and licence details are tracked in [docs/f13-sources.md](../f13-sources.m
 |---|---|---:|---|---|---|---|
 | `indic_parler` | Description-conditioned TTS (4 Hindi voices: Rohit, Divya, Aman, Rani) | 1,000 | `train` / `val` / `test` | No | TBD (after generation) | Apache 2.0 ([docs/f13-sources.md](../f13-sources.md)) |
 | `chatterbox_mtl` | Zero-shot voice cloning TTS | 500 | `train` / `val` / `test` | No | TBD (after generation) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
-| `openvoice_v2` | Tone-colour voice conversion | 2,000 | `train` / `val` / `test` | No | TBD (after generation) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
+| `openvoice_v2` | Tone-colour voice conversion | 2,000 | `train` / `val` / `test` | No | 1,952 / 2,000 (97.6%) | MIT ([docs/f13-sources.md](../f13-sources.md)) |
 | `indicf5_own` | Zero-shot voice cloning TTS | 558 | `test_unseen` only | Yes | TBD (after generation) | CHECK — HF tag `MIT`, README lacks Licence section ([docs/f13-sources.md](../f13-sources.md)) |
 
 ### Generation Rules
