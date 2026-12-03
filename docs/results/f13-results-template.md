@@ -21,7 +21,7 @@
   - **Indic Parler-TTS** (`indic_parler`, `Apache 2.0`): description-conditioned TTS (`train` / `val` / `test`).
   - **OpenVoice V2** (`openvoice_v2`, `MIT`): tone-colour voice conversion (`train` / `val` / `test`).
 - **New held-out test tool:**
-  - **IndicF5** (`indicf5_own`, `MIT`): self-generated fakes placed in **`test_unseen` only** (never in training).
+  - **IndicF5** (`indicf5_own`, `CHECK` — HF tag `MIT`, README lacks Licence section): self-generated fakes placed in **`test_unseen` only** (never in training).
 - **Two trained models from the shared `hindi_v3` data build:**
   - **`v2`:** trained on all data (research and demo).
   - **`v2-commercial`:** trained strictly on licence-safe commercial sources only (Kathbath, FLEURS, IndicVoices, Lahaja, and our own generated fakes; excluding non-commercial `IndicSynth` and `MLAAD`).

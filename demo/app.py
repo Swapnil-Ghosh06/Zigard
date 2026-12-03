@@ -333,7 +333,7 @@ def _dithered_wave_svg() -> str:
     )
 
 
-def render_header_html() -> str:
+def render_header_html(model_name: str = DEFAULT_MODEL_NAME) -> str:
     """Render responsive monochrome header with custom Zigard Split-Blade Z mark."""
     mark = (
         "<svg width='24' height='24' viewBox='0 0 256 256' fill='none' xmlns='http://www.w3.org/2000/svg' style='flex-shrink:0;'>"
@@ -350,7 +350,7 @@ def render_header_html() -> str:
         "<span class='zig-hdr-sub' style='font-size: 0.85rem; color: #71717a;'>Hindi Phone-Call Voice Detector</span>"
         "</div>"
         "<span style='font-family: var(--zig-mono); font-size: 0.74rem; color: #71717a; white-space: nowrap;'>"
-        "v1 · XLS-R 300M"
+        f"{html.escape(model_name)} &middot; XLS-R 300M"
         "</span>"
         "</div>"
     )
@@ -597,6 +597,17 @@ def render_timeline_html(windows: list[tuple[float, float, float | None]], cal: 
     )
 
 
+def _render_warning_banner(warning: str | None) -> str:
+    """Render a compact amber banner when model loading falls back to v1."""
+    if not warning:
+        return ""
+    return (
+        "<div style='padding: 9px 12px; margin-bottom: 10px; background: #141414; "
+        "border: 1px solid #eab308; border-radius: 3px; font-size: 0.78rem; color: #fde68a;'>"
+        f"{html.escape(warning)}</div>"
+    )
+
+
 def render_report_html(
     p: Prediction,
     cal: dict,
@@ -604,17 +615,10 @@ def render_report_html(
     warning: str | None = None,
 ) -> str:
     """Wrap optional fallback warning, verdict, percentile track, and segment ledger into one flat editorial panel."""
-    warn_html = ""
-    if warning:
-        warn_html = (
-            "<div style='padding: 9px 12px; margin-bottom: 14px; background: #141414; "
-            "border: 1px solid #eab308; border-radius: 3px; font-size: 0.78rem; color: #fde68a;'>"
-            f"{html.escape(warning)}</div>"
-        )
     return (
         "<div class='zig-panel-pad' style='box-sizing:border-box; width:100%; background:#0d0d0d; "
         "border: 1px solid #1f1f1f; border-radius: 4px; padding: 22px 24px;'>"
-        f"{warn_html}"
+        f"{_render_warning_banner(warning)}"
         f"{render_verdict_html(p, model_name=model_name)}"
         f"{render_percent_bar_html(p)}"
         f"{render_timeline_html(p.windows, cal)}"
@@ -637,20 +641,12 @@ def score_audio(
         active_predictor, active_model, warning = active_store.get(model_name)
 
     if not path:
-        placeholder = render_placeholder_verdict(has_samples=has_samples)
-        if warning:
-            banner = (
-                "<div style='padding: 9px 12px; margin-bottom: 10px; background: #141414; "
-                "border: 1px solid #eab308; border-radius: 3px; font-size: 0.78rem; color: #fde68a;'>"
-                f"{html.escape(warning)}</div>"
-            )
-            return banner + placeholder, active_model
-        return placeholder, active_model
+        return _render_warning_banner(warning) + render_placeholder_verdict(has_samples=has_samples), active_model
 
     try:
         p = active_predictor(path)
     except (ClipTooShortError, NoSpeechError) as exc:
-        return render_error_verdict(str(exc)), active_model
+        return _render_warning_banner(warning) + render_error_verdict(str(exc)), active_model
 
     return render_report_html(p, active_predictor.cal, model_name=active_model, warning=warning), active_model
 
@@ -667,7 +663,7 @@ def build_demo(active_store: ModelStore | Predictor) -> gr.Blocks:
     )
 
     with gr.Blocks(title="Zigard — Cloned Voice Detector") as demo:
-        gr.HTML(value=render_header_html())
+        header_out = gr.HTML(value=render_header_html(DEFAULT_MODEL_NAME))
 
         with gr.Row(equal_height=False, elem_classes=["zig-workspace"]):
             with gr.Column(scale=5, min_width=320):
@@ -734,17 +730,21 @@ def build_demo(active_store: ModelStore | Predictor) -> gr.Blocks:
             report_html, active_model = score_audio(
                 path, active_store, model_name=selected_model, has_samples=has_samples
             )
-            return report_html, (gr.skip() if active_model == selected_model else active_model)
+            return (
+                render_header_html(active_model),
+                report_html,
+                (gr.skip() if active_model == selected_model else active_model),
+            )
 
         audio_input.change(
             fn=_on_update,
             inputs=[audio_input, model_select],
-            outputs=[report_out, model_select],
+            outputs=[header_out, report_out, model_select],
         )
         model_select.change(
             fn=_on_update,
             inputs=[audio_input, model_select],
-            outputs=[report_out, model_select],
+            outputs=[header_out, report_out, model_select],
         )
 
     return demo
