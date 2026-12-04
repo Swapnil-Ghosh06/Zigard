@@ -26,9 +26,9 @@ from zigard.predict import DEFAULT_RUN, NoSpeechError, Prediction
 
 # id -> (label, run dir). The first entry is the default.
 MODELS: dict[str, tuple[str, Path]] = {
-    "v2": ("v2 (current)", DEFAULT_RUN),
-    "v1": ("v1 (previous)", Path("runs/2026-12-02-xlsr-head-v1")),
-    "v2c": ("v2c (commercial data only)", Path("runs/2026-12-03-xlsr-head-v2c")),
+    "v2": ("Zigard 2", DEFAULT_RUN),
+    "v1": ("Zigard 1", Path("runs/2026-12-02-xlsr-head-v1")),
+    "v2c": ("Zigard 2 Open", Path("runs/2026-12-03-xlsr-head-v2c")),
 }
 DEFAULT_MODEL = next(iter(MODELS))
 

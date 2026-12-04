@@ -44,7 +44,7 @@ export const EXAMPLE_FALLBACK_RESULT: AnalyzeResponse = {
     { start_s: 8.28, end_s: 8.7, level: "cloned" },
   ],
   suspicious: [{ start_s: 0.28, end_s: 8.7, level: "cloned", label: "0:00-0:09" }],
-  model: { id: "v2", label: "v2 (current)" },
+  model: { id: "v2", label: "Zigard 2" },
 };
 
 export const EXAMPLE_FALLBACK_PEAKS: PeakPair[] = [

@@ -95,6 +95,13 @@ def test_health_and_models():
     assert {m["id"] for m in models} >= {"v2", "v1"}
 
 
+def test_models_use_product_display_names():
+    # F24: people see "Zigard 2" etc.; the ids and run folders stay v1/v2/v2c
+    client, _ = _client()
+    labels = {m["id"]: m["label"] for m in client.get("/models").json()["models"]}
+    assert labels == {"v2": "Zigard 2", "v1": "Zigard 1", "v2c": "Zigard 2 Open"}
+
+
 def test_analyze_returns_summary_and_keeps_file_extension():
     client, fake = _client()
     r = _upload(client)
