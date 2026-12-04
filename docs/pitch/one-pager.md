@@ -29,7 +29,7 @@ Evaluated on `hindi_v4` (`6,395` test real clips across Kathbath, FLEURS, IndicV
 |---|---|---|---|
 | **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | EER (%) | **3.39 / 3.64 / 4.63** | 6.01 / 6.74 / 8.68 |
 | **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | `FPR @ 5% FNR` (%) | **2.00 / 2.33 / 4.22** | 8.44 / 10.57 / 18.50 |
-| **Held-out `mlaad/OmniVoice`** (`802` clips, unseen by `v2`) | EER (%) | **0.47 / 0.63 / 1.12** | 1.37 / 2.00 / 2.87 *(saw 651)* |
+| **Held-out `mlaad/OmniVoice`** (`802` clips, unseen by `v2`) | EER (%) | **0.47 / 0.63 / 1.12** | 1.37 / 2.00 / 2.87 |
 | **Held-out `indicf5_own`** (`440` clips, regression in `v2`) | EER (%) | 8.20 / 7.94 / 8.63 | 9.80 / 9.77 / 11.18 |
 | **Seen `mlaad/Voxtral`** (`test`, `182` clips) | EER (%) | **0.00 / 0.07 / 0.52** *(seen tool)* | **25.82 / 34.60 / 33.04** *(unseen)* |
 | **Never-seen `mlaad/Voxtral`** (`v2` LOTO, excl. from train) | EER (%) / `FPR @ 5% FNR` (%) | **26.38 / 37.36 / 38.93** *(59.1 / 82.5 / 84.8)* | — |
@@ -43,7 +43,7 @@ Evaluated on `hindi_v4` (`6,395` test real clips across Kathbath, FLEURS, IndicV
 Before changing training, we measured `v2` on out-of-distribution everyday recordings ([F22 plan ledger](../superpowers/plans/2026-12-03-zigard-f22-real-world-recordings.md)):
 
 - **English speech (`Svarah` Indian English, test-only, `400` clips):** **`3.5%`** flagged `likely cloned` and **`18.2%`** `unsure` as clean uploads (`3.5% / 15.0%` over G.711; `5.2% / 18.0%` over simulated `browser_mp3`; `2.0% / 14.0%` across `100` `~60 s` calls). Compared to Hindi uploads (`0%–3.5%` cloned, `3.5%–7.5%` unsure), English roughly **doubles-to-triples `"can't tell"`** (~1 time in 5) because `v2` trained on **Hindi only**.
-- **Browser noise suppression (`800` Hindi test reals, simulated via `ffmpeg`):** Standard compression/gain/EQ barely shifts false alarms (`mp3_48k` `2.0%`, `aac_48k` `2.6%`, `agc` `2.2%`, `mic_eq` `1.5%`, `phone_memo_aac` `1.5%` cloned vs. `2.2%` baseline). **`noise_suppression` doubles false `likely cloned` to `4.1%`** (`15.0%` unsure), and composite **`browser_mp3`** yields **`3.6%` cloned / `17.0%` unsure**.
+- **Browser noise suppression (`800` Hindi test reals, simulated via `ffmpeg`):** Standard compression/gain/EQ barely shifts `v2` false alarms (`mp3_48k` `2.0%` cloned / `7.0%` unsure, `aac_48k` `2.6% / 6.5%`, `agc` `2.2% / 6.9%`, `mic_eq` `1.5% / 7.2%`, `phone_memo_aac` `1.5% / 8.1%` vs. `2.2%` cloned / `6.5%` unsure baseline). **`noise_suppression` doubles false `likely cloned` to `4.1%`** (`10.0%` unsure), and composite **`browser_mp3`** yields **`3.6%` cloned / `9.6%` unsure**.
 - **Sample-size caution on whole calls:** `0/20` false alarms on `~60 s` Hindi pseudo-calls still permits up to `~14%` call-level false-alarm risk at the 95% statistical upper bound. Use Zigard as a triage signal for human fraud analysts, never to block customers automatically.
 
 ---
