@@ -126,3 +126,23 @@ def test_load_clip_same_for_24bit_and_its_16bit_version(tmp_path):
 
 def test_preprocess_version_is_2():
     assert audio.PREPROCESS_VERSION == 2
+
+
+def test_load_clip_with_offset_reports_trimmed_lead_and_matches_load_clip(tmp_path):
+    from zigard.data.audio import TRIM_FRAME, load_clip, load_clip_with_offset
+
+    rng = np.random.default_rng(0)
+    wav = np.concatenate([rng.uniform(-1e-4, 1e-4, 24000), rng.uniform(-0.5, 0.5, 48000)]).astype(np.float32)
+    path = tmp_path / "lead.wav"
+    sf.write(path, wav, 16000, subtype="PCM_16")
+    clip, lead = load_clip_with_offset(path)
+    assert abs(lead - 1.5) <= TRIM_FRAME / 16000  # 1.5 s of near-silence trimmed off the front
+    assert np.array_equal(clip, load_clip(path))  # same preprocessing: caches and calibration stay valid
+    _, lead0 = load_clip_with_offset(_write(tmp_path, wav[24000:]))  # nothing to trim
+    assert lead0 == 0.0
+
+
+def _write(tmp_path, wav):
+    p = tmp_path / "loud.wav"
+    sf.write(p, wav, 16000, subtype="PCM_16")
+    return p
