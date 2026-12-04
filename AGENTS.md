@@ -20,7 +20,7 @@ Task board: `docs/TASKS.md`
 | Folder | Owner |
 |---|---|
 | `src/`, `tests/`, `configs/`, `scripts/`, `docs/superpowers/` | Claude Code |
-| `notebooks/`, `demo/`, `docs/` (everything else) | Antigravity |
+| `notebooks/`, `docs/` (everything else) | Antigravity |
 | `web/` | Claude Code during the web v2 redesign (`feat/web-v2`, from 2026-12-04; user override); was Antigravity |
 | `AGENTS.md`, `docs/TASKS.md`, `README.md`, `pyproject.toml`, `uv.lock` | shared: small edits, commit right away |
 
