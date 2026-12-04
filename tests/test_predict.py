@@ -118,3 +118,15 @@ def test_from_run_refuses_stale_calibration(tmp_path):
     (tmp_path / "calibration.json").write_text(json.dumps(calibrate(np.arange(10.0), head_sha256="old")))
     with pytest.raises(StaleCalibrationError):
         Predictor.from_run(tmp_path, encoder=object())
+
+
+def test_predictor_reports_window_times_in_original_file_seconds(tmp_path):
+    path = tmp_path / "ring-then-voice.wav"
+    wav = np.concatenate([_noise(2.0, 4, 1e-4), _noise(6.0, 5, 0.5)])  # 2 s near-silence, then 6 s of "voice"
+    sf.write(path, wav, SR, subtype="PCM_16")
+    p = Predictor(_tiny_detector(), calibrate(np.linspace(-1e3, 1e3, 11), head_sha256="x"))(path)
+    frame = audio.TRIM_FRAME / SR
+    assert p.offset_s == pytest.approx(2.0, abs=frame)
+    starts = [w[0] for w in p.windows]
+    assert starts[0] == pytest.approx(2.0, abs=frame)  # was 0.0 (trimmed-audio time) before F23
+    assert p.windows[-1][1] == pytest.approx(8.0, abs=frame)  # the last window ends at the file's end

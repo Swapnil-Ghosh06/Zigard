@@ -144,3 +144,78 @@ def test_model_that_fails_to_load_is_a_503_not_blamed_on_the_file():
     r = _upload(client)
     assert r.status_code == 503 and r.json()["detail"]["code"] == "model_unavailable"
     assert "file" not in r.json()["detail"]["message"].lower() and "head.pt" not in r.json()["detail"]["message"]
+
+
+# F23 ---------------------------------------------------------------------------------------------------------------
+
+def test_timeline_clips_the_overlapping_final_window_so_it_cannot_hide_a_flagged_part():
+    pred = _pred("likely cloned", [(0.0, 4.0, -15.0), (4.0, 8.0, 3.0), (5.0, 9.0, -15.0)], 99.9)
+    tl = summarize(pred, CAL, 9.0, "v2")["timeline"]
+    assert [(t["start_s"], t["end_s"], t["level"]) for t in tl] == [(0.0, 4.0, "real"), (4.0, 8.0, "cloned"),
+                                                                   (8.0, 9.0, "real")]
+
+
+def test_timeline_clipping_keeps_silence_and_original_file_offsets():
+    pred = _pred("likely real", [(1.5, 5.5, -15.0), (5.5, 9.5, None), (6.0, 10.0, -14.0)], 30.0)
+    tl = summarize(pred, CAL, 10.0, "v2")["timeline"]
+    assert [(t["start_s"], t["end_s"], t["level"]) for t in tl] == [(1.5, 5.5, "real"), (5.5, 9.5, "silence"),
+                                                                   (9.5, 10.0, "real")]
+
+
+def test_reason_when_unsure_but_no_single_part_stands_out():
+    calm = _pred("unsure", [(0.0, 4.0, -5.0), (4.0, 8.0, -5.0), (8.0, 12.0, -5.0)], 92.0)  # all below unsure line
+    out = summarize(calm, CAL, 12.0, "v2")
+    assert out["suspicious"] == [] and "1 part" not in out["reason"]
+    assert "no single part" in out["reason"].lower()
+
+
+def test_reason_when_cloned_but_no_window_reaches_the_cloned_level():
+    adds_up = _pred("likely cloned", [(0.0, 4.0, -1.0), (4.0, 8.0, -15.0), (8.0, 12.0, -1.5)], 99.5)
+    out = summarize(adds_up, CAL, 12.0, "v2")
+    assert "machine-made" in out["reason"] and "1 part sounded machine-made" not in out["reason"]
+    assert "0:00-0:04" in out["reason"]
+
+
+def test_short_note_uses_speech_union_not_the_sum_of_overlapping_windows():
+    # windows 0-4, 4-8, 5-9 = 9 s of speech (the sum would be 12 s)
+    pred = _pred("likely real", [(0.0, 4.0, -15.0), (4.0, 8.0, -14.0), (5.0, 9.0, -14.0)], 30.0)
+    assert any("Short" in n for n in summarize(pred, CAL, 12.0, "v2")["notes"])
+
+
+def test_missing_ffprobe_is_a_structured_503():
+    def no_ffprobe(path):
+        raise FileNotFoundError("ffprobe")
+
+    fake = FakePredictor()
+    client = TestClient(create_app(load_predictor=lambda run: fake, duration=no_ffprobe))
+    r = _upload(client)
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "model_unavailable" and fake.paths == []
+
+
+def test_probe_seconds_turns_os_errors_into_service_errors(monkeypatch):
+    import subprocess
+
+    from zigard import service
+
+    def boom(*a, **k):
+        raise FileNotFoundError("ffprobe")
+
+    monkeypatch.setattr(subprocess, "run", boom)
+    with pytest.raises(service.ServiceUnavailable):
+        service.probe_seconds("x.mp3")
+
+
+def test_samples_list_and_serve(tmp_path):
+    clip = tmp_path / "real.wav"
+    clip.write_bytes(b"RIFF fake wav")
+    samples = {"real": dict(path=clip, label="Real Hindi call", media_type="audio/wav", credit="Kathbath, CC BY 4.0"),
+               "cloned": dict(path=tmp_path / "missing.wav", label="Cloned", media_type="audio/wav", credit="x")}
+    client = TestClient(create_app(load_predictor=lambda run: FakePredictor(), samples=samples))
+    listed = {s["id"]: s for s in client.get("/samples").json()["samples"]}
+    assert listed["real"]["available"] is True and listed["cloned"]["available"] is False
+    assert listed["real"]["url"] == "/samples/real" and "path" not in listed["real"]  # no server paths leaked
+    r = client.get("/samples/real")
+    assert r.status_code == 200 and r.content == b"RIFF fake wav" and r.headers["content-type"] == "audio/wav"
+    assert client.get("/samples/cloned").status_code == 404
+    assert client.get("/samples/../../etc/passwd").status_code == 404
+    assert client.get("/samples/nope").json()["detail"]["code"] == "unknown_sample"
