@@ -1,0 +1,9 @@
+# Space runtime (Gradio itself comes from sdk_version in README.md). Versions match the repo's uv.lock.
+torch==2.15.0
+torchaudio==2.11.1
+transformers==5.24.1
+soundfile==0.14.0
+numpy==2.5.5
+pandas==3.1.2
+fastapi==0.165.0
+python-multipart==0.0.34

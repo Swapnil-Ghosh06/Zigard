@@ -37,6 +37,9 @@ dev = [
     "pytest>=9.2.0",
     "scipy>=1.18.1",
 ]
+space = [
+    "gradio>=6.33.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
