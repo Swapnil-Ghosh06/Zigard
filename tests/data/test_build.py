@@ -117,3 +117,32 @@ def test_split_changes_reports_added_and_dropped_rows():
     new = old[old.path != "hi-20-r.wav"]
     ch = split_changes(old, new)
     assert ch[ch.path == "hi-20-r.wav"].new_split.isna().all()
+
+
+def _en(path, label, speaker, system, source, split=""):
+    return dict(path=path, label=label, speaker=speaker, language="en", system=system, split=split, source=source)
+
+
+def test_english_eval_manifest_pairs_reals_with_unseen_fakes_and_keeps_hindi_val():
+    from zigard.data.build import english_eval_manifest
+
+    svarah = pd.DataFrame([_en(f"s{i}.wav", 0, f"svarah/{i % 3}", "bonafide", "svarah", "test") for i in range(6)])
+    fakes = pd.DataFrame([_en(f"k{i}.wav", 1, f"mlaad/kokoro/g{i}", "mlaad/kokoro", "mlaad") for i in range(4)])
+    hindi = pd.DataFrame([_row("v.wav", 0, "hi-1", "bonafide", "kathbath") | {"split": "val"},
+                          _row("t.wav", 1, "hi-2", "xtts_v2", "indicsynth") | {"split": "train"},
+                          _row("u.wav", 0, "hi-3", "bonafide", "kathbath") | {"split": "test"}])
+    out = english_eval_manifest(svarah, fakes, hindi)
+    assert list(out.columns) == MANIFEST_COLUMNS
+    assert out.groupby(["split", "label"]).size().to_dict() == {
+        ("test", 0): 6, ("test_unseen", 0): 6, ("test_unseen", 1): 4, ("val", 0): 1}
+    assert set(out[out.split == "val"].path) == {"v.wav"}
+
+
+def test_english_eval_manifest_refuses_a_fake_system_the_heads_trained_on():
+    from zigard.data.build import english_eval_manifest
+
+    svarah = pd.DataFrame([_en("s.wav", 0, "svarah/0", "bonafide", "svarah", "test")])
+    fakes = pd.DataFrame([_en("x.wav", 1, "mlaad/xtts_v2/g0", "xtts_v2", "mlaad")])
+    hindi = pd.DataFrame([_row("t.wav", 1, "hi-2", "xtts_v2", "indicsynth") | {"split": "train"}])
+    with pytest.raises(ValueError, match="xtts_v2"):
+        english_eval_manifest(svarah, fakes, hindi)

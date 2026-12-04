@@ -49,3 +49,20 @@ def resplit(manifest: pd.DataFrame, heldout: list[str], seed: int = 0) -> pd.Dat
     fixed = {s: ("test" if sp == "test_unseen" else sp)
              for s, sp in df.drop_duplicates("speaker").set_index("speaker").split.items() if s not in free}
     return build_manifest([df.assign(split="")], heldout, fixed, seed=seed)
+
+
+def english_eval_manifest(svarah: pd.DataFrame, fakes: pd.DataFrame, hindi: pd.DataFrame) -> pd.DataFrame:
+    """Indian English evaluation manifest (English baseline; nothing in it is trained on).
+
+    Svarah reals go to `test` (for pseudo calls) and again to `test_unseen`, paired there with the English `fakes`,
+    the way hindi_v4 mirrors its test reals. The Hindi manifest's `val` rows are kept so each head's Hindi `val`
+    threshold applies. Refuses fake systems that appear in the Hindi `train` split (exact system names; tool
+    families with other names, such as MLAAD's `OpenVoiceV2` versus our `openvoice_v2`, are excluded by the caller).
+    """
+    seen = set(hindi[(hindi.split == "train") & (hindi.label == 1)].system) & set(fakes.system)
+    if seen:
+        raise ValueError(f"fake systems the heads trained on: {sorted(seen)}")
+    reals = svarah.assign(split="test")
+    out = pd.concat([hindi[hindi.split == "val"], reals, reals.assign(split="test_unseen"),
+                     fakes.assign(split="test_unseen")], ignore_index=True)
+    return validate(out[MANIFEST_COLUMNS])
