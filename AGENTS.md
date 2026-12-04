@@ -2,7 +2,7 @@
 
 Zigard detects **cloned voices in Indian phone-call audio** (Hindi + Indian English in v1).
 Design: `docs/superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md`
-Current plan: `docs/superpowers/plans/2026-12-03-zigard-f21-voxtral-into-training.md` (done 2026-12-03)
+Current plan: `docs/superpowers/plans/2026-12-03-zigard-f22-real-world-recordings.md` (steps 1-3 done 2026-12-04; step 5 and F16 backlog)
 Task board: `docs/TASKS.md`
 
 ## Hard rules
@@ -20,7 +20,7 @@ Task board: `docs/TASKS.md`
 | Folder | Owner |
 |---|---|
 | `src/`, `tests/`, `configs/`, `scripts/`, `docs/superpowers/` | Claude Code |
-| `notebooks/`, `demo/`, `docs/` (everything else) | Antigravity |
+| `notebooks/`, `demo/`, `web/`, `docs/` (everything else) | Antigravity |
 | `AGENTS.md`, `docs/TASKS.md`, `README.md`, `pyproject.toml`, `uv.lock` | shared: small edits, commit right away |
 
 Only edit files in your own folders. If you need a change in the other side's folder, add a row to `docs/TASKS.md`.
