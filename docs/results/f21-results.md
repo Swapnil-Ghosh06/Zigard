@@ -32,6 +32,8 @@
 
 ## 2. Fair 4-Head Comparison (`runs/2026-12-03-f21-compare/overall.csv`)
 
+![Zigard F21 fair 4-head comparison and per-tool G.711 μ-law EER breakdown](assets/zigard_v2_results.png)
+
 Models compared on `data/manifests/hindi_v4.csv`:
 - **`v1`:** `runs/2026-12-02-xlsr-head-v1` (trained on `hindi_v2`)
 - **`v2old`:** `runs/2026-12-03-xlsr-head-v2` (F13, trained on `hindi_v3` without Voxtral, saw `OmniVoice`)
