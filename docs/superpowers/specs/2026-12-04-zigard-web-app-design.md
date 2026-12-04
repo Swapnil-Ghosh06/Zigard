@@ -247,10 +247,16 @@ Buttons say what they do: "Choose a file", "Check another recording", "Play", "P
 `verdict` is one of `likely_real`, `unsure`, `likely_cloned`; `level` is one of `real`, `unsure`, `cloned`,
 `silence`. Errors: `{"detail": {"code": "...", "message": "..."}}` with codes `too_short`, `no_speech`,
 `unreadable`, `empty` (422), `too_large`, `too_long` (413), `unknown_model` (404), `model_unavailable` (503: show
-it like "Service down"). Timeline windows can overlap (the
-last window is the final 4 s of the recording); draw them in order and let later ones paint over.
+it like "Service down"; also sent when the server is missing a tool such as ffprobe).
+Since F23 all times are **original-file seconds** (leading silence trimmed for scoring is added back), so they line
+up with the browser's own waveform and `<audio>` time, and timeline segments **no longer overlap** (the final window is
+clipped to start where the previous one ends). The timeline can start after 0:00 when the recording opens with silence.
 
 `GET /models` -> `{"models": [{"id": "v2", "label": "v2 (current)", "default": true}, ...]}`. `GET /health`.
+`GET /samples` -> `{"samples": [{"id": "real", "label": ..., "credit": ..., "media_type": "audio/flac",
+"url": "/samples/real", "available": true}, {"id": "cloned", ...}]}`; `GET /samples/{id}` returns the audio
+(404 `unknown_sample` / `sample_unavailable`). Use these for the two sample buttons and show each `credit`
+in small text under the result (F23).
 CORS allows `localhost:3000` and `localhost:5173` by default (`ZIGARD_CORS_ORIGINS` to change).
 
 ## 9. Build notes for Antigravity
