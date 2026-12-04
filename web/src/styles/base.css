@@ -107,6 +107,7 @@ img, svg, canvas { display: block; }
 .foot ul a { text-decoration: none; color: var(--ink-2); transition: color .2s; } .foot ul a:hover { color: var(--ink); }
 .foot-help { color: var(--ink-2); font-size: 15px; max-width: 34ch; margin-top: 12px; }
 .foot-base { display: flex; justify-content: space-between; gap: 20px; margin-top: 48px; font-size: 14px; color: var(--ink-3); }
+.foot-base a { color: var(--ink-2); text-underline-offset: 3px; } .foot-base a:hover { color: var(--ink); }
 
 
 /* Reveal defaults (JS animates; without JS everything is visible) */

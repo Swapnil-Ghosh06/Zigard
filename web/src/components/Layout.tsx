@@ -16,6 +16,7 @@ const NAV: Array<[string, string, PageKey]> = [
   ["/voice/", "Try your voice", "voice"],
 ];
 export const GITHUB = "https://github.com/Swapnil-Ghosh06/Zigard";
+export const AUTHOR_URL = "https://github.com/Swapnil-Ghosh06";
 export const PILOT_SUMMARY = `${GITHUB}/blob/main/docs/pitch/one-pager.md`;
 export const API_DOCS = `${API_BASE}/docs`;
 // pilot enquiries go to a public GitHub issue for now (no contact address is published on the site yet)
@@ -123,7 +124,7 @@ function Footer() {
             <div><h2 className="foot-h">For teams</h2><ul><li><a href="/teams/">For banks and call centres</a></li><li><a href={API_DOCS}>API documentation</a></li><li><a href={PILOT_SUMMARY}>Pilot summary</a></li></ul></div>
             <div><h2 className="foot-h">Project</h2><ul><li><a href="/results/#data">Data licences</a></li><li><a href={GITHUB}>GitHub</a></li></ul></div>
           </div>
-          <div className="foot-base"><span>Research prototype for Hindi phone-call audio</span><span>Built on public data only</span></div>
+          <div className="foot-base"><span>© 2026 <a href={AUTHOR_URL}>Swapnil Ghosh</a>. Research prototype for Hindi phone-call audio</span><span>Built on public data only</span></div>
         </div>
       </footer>
     </>
