@@ -49,8 +49,12 @@ teach "English = real", the mirror of the current "unfamiliar = suspicious" prob
   references (reference and text from the same split, <= 2 fakes per reference speaker per tool): Chatterbox
   Multilingual (MIT), OpenVoice V2 (MIT), Indic Parler-TTS (Apache-2.0, has Indian-English voices). ~500 clips each.
   Time is the cost: Chatterbox ran ~25 s/clip on MPS in F13, so 500 clips is ~3.5 h, split into < 1 h daytime runs.
-- **Fakes, public:** MLAAD English (`fake/en`, CC BY-NC) for tool variety, ~200 clips per system from a subset of
-  systems, one MLAAD English system held out for `test_unseen`. Size to be measured before download (estimate 1-3 GB).
+- **Fakes, public:** MLAAD English (`fake/en`, CC BY-NC). Measured 2026-12-04 by listing only: **143 systems x
+  1,000 clips, 45.5 GB**, incl. commercial voices (ElevenLabs v2/v3/Turbo, Cartesia Sonic-3, OpenAI TTS-1 HD,
+  MiniMax, Resemble, Smallest, Rime). Proposal: ~200 clips from ~30 systems (~6,000 clips, ~2 GB), two systems held
+  out for `test_unseen`.
+- **Hold-out consistency:** a tool held out in Hindi (OmniVoice, IndicF5, VoxCPM2, bark, xtts family rules) stays out
+  of English training too, and an English hold-out stays out of Hindi training, or "never seen" numbers leak.
 - **Guard rails:** per-language EER on test; a language-only control (like the duration control: can "is it
   English" alone separate real from fake? it must not); real:fake ratio per language kept close to Hindi's.
 - **Order:** measure MLAAD English size and time one generation batch, then ask before any download or generation.
