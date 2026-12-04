@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from zigard.data.audio import PREPROCESS_VERSION, TRIM_FRAME, TRIM_TOP_DB, load_clip, normalize
+from zigard.data.audio import PREPROCESS_VERSION, TRIM_FRAME, TRIM_TOP_DB, load_clip_with_offset, normalize
 
 SR = 16000
 WINDOW_SECONDS = 4.0  # the training crop length
@@ -58,7 +58,8 @@ class Prediction:
     score: float  # max logit over speech windows, higher = more likely fake
     percent: float  # est. % of real recordings of this length scoring lower (0-100); not P(fake)
     verdict: str
-    windows: list[tuple[float, float, float | None]]  # (start_s, end_s, score); None = not speech, not scored
+    windows: list[tuple[float, float, float | None]]  # (start_s, end_s, score) in original-file seconds; None = not speech
+    offset_s: float = 0.0  # leading silence trimmed before scoring (window times already include it; F23)
 
 
 def _frame_db(wav: np.ndarray, frame: int = TRIM_FRAME) -> np.ndarray:
@@ -154,7 +155,8 @@ class Predictor:
 
     @torch.no_grad()
     def __call__(self, path: Path | str) -> Prediction:
-        windows = split_windows(load_clip(path, max_seconds=MAX_SECONDS))
+        wav, offset = load_clip_with_offset(path, max_seconds=MAX_SECONDS)
+        windows = split_windows(wav)
         speech = [w for w in windows if w.speech]
         if not speech:
             raise NoSpeechError(f"{path}: no window with speech")
@@ -166,7 +168,8 @@ class Predictor:
         score = max(scores)
         percent = real_percent(score, self.cal, len(scores))
         return Prediction(score, percent, verdict(percent),
-                          [(w.start_s, w.end_s, by_start.get(w.start_s) if w.speech else None) for w in windows])
+                          [(round(w.start_s + offset, 3), round(w.end_s + offset, 3),
+                            by_start.get(w.start_s) if w.speech else None) for w in windows], offset)
 
 
 _cache: dict[str, Predictor] = {}
