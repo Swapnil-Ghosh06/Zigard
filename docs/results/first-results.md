@@ -96,4 +96,4 @@ Zigard v0 reaches **0.58%–1.16% EER** on seen cloners and **7.18%–10.73% EER
 
 - **Break the Kathbath confound (`F12`):** Add a second public real-Hindi source (`FLEURS hi_in`) and re-evaluate Zigard v0 before trusting seen-tool numbers.
 - **Inspect `mlaad/Voxtral` misses (`A8`):** Listen to and compare length/loudness of missed vs. caught Voxtral clips (`median logit -2.768` vs. `bonafide -11.416`).
-- **Weeks 5–6 product & calibration path:** Implement threshold calibration (`F18`), selective top-layer encoder fine-tuning (`F15`), Indian English (`F16`), CoreML export, and the `demo/` upload-a-clip app (`A9`).
+- **Weeks 5–6 product & calibration path:** Implement threshold calibration (`F18`), selective top-layer encoder fine-tuning (`F15`), Indian English (`F16`), CoreML export, and the `demo/` upload-a-clip app (`A9`) (the Gradio demo was retired on 2026-12-04; use the website: run the API with `uv run uvicorn zigard.service:app --port 8000` and the website with `cd web && npm install && npm run dev`, then open http://localhost:5173).

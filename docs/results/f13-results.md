@@ -114,4 +114,4 @@ Each row removes one newly added training family from train/val and evaluates th
 
 ### Demo Decision
 
-Keep **`v1` as the default** in [demo/models.py](../../demo/models.py): `v1` produces `0/20` real-call false alarms (`likely cloned`) and catches `57/60` (`0/60` `likely real` misses) on whole-call audio, whereas `v2` raises `1/20` false alarm on Lahaja and drops to `55/60` fake catches (`v2c`: `0/20` false alarms and `54/60` fake catches, useful as an optional commercial preview in the demo dropdown).
+Keep **`v1` as the default** in `demo/models.py` (the Gradio demo was retired on 2026-12-04; use the website: run the API with `uv run uvicorn zigard.service:app --port 8000` and the website with `cd web && npm install && npm run dev`, then open http://localhost:5173): `v1` produces `0/20` real-call false alarms (`likely cloned`) and catches `57/60` (`0/60` `likely real` misses) on whole-call audio, whereas `v2` raises `1/20` false alarm on Lahaja and drops to `55/60` fake catches (`v2c`: `0/20` false alarms and `54/60` fake catches, useful as an optional commercial preview in the demo dropdown).
