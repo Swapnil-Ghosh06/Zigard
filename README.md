@@ -321,7 +321,7 @@ uv run pytest tests/channel tests/data -v
 
 ## ✦ Data and licences
 
-Public datasets only, no self-recorded audio. Every source and its licence is recorded in [`data/SOURCES.md`](data/SOURCES.md) and [`docs/licences.md`](docs/licences.md). No audio is committed to this repository.
+Public datasets only, no self-recorded audio. Every source and its licence is recorded in [`docs/licences.md`](docs/licences.md) (and, locally, in `data/SOURCES.md`, which stays out of Git with the data). No audio is committed to this repository.
 
 | Source | Used for | Licence | Commercial use |
 |---|---|---|:---:|
