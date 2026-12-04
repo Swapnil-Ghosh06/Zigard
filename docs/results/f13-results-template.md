@@ -1,7 +1,7 @@
-# Zigard F13 Results (`v2` and `v2-commercial`) — Report Template
+# Zigard F13 Results (**Zigard 2 Preview** `v2` and **Zigard 2 Open** `v2c`) — Report Template
 
-> **Status:** Template (`TBD`). Populate every `TBD` cell strictly from `runs/` CSV outputs once `v2` and `v2-commercial` training, live evaluation, leave-one-tool-out runs, and `~60 s` demo checks finish.  
-> **Previous report (`v1`):** [docs/results/v1-results.md](v1-results.md) · **Licences:** [docs/licences.md](../licences.md) · **False-alarm analysis (`A15`):** [notebooks/04_false_alarms.ipynb](../../notebooks/04_false_alarms.ipynb)
+> **Status:** Template (`TBD`). Populate every `TBD` cell strictly from `runs/` CSV outputs once Zigard 2 Preview (`v2`) and Zigard 2 Open (`v2-commercial` / `v2c`) training, live evaluation, leave-one-tool-out runs, and `~60 s` demo checks finish.  
+> **Previous report (Zigard 1 `v1`):** [docs/results/v1-results.md](v1-results.md) · **Licences:** [docs/licences.md](../licences.md) · **False-alarm analysis (`A15`):** [notebooks/04_false_alarms.ipynb](../../notebooks/04_false_alarms.ipynb)
 
 **Runs (to fill when complete):**
 - `v1` on `hindi_v3` (matched baseline): `TBD`

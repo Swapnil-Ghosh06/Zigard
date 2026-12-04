@@ -1,4 +1,4 @@
-# Zigard v1 — Second Real-Source & Before/After Results (`F10` + `F12`)
+# Zigard 1 (`v1`) — Second Real-Source & Before/After Results (`F10` + `F12`)
 
 **Runs:** [runs/2026-12-02-xlsr-head-v1](../../runs/2026-12-02-xlsr-head-v1) · [runs/2026-12-02-zigard-v0-pp1](../../runs/2026-12-02-zigard-v0-pp1) (Run A) · [runs/2026-12-02-zigard-v0-pp2](../../runs/2026-12-02-zigard-v0-pp2) (Run B) · [runs/2026-12-02-zigard-v1-pp2](../../runs/2026-12-02-zigard-v1-pp2) (Run C) · [runs/2026-12-02-v12-before-after](../../runs/2026-12-02-v12-before-after)  
 **Previous report (v0):** [docs/results/first-results.md](first-results.md) · **Model card:** [docs/model-card.md](../model-card.md) · **Licences:** [docs/licences.md](../licences.md)
@@ -14,7 +14,7 @@
    - rebuilding the **16-bit XLS-R feature cache** (`PREPROCESS_VERSION = 2`), and
    - **validation-loss early stopping** (best checkpoint at epoch `3`, `val_loss = 0.002108`, `val_eer = 0.00%`, stopping after epoch `8`).
    Their individual effects are **not separated** in this comparison.
-4. **FLEURS is a seen source for `v1`:** For `v0` (Runs A and B), FLEURS was an **unseen** real corpus; for `v1` (Run C), FLEURS (`2,104` train clips, `234` val clips) is a **seen** real source alongside Kathbath. The larger `test_unseen` reduction on FLEURS reals (**`-1.75` to `-2.72 pp`**) than on Kathbath reals (**`-0.17` to `-0.86 pp`**) is therefore **partly expected**. Even so, `v1` also improves on Kathbath across every codec and narrows the `test_unseen` FLEURS − Kathbath gap from `2.34–2.58 pp` (Run B) to `0.43–0.76 pp` (Run C).
+4. **FLEURS is a seen source for Zigard 1 (`v1`):** For `v0` (Runs A and B), FLEURS was an **unseen** real corpus; for Zigard 1 (`v1`, Run C), FLEURS (`2,104` train clips, `234` val clips) is a **seen** real source alongside Kathbath. The larger `test_unseen` reduction on FLEURS reals (**`-1.75` to `-2.72 pp`**) than on Kathbath reals (**`-0.17` to `-0.86 pp`**) is therefore **partly expected**. Even so, `v1` also improves on Kathbath across every codec and narrows the `test_unseen` FLEURS − Kathbath gap from `2.34–2.58 pp` (Run B) to `0.43–0.76 pp` (Run C).
 5. **Duration-only control (`duration_control_v2.csv`):** Using trimmed clip length alone yields **`48.55%` EER (`0.485`, `n = 2,136`)** on `test` and **`37.26%` EER (`0.373`, `n = 5,725`)** on `test_unseen`, showing clip length is **at most a weak cue** (even before onset-aligned 4 s cropping).
 
 ---
@@ -31,7 +31,7 @@
 
 - **Run A (`v0-pp1`):** `v0` head on `hindi_v2.csv` with `PREPROCESS_VERSION = 1` (pre-16-bit rounding).
 - **Run B (`v0-pp2`):** `v0` head on `hindi_v2.csv` with `PREPROCESS_VERSION = 2` (16-bit quantisation only).
-- **Run C (`v1-pp2`):** Retrained `v1` head on `hindi_v2.csv` with 16-bit cache + FLEURS training + `val_loss` early stopping.
+- **Run C (`v1-pp2`):** Retrained Zigard 1 (`v1`) head on `hindi_v2.csv` with 16-bit cache + FLEURS training + `val_loss` early stopping.
 
 | Split | Preset | Real Source | Run A `v0-pp1` EER (%) | Run B `v0-pp2` EER (%) | Run C `v1-pp2` EER (%) | Δ `A → B` (pp) | Δ `B → C` (pp) | Δ `A → C` (pp) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -59,7 +59,7 @@
 
 ---
 
-## Zigard v1 Across All 6 Phone Presets (`runs/2026-12-02-xlsr-head-v1/metrics.csv`)
+## Zigard 1 (`v1`) Across All 6 Phone Presets (`runs/2026-12-02-xlsr-head-v1/metrics.csv`)
 
 Evaluated on `data/manifests/hindi_v2.csv` (`n_real = 1,112` Kathbath + FLEURS; `n_fake = 1,024` `test` / `4,613` `test_unseen`):
 
