@@ -68,7 +68,7 @@
 /* Numbers */
 .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 56px; }
 .num-card { border-top: 2px solid var(--ink); padding-top: 18px; }
-.num-card .num-big { display: block; font-weight: 600; font-size: clamp(52px, 6vw, 88px); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.num-card .num-big { display: block; color: var(--ink); font-weight: 600; font-size: clamp(52px, 6vw, 88px); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .num-card p { color: var(--ink-2); margin-top: 12px; max-width: 30ch; }
 
 /* Inverted panel */
@@ -146,7 +146,7 @@
 .table { width: 100%; border-collapse: collapse; margin-top: 36px; font-size: 16px; }
 .table th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 14px; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule); }
 .table td { padding: 16px 14px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.table th[scope="row"] { font-weight: 600; text-align: left; padding: 16px 14px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.table th[scope="row"] { color: var(--ink); font-weight: 600; text-align: left; padding: 16px 14px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .bar-cell { display: flex; align-items: center; gap: 12px; } .bar-cell span { width: 48px; font-variant-numeric: tabular-nums; } .bar-cell .bar { flex: 1; max-width: 240px; margin: 0; }
 .bar { height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; margin-top: 8px; }
 .bar i { display: block; height: 100%; transform-origin: left; }

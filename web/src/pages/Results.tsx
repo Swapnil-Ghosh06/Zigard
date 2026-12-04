@@ -89,7 +89,7 @@ export function Results() {
               {ROWS.map(([n, c, u]) => <tr key={n}><th scope="row">{n}</th><td><Bar v={c} colour="--cloned" /></td><td><Bar v={u} colour="--unsure" /></td></tr>)}
             </tbody>
           </table>
-          <p className="small" style={{ marginTop: 16 }}>Hindi: 800 real test clips with simulated recording conditions. English: 400 Svarah clips (Indian English). Model v2.</p>
+          <p className="small" style={{ marginTop: 16 }}>Hindi: 800 real test clips with simulated recording conditions. English: 400 Svarah clips (Indian English). Model: Zigard 2.</p>
         </div>
       </section>
 
