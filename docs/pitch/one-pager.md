@@ -1,54 +1,57 @@
 # Zigard — Cloned Voice Detection for Indian Phone Calls
 
-**One-page brief for a bank / call-centre pilot** · Current model: **Zigard v1** (research prototype)
+**Pilot summary for banks and call centres** · Current default model: **Zigard v2** (`hindi_v4`, research prototype) · Commercial path: **Zigard v2c**
 
 ---
 
 ## The Problem
 
-Voice-cloning scams in India arrive over compressed phone calls in Indian languages — not studio-quality English. Public anti-spoofing detectors fail sharply in this setting: in our [v0 benchmark](../results/first-results.md), an off-the-shelf English detector (**AASIST**) scored **49.6%–74.7% EER** on Hindi telephony audio (chance or worse). Banks and call centres need a detector built specifically for Indian speech under real phone codecs (`G.711 μ-law/A-law`, `Opus`, `G.722`) and tested against cloning tools it has never seen.
+Voice-cloning scams in India arrive over compressed telephone calls and everyday messaging/browser recordings in Indian languages — not studio-quality English. Off-the-shelf English anti-spoofing detectors fail sharply on Indian telephony speech (in our [v0 benchmark](../results/first-results.md), **AASIST** scored **49.6%–74.7% EER** on Hindi calls, worse than chance). Risk teams need a detector built for Indian speech, tested under phone codecs (`G.711 μ-law`, `Opus NB`), everyday recording filters (`MP3`, `AAC`, `AGC`, browser noise suppression), and cloning tools never seen during training.
 
 ---
 
-## What Zigard Does & How the Demo Works
+## What Zigard Does
 
-Zigard takes any speech recording (mono `16 kHz`, `≥ 1 s`), standardises bit depth (`16-bit` rounding) and bandwidth (`~6.7 kHz`) so dataset formats cannot leak, and scores it with a frozen **`wav2vec2-xls-r-300m`** encoder plus a lightweight trained head (`525k` parameters) trained across six simulated phone conditions (`clean`, `G.711 μ-law`, `G.711 A-law`, `Opus NB`, `G.722`, and noisy `G.711 μ-law`).
+Zigard analyses an uploaded speech recording (`>= 1 s` speech, `<= 50 MB` / `10 min`) in `4-second` windows, standardising bit depth (`16-bit`) and bandwidth (`~6.7 kHz`) with a frozen `wav2vec2-xls-r-300m` encoder + `525k`-parameter weighted head trained across `clean`, `G.711 μ-law`, and `Opus NB`:
 
-- **Whole-call scoring (`demo/app.py`):** Long recordings are split into **4-second** speech windows (non-speech silence windows are skipped) and aggregated by the highest-scoring window.
-- **Calibrated three-band output:** Rather than raw logits, the demo reports where the call sits relative to real Hindi calls of the same duration: **Likely Real** (`< 90th` percentile), **Unsure** (`90–99th`), or **Likely Cloned** (`≥ 99th`), alongside a per-window timeline showing which segments triggered the alert.
-
----
-
-## Current Honest Numbers (`Zigard v1`)
-
-Evaluated on `hindi_v2` (`1,112` real Hindi clips from Kathbath + FLEURS; `1,024` seen-cloner and `4,613` held-out unseen-cloner fakes; full tables in [docs/results/v1-results.md](../results/v1-results.md)):
-
-| Evaluation Slice | Metric | Result |
-|---|---|---|
-| **Seen cloning tools** (`test`, 6 presets) | EER (`FPR @ 5% FNR`) | **0.28%–0.70%** (`0.00%`) |
-| **Unseen cloning tools** (`test_unseen`, `clean` / `G.722`) | EER (`FPR @ 5% FNR`) | **7.12%** (`10.52%`) / **6.91%** (`10.16%`) |
-| **Unseen cloning tools** (`G.711 μ-law` / `A-law`) | EER (`FPR @ 5% FNR`) | **7.48%** (`11.96%`) / **7.55%** (`12.41%`) |
-| **Unseen cloning tools** (`Opus NB` / noisy `G.711 μ-law`) | EER (`FPR @ 5% FNR`) | **8.09%** (`13.40%`) / **8.00%** (`13.22%`) |
-| **Unseen phone-channel mean** (5 codecs) | EER (`FPR @ 5% FNR`) | **7.61%** (`12.23%`) |
-| **Whole-call demo check** (`~60 s` pseudo-calls) | Flagged `Likely Cloned` | **12%** of real calls · **100%** of unseen-tool fake calls |
-
-Per unseen tool (5-codec phone mean EER): `IndicF5` **1.44%**, `VoxCPM2` **2.14%**, `freevc24` **2.86%**, `bark` **6.00%**, and `Voxtral` **15.81%** (the hardest held-out system).
+- **Plain-language HTTP API (`src/zigard/service.py`, OpenAPI `/docs`):** Returns an overall verdict (`Sounds like a real person`, `Can't tell for sure`, or `Sounds like a cloned voice`), a one-sentence explanation, up to 3 merged suspicious time ranges (`m:ss-m:ss`), and per-window levels (`real`, `unsure`, `cloned`, `silence`) — **no raw model scores**. Uploads live in a temporary directory deleted immediately after each request.
+- **Call strip web UI (`web/`):** Shows the recording's real waveform alongside where the audio sounded unusual, calibrated strictly against validation real Hindi calls (`g711_mulaw` `90th` / `99th` percentiles).
 
 ---
 
-## Known Limits (Why v1 Is Not Ready for Production Decisions)
+## Current Honest Numbers (`F21` + `F22`)
 
-- **False alarms on unfamiliar real voices:** In the `~60 s` demo check, **12% of real calls** from held-out speakers were flagged **Likely Cloned** — far too high to block callers automatically. (On `test_unseen`, achieving 95% fake catch incurs **10.2%–13.4%** false alarms across presets.)
-- **Hindi only:** v1 covers Hindi speech only; Indian English (`Svarah`) and other Indian languages are not yet supported.
-- **Codec & environment gaps:** Mobile `AMR-NB/WB` codecs and heavy real-world call-centre noise (crowd, street, packet loss) are not yet in training.
-- **Research-only status:** The demo and v1 weights are **not for automated decisions** about real customers and **cannot be deployed commercially** due to training-data licences.
+### 1. Research Model (`v2`) vs. Commercially Sellable Model (`v2c`)
+
+Evaluated on `hindi_v4` (`6,395` test real clips across Kathbath, FLEURS, IndicVoices, and unseen Lahaja; `4,125` fair `test_unseen` held-out fakes excluding OmniVoice so comparison against earlier heads stays fair; full tables in [docs/results/f21-results.md](../results/f21-results.md)):
+
+| Comparison Slice | Metric (`clean / g711_mulaw / opus_nb`) | `v2` (`hindi_v4`, **non-commercial**) | `v2c` (`commercial-only`, **sellable**) |
+|---|---|---|---|
+| **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | EER (%) | **3.39 / 3.64 / 4.63** | 6.01 / 6.74 / 8.68 |
+| **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | `FPR @ 5% FNR` (%) | **2.00 / 2.33 / 4.22** | 8.44 / 10.57 / 18.50 |
+| **Held-out `mlaad/OmniVoice`** (`802` clips, unseen by `v2`) | EER (%) | **0.47 / 0.63 / 1.12** | 1.37 / 2.00 / 2.87 *(saw 651)* |
+| **Held-out `indicf5_own`** (`440` clips, regression in `v2`) | EER (%) | 8.20 / 7.94 / 8.63 | 9.80 / 9.77 / 11.18 |
+| **Seen `mlaad/Voxtral`** (`test`, `182` clips) | EER (%) | **0.00 / 0.07 / 0.52** *(seen tool)* | **25.82 / 34.60 / 33.04** *(unseen)* |
+| **Never-seen `mlaad/Voxtral`** (`v2` LOTO, excl. from train) | EER (%) / `FPR @ 5% FNR` (%) | **26.38 / 37.36 / 38.93** *(59.1 / 82.5 / 84.8)* | — |
+| **`90` whole pseudo-calls** (`~60 s`, `g711_mulaw`) | Flagged `likely cloned` (real / fake) | **0/20 real · 70/70 fake** | **0/20 real · 65/70 fake** |
+
+- **Why `v2` cannot be sold as-is:** `v2` trains on `IndicSynth` and `MLAAD v9` (`CC BY-NC 4.0`, non-commercial research only). Moving `mlaad/Voxtral` into `v2` training solved Voxtral on known speaker/text groups (`10/10` fake calls caught), but leave-one-family-out (**never-seen** Voxtral at `26.38%–38.93%` EER) proves a brand-new cloning architecture outside training can still slip past.
+- **Why `v2c` is weaker on Voxtral:** `v2c` trains strictly on commercial-permitted sources (`Kathbath`, `FLEURS`, `IndicVoices`, `Lahaja` test only, plus our MIT/Apache-2.0 fakes `Chatterbox Multilingual`, `OpenVoice V2`, and `Indic Parler-TTS`). Because it excludes `CC BY-NC` MLAAD, `v2c` misses or marks unsure `5/10` Voxtral pseudo-calls (`65/70` total fake calls caught, `0/20` real false alarms). See [docs/licences.md](../licences.md).
+
+### 2. Real-World False-Alarm Limits (`F22` Measurements on `v2`)
+
+Before changing training, we measured `v2` on out-of-distribution everyday recordings ([F22 plan ledger](../superpowers/plans/2026-12-03-zigard-f22-real-world-recordings.md)):
+
+- **English speech (`Svarah` Indian English, test-only, `400` clips):** **`3.5%`** flagged `likely cloned` and **`18.2%`** `unsure` as clean uploads (`3.5% / 15.0%` over G.711; `5.2% / 18.0%` over simulated `browser_mp3`; `2.0% / 14.0%` across `100` `~60 s` calls). Compared to Hindi uploads (`0%–3.5%` cloned, `3.5%–7.5%` unsure), English roughly **doubles-to-triples `"can't tell"`** (~1 time in 5) because `v2` trained on **Hindi only**.
+- **Browser noise suppression (`800` Hindi test reals, simulated via `ffmpeg`):** Standard compression/gain/EQ barely shifts false alarms (`mp3_48k` `2.0%`, `aac_48k` `2.6%`, `agc` `2.2%`, `mic_eq` `1.5%`, `phone_memo_aac` `1.5%` cloned vs. `2.2%` baseline). **`noise_suppression` doubles false `likely cloned` to `4.1%`** (`15.0%` unsure), and composite **`browser_mp3`** yields **`3.6%` cloned / `17.0%` unsure**.
+- **Sample-size caution on whole calls:** `0/20` false alarms on `~60 s` Hindi pseudo-calls still permits up to `~14%` call-level false-alarm risk at the 95% statistical upper bound. Use Zigard as a triage signal for human fraud analysts, never to block customers automatically.
 
 ---
 
-## What's Next & Commercial Data-Licence Path
+## Commercial & Pilot Path
 
-The next data milestone (**F13**) addresses both false alarms and commercial licensing before any live pilot:
+1. **Near-term (`F22-aug` & `F16` backlog):** Augment training with browser recording effects (leading with noise suppression) and add commercially licensed Indian-English reals (`Svarah`, `CC BY 4.0`) paired with commercial English synthetic voices so `v2c` closes both the Voxtral/English gap and the commercial-licensing requirement.
+2. **Additional roadmap (`F14`, `F15`, `F20`):** Real PSTN/street background noise, top-layer `XLS-R` fine-tuning, and in-the-wild verification on public scam clips.
+3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using `v2` (research) or `v2c` (commercial preview).
 
-1. **More real voices & diverse cloning tools (`v2`):** Add **IndicVoices** (`CC BY 4.0`) and **Lahaja** (`MIT` / `CC BY 4.0`, test only) alongside Kathbath and FLEURS, plus self-generated Hindi fakes from permissively licensed tools — **Chatterbox Multilingual** (`MIT`), **Indic Parler-TTS** (`Apache 2.0`), and **OpenVoice V2** (`MIT`), keeping **IndicF5** (`MIT`) held out for testing. Leave-one-tool-out checks will verify that watermarked tools (PerTh / `wavmark`) do not become a shortcut.
-2. **A sellable `v2-commercial` model:** Train **`v2-commercial`** strictly on commercial-permitted sources (Kathbath, FLEURS, IndicVoices, Lahaja, and our own generated fakes), excluding non-commercial `CC BY-NC 4.0` datasets (**IndicSynth** and **MLAAD**). Full licence audit: [docs/licences.md](../licences.md).
-3. **Pilot readiness path:** Follow F13 with stronger channel noise (`F14`), Indian English (`F16`), and encoder top-layer fine-tuning (`F15`) to bring real-call false alarms down to pilot-grade levels before human-in-the-loop shadow evaluation.
+**Contact:** Swapnil Ghosh · [swaapnil.ghosh@gmail.com](mailto:swaapnil.ghosh@gmail.com) · [GitHub Issues (Swapnil-Ghosh06/Zigard)](https://github.com/Swapnil-Ghosh06/Zigard/issues)
