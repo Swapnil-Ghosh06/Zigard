@@ -42,6 +42,7 @@ function normalizeErrorCode(code: string | undefined): ErrorCode {
     case "too_long":
     case "empty":
     case "unknown_model":
+    case "model_unavailable":
       return code;
     default:
       return "unknown";
@@ -110,6 +111,17 @@ export function analyzeRecording(
           new ApiRequestError(
             "too_large",
             "That file is too big. The limit is 50 MB.",
+            false,
+          ),
+        );
+        return;
+      }
+
+      if (xhr.status === 503) {
+        reject(
+          new ApiRequestError(
+            "model_unavailable",
+            "Zigard can't analyse recordings right now. Please try again later.",
             false,
           ),
         );

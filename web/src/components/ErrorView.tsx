@@ -7,7 +7,7 @@ interface ErrorViewProps {
 }
 
 export function ErrorView({ error, onRetry, onChooseFile }: ErrorViewProps) {
-  const isNetwork = error.code === "network";
+  const canRetry = error.code === "network" || error.code === "model_unavailable";
 
   return (
     <section className="error-section container-read" role="alert">
@@ -17,7 +17,7 @@ export function ErrorView({ error, onRetry, onChooseFile }: ErrorViewProps) {
       <h1 className="error-message">{error.message}</h1>
 
       <div className="error-actions">
-        {isNetwork && error.file ? (
+        {canRetry && error.file ? (
           <>
             <button type="button" className="btn-primary" onClick={onRetry}>
               Try again

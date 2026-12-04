@@ -45,6 +45,7 @@ export type ErrorCode =
   | "too_long"
   | "empty"
   | "unknown_model"
+  | "model_unavailable"
   | "network"
   | "unknown";
 
