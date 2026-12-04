@@ -18,6 +18,8 @@ const NAV: Array<[string, string, PageKey]> = [
 export const GITHUB = "https://github.com/Swapnil-Ghosh06/Zigard";
 export const PILOT_SUMMARY = `${GITHUB}/blob/main/docs/pitch/one-pager.md`;
 export const API_DOCS = `${API_BASE}/docs`;
+// pilot enquiries go to a public GitHub issue for now (no contact address is published on the site yet)
+export const PILOT_CONTACT = `${GITHUB}/issues/new?title=${encodeURIComponent("Pilot enquiry")}`;
 
 function BrandMark() {
   const ref = useRef<HTMLCanvasElement>(null);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { API_DOCS, PILOT_SUMMARY } from "../components/Layout";
+import { API_DOCS, PILOT_CONTACT, PILOT_SUMMARY } from "../components/Layout";
 import { Orb } from "../components/Orb";
 import { ResultCard, animateCard, toBars } from "../components/ResultCard";
 import { createScan } from "../lib/canvases";
@@ -73,7 +73,7 @@ export function Teams() {
             <div>
               <h2 className="h2" data-reveal>Start with a pilot</h2>
               <p className="lede" data-reveal style={{ marginTop: 14 }}>We run Zigard on a sample of your past calls, report how often it flags real customers and how many known fraud calls it catches, and agree thresholds with your risk team before anything goes live.</p>
-              <div className="actions"><a className="btn btn-accent" href={PILOT_SUMMARY} data-magnetic>Read the pilot summary</a></div>
+              <div className="actions"><a className="btn btn-accent" href={PILOT_SUMMARY} data-magnetic>Read the pilot summary</a><a className="btn btn-ghost" href={PILOT_CONTACT}>Ask about a pilot on GitHub</a></div>
             </div>
             <div className="feature-art" data-reveal="zoom">
               <div style={{ width: "100%" }}><ResultCard ref={card} result={DEMO_REAL.result} bars={toBars(DEMO_REAL.peaks)} compact /></div>
