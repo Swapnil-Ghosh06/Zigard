@@ -1,8 +1,10 @@
 """Evaluate a model on a manifest across phone-channel presets.
 
 Models: `constant` (EER 0.5, a wiring check), `aasist` (published AASIST, zero-shot;
-run `scripts/download_weights.py aasist` first) and `zigard` (XLS-R run live + the head of
-a training run, `--head runs/<date>-xlsr-head-v0`).
+run `scripts/download_weights.py aasist` first), `zigard` (XLS-R run live + the head of
+a training run, `--head runs/<date>-xlsr-head-v0`) and the outside Hugging Face detectors of
+`zigard.models.hf_classifier.HF_DETECTORS` (zero-shot, for the external benchmark).
+`--sample <csv>` scores only the manifest rows whose path is listed (see make_benchmark_sample.py).
 
     uv run python scripts/evaluate.py --manifest data/manifests/x.csv --presets clean g711_mulaw --run-name dummy
 """
@@ -39,7 +41,18 @@ def _zigard(head_dir: Path):
     return detector_score_fn(XLSRDetector(SSLEncoder(DEFAULT_ENCODER), load_head(head_dir)))
 
 
-MODELS = {"constant": _constant, "aasist": _aasist, "zigard": _zigard}
+def _hf(name: str):
+    from zigard.models.base import detector_score_fn
+    from zigard.models.hf_classifier import HF_DETECTORS, HFClassifierDetector
+    return lambda: detector_score_fn(HFClassifierDetector(HF_DETECTORS[name]))
+
+
+def _hf_models() -> dict:
+    from zigard.models.hf_classifier import HF_DETECTORS
+    return {name: _hf(name) for name in HF_DETECTORS}
+
+
+MODELS = {"constant": _constant, "aasist": _aasist, "zigard": _zigard, **_hf_models()}
 
 
 def main() -> None:
@@ -49,6 +62,7 @@ def main() -> None:
     ap.add_argument("--model", default="constant", choices=sorted(MODELS))
     ap.add_argument("--head", type=Path, help="zigard only: training run directory with head.pt + config.json")
     ap.add_argument("--splits", nargs="+", default=["test", "test_unseen"])
+    ap.add_argument("--sample", type=Path, help="csv with a `path` column: score only those manifest rows")
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", default=Path("runs"), type=Path)
     ap.add_argument("--raw-control", action="store_true",
@@ -59,6 +73,9 @@ def main() -> None:
         ap.error("--head is required with --model zigard and only valid with it")
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
+    if args.sample:
+        keep = set(pd.read_csv(args.sample).path)
+        manifest = manifest[manifest.path.isin(keep)].reset_index(drop=True)
     model = MODELS[args.model](args.head) if args.model == "zigard" else MODELS[args.model]()
     frame = score_clips(model, manifest, args.presets, splits=tuple(args.splits))
     failures = frame.attrs.pop("failures")
@@ -66,7 +83,7 @@ def main() -> None:
         frame = pd.concat([frame, _aasist_raw(manifest)], ignore_index=True)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = write_eval_run(frame, run_dir, {"manifest": str(args.manifest), "presets": args.presets,
-                                              "model": args.model, "raw_control": args.raw_control,
+                                              "model": args.model, "sample": str(args.sample) if args.sample else None, "raw_control": args.raw_control,
                                               "splits": args.splits, "head": str(args.head) if args.head else None,
                                               "n_failed": len(failures)}, provenance=provenance)
     if len(failures):
