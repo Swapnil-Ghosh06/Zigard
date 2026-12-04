@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { analyzeRecording, ApiRequestError, fetchModels, fetchSampleFile } from "./api";
+import {
+  analyzeRecording,
+  ApiRequestError,
+  detectAvailableSamples,
+  fetchModels,
+  fetchSampleFile,
+  type SampleEndpoints,
+} from "./api";
 import { decodeWaveformPeaks } from "./audio";
 import { AnalyzingView } from "./components/AnalyzingView";
 import { ErrorView } from "./components/ErrorView";
@@ -7,12 +14,11 @@ import { LandingView } from "./components/LandingView";
 import { NavBar } from "./components/NavBar";
 import { ResultView } from "./components/ResultView";
 import {
-  EXAMPLE_REAL_PEAKS,
-  EXAMPLE_REAL_RESULT,
+  EXAMPLE_CALL_NAME,
+  EXAMPLE_CALL_PEAKS,
+  EXAMPLE_CALL_RESULT,
   SAMPLE_CLONED_NAME,
-  SAMPLE_CLONED_URL,
   SAMPLE_REAL_NAME,
-  SAMPLE_REAL_URL,
 } from "./sampleData";
 import type { AnalyzeResponse, AppErrorState, ModelOption, PeakPair } from "./types";
 
@@ -29,14 +35,19 @@ export function App() {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [defaultModelId, setDefaultModelId] = useState<string>("");
   const [selectedModelId, setSelectedModelId] = useState<string>("");
+  const [samples, setSamples] = useState<SampleEndpoints>({
+    realUrl: null,
+    clonedUrl: null,
+    exampleUrl: null,
+  });
   const [screen, setScreen] = useState<ScreenState>({ kind: "landing" });
   const [reanalyzing, setReanalyzing] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const ctrl = new AbortController();
     fetchModels()
       .then((list) => {
-        if (cancelled || list.length === 0) return;
+        if (ctrl.signal.aborted || list.length === 0) return;
         setModels(list);
         const def = list.find((m) => m.default) ?? list[0];
         setDefaultModelId(def.id);
@@ -45,9 +56,25 @@ export function App() {
       .catch(() => {
         // Fallback smoothly if API isn't up on initial load
       });
-    return () => {
-      cancelled = true;
-    };
+
+    detectAvailableSamples(ctrl.signal)
+      .then((found) => {
+        if (!ctrl.signal.aborted) {
+          setSamples(found);
+        }
+      })
+      .catch(() => {
+        // Sample buttons remain hidden when unavailable
+      });
+
+    return () => ctrl.abort();
+  }, []);
+
+  // Normalize direct loads of /result back to / once on initial mount
+  useEffect(() => {
+    if (window.location.pathname === "/result") {
+      window.history.replaceState(null, "", "/");
+    }
   }, []);
 
   useEffect(() => {
@@ -60,9 +87,6 @@ export function App() {
       }
     };
     window.addEventListener("popstate", onPopState);
-    if (window.location.pathname === "/result") {
-      window.history.replaceState(null, "", "/");
-    }
     return () => window.removeEventListener("popstate", onPopState);
   }, [defaultModelId]);
 
@@ -82,12 +106,13 @@ export function App() {
     }
   }, [defaultModelId]);
 
-  const runAnalysis = useCallback(
-    async (file: File, modelIdOverride?: string, keepResultWhileRunning = false) => {
-      abortRef.current?.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-
+  const runAnalysisWithController = useCallback(
+    async (
+      file: File,
+      ctrl: AbortController,
+      modelIdOverride?: string,
+      keepResultWhileRunning = false,
+    ) => {
       const modelToUse = modelIdOverride ?? (selectedModelId || undefined);
       if (keepResultWhileRunning) {
         setReanalyzing(true);
@@ -116,7 +141,7 @@ export function App() {
         setReanalyzing(false);
         setScreen({ kind: "result", result, file, peaks });
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
+        if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
         setReanalyzing(false);
@@ -146,6 +171,16 @@ export function App() {
     [selectedModelId],
   );
 
+  const runAnalysis = useCallback(
+    (file: File, modelIdOverride?: string, keepResultWhileRunning = false) => {
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      return runAnalysisWithController(file, ctrl, modelIdOverride, keepResultWhileRunning);
+    },
+    [runAnalysisWithController],
+  );
+
   const openFilePicker = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -153,21 +188,30 @@ export function App() {
     }
   };
 
-  const handleRunSample = async (url: string, filename: string) => {
+  const handleRunSample = async (url: string | null, filename: string) => {
+    if (!url) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
     pushResultUrl();
     setScreen({ kind: "analyzing", fileName: filename, uploadFraction: 0 });
     try {
-      const sampleFile = await fetchSampleFile(url, filename);
-      await runAnalysis(sampleFile);
+      const sampleFile = await fetchSampleFile(url, filename, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      await runAnalysisWithController(sampleFile, ctrl);
     } catch (err) {
+      if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+        return;
+      }
       const msg =
         err instanceof ApiRequestError
           ? err.message
-          : "Zigard isn't reachable right now. Try again in a minute.";
+          : "Something went wrong on our side. Try another file or try again later.";
       setScreen({
         kind: "error",
         error: {
-          code: err instanceof ApiRequestError ? err.code : "network",
+          code: err instanceof ApiRequestError ? err.code : "unknown",
           message: msg,
           file: null,
         },
@@ -176,25 +220,33 @@ export function App() {
   };
 
   const handleOpenExampleResult = () => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
     pushResultUrl();
-    setSelectedModelId(EXAMPLE_REAL_RESULT.model.id);
+    setSelectedModelId(EXAMPLE_CALL_RESULT.model.id);
     setScreen({
       kind: "result",
-      result: EXAMPLE_REAL_RESULT,
+      result: EXAMPLE_CALL_RESULT,
       file: null,
-      peaks: EXAMPLE_REAL_PEAKS,
+      peaks: EXAMPLE_CALL_PEAKS,
     });
-    fetchSampleFile(SAMPLE_REAL_URL, SAMPLE_REAL_NAME)
-      .then(async (realFile) => {
-        const peaks = await decodeWaveformPeaks(realFile);
+
+    if (!samples.exampleUrl) return;
+    fetchSampleFile(samples.exampleUrl, EXAMPLE_CALL_NAME, ctrl.signal)
+      .then(async (exFile) => {
+        if (ctrl.signal.aborted) return;
+        const peaks = await decodeWaveformPeaks(exFile);
+        if (ctrl.signal.aborted) return;
         setScreen((curr) =>
-          curr.kind === "result" && curr.result === EXAMPLE_REAL_RESULT
-            ? { ...curr, file: realFile, peaks: peaks ?? curr.peaks }
+          curr.kind === "result" && curr.result === EXAMPLE_CALL_RESULT
+            ? { ...curr, file: exFile, peaks: peaks ?? curr.peaks }
             : curr,
         );
       })
       .catch(() => {
-        // Precomputed result and waveform still render even if audio sample fetch is unavailable
+        // Precomputed result and waveform render even if sample fetch fails
       });
   };
 
@@ -203,6 +255,8 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
+        tabIndex={-1}
+        aria-hidden="true"
         accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.webm"
         className="sr-only"
         onChange={(e) => {
@@ -218,10 +272,12 @@ export function App() {
       <main className="site-main">
         {screen.kind === "landing" && (
           <LandingView
+            hasRealSample={Boolean(samples.realUrl)}
+            hasClonedSample={Boolean(samples.clonedUrl)}
             onPickFile={openFilePicker}
             onDropFile={(f) => void runAnalysis(f)}
-            onRunRealSample={() => void handleRunSample(SAMPLE_REAL_URL, SAMPLE_REAL_NAME)}
-            onRunClonedSample={() => void handleRunSample(SAMPLE_CLONED_URL, SAMPLE_CLONED_NAME)}
+            onRunRealSample={() => void handleRunSample(samples.realUrl, SAMPLE_REAL_NAME)}
+            onRunClonedSample={() => void handleRunSample(samples.clonedUrl, SAMPLE_CLONED_NAME)}
             onOpenExampleResult={handleOpenExampleResult}
           />
         )}
@@ -255,7 +311,8 @@ export function App() {
                 void runAnalysis(screen.error.file, screen.error.modelId);
               }
             }}
-            onChooseFile={openFilePicker}
+            onPickFile={openFilePicker}
+            onDropFile={(f) => void runAnalysis(f)}
           />
         )}
       </main>

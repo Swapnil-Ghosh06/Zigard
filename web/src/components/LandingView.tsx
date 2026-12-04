@@ -1,9 +1,7 @@
-import { useState, type DragEvent } from "react";
 import { API_BASE } from "../api";
 import {
-  DROPZONE_HINDI,
-  EXAMPLE_REAL_PEAKS,
-  EXAMPLE_REAL_RESULT,
+  EXAMPLE_CALL_PEAKS,
+  EXAMPLE_CALL_RESULT,
   HERO_HINDI,
   LICENCES_URL,
   PITCH_URL,
@@ -12,8 +10,11 @@ import {
   RESULTS_F22_URL,
 } from "../sampleData";
 import { CallStrip } from "./CallStrip";
+import { DropZone } from "./DropZone";
 
 interface LandingViewProps {
+  hasRealSample: boolean;
+  hasClonedSample: boolean;
   onPickFile: () => void;
   onDropFile: (file: File) => void;
   onRunRealSample: () => void;
@@ -22,33 +23,15 @@ interface LandingViewProps {
 }
 
 export function LandingView({
+  hasRealSample,
+  hasClonedSample,
   onPickFile,
   onDropFile,
   onRunRealSample,
   onRunClonedSample,
   onOpenExampleResult,
 }: LandingViewProps) {
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
-    if (!isDragging) setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      onDropFile(file);
-    }
-  };
+  const hasAnySample = hasRealSample || hasClonedSample;
 
   return (
     <div className="landing">
@@ -64,79 +47,48 @@ export function LandingView({
           </p>
         </div>
 
-        <div
-          className={isDragging ? "dropzone dropzone-dragover" : "dropzone"}
-          role="button"
-          tabIndex={0}
-          aria-label="Drop a recording here, or choose a file"
-          onClick={onPickFile}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onPickFile();
-            }
-          }}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          {isDragging ? (
-            <p className="dropzone-primary">Drop to check it</p>
-          ) : (
-            <>
-              <div className="dropzone-main">
-                <p className="dropzone-primary">Drop a recording here, or choose a file</p>
-                <p className="dropzone-hindi" lang="hi">
-                  {DROPZONE_HINDI}
-                </p>
-                <p className="caption">MP3, M4A, WAV or OGG, up to 10 minutes</p>
-              </div>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPickFile();
-                }}
-              >
-                Choose a file
-              </button>
-            </>
-          )}
-        </div>
+        <DropZone onPickFile={onPickFile} onDropFile={onDropFile} />
 
         <p className="caption privacy-line">
           Your recording is checked and then deleted. Nothing is stored.
         </p>
 
-        <div className="sample-links">
-          <span className="caption">No recording?</span>
-          <button type="button" className="text-action" onClick={onRunRealSample}>
-            Try a real Hindi call
-          </button>
-          <button type="button" className="text-action" onClick={onRunClonedSample}>
-            Try a cloned Hindi call
-          </button>
-        </div>
+        {hasAnySample && (
+          <div className="sample-links-wrap">
+            <span className="caption sample-prefix">No recording?</span>
+            <div className="sample-links-row">
+              {hasRealSample && (
+                <button type="button" className="text-action" onClick={onRunRealSample}>
+                  Try a real Hindi call
+                </button>
+              )}
+              {hasClonedSample && (
+                <button type="button" className="text-action" onClick={onRunClonedSample}>
+                  Try a cloned Hindi call
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="example-wrap">
           <button
             type="button"
             className="example-strip-btn"
             onClick={onOpenExampleResult}
-            aria-label="Open example result for a real Hindi call"
+            aria-label="Open example result for a 31-second Hindi call with flagged parts"
           >
             <CallStrip
-              seconds={EXAMPLE_REAL_RESULT.seconds}
-              timeline={EXAMPLE_REAL_RESULT.timeline}
-              suspicious={EXAMPLE_REAL_RESULT.suspicious}
-              peaks={EXAMPLE_REAL_PEAKS}
+              seconds={EXAMPLE_CALL_RESULT.seconds}
+              timeline={EXAMPLE_CALL_RESULT.timeline}
+              suspicious={EXAMPLE_CALL_RESULT.suspicious}
+              peaks={EXAMPLE_CALL_PEAKS}
               interactive={false}
               animate={false}
             />
             <span className="example-caption">
-              <span className="verdict-square mark-real" aria-hidden="true" />
-              <span>Example result: Sounds like a real person (Hindi call). Open this sample</span>
+              <span className="verdict-square mark-unsure" aria-hidden="true" />
+              <span>Example call strip (31 s Hindi recording). Click to inspect this result</span>
             </span>
           </button>
         </div>

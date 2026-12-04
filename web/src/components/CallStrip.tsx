@@ -15,6 +15,14 @@ interface CallStripProps {
   onSeek?: (seconds: number) => void;
 }
 
+function chooseTickStep(totalSeconds: number): number {
+  if (totalSeconds <= 12) return 1;
+  if (totalSeconds <= 24) return 2;
+  if (totalSeconds <= 60) return 5;
+  if (totalSeconds <= 150) return 10;
+  return 30;
+}
+
 export function CallStrip({
   seconds,
   timeline,
@@ -30,7 +38,7 @@ export function CallStrip({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: 720,
-    height: 110,
+    height: 150,
   });
 
   const maxTimelineEnd = useMemo(
@@ -74,12 +82,21 @@ export function CallStrip({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const midY = height / 2;
-    const maxAmp = Math.max(6, height * 0.44);
+    const waveAreaH = height - 8;
+    const midY = waveAreaH / 2;
+    const maxAmp = Math.max(6, waveAreaH * 0.44);
 
-    // Subtle baseline
+    // Subtle centerline
     ctx.fillStyle = "#D8DBD5";
     ctx.fillRect(0, Math.round(midY), width, 1);
+
+    // Second ticks along the bottom edge of the waveform frame
+    const tickStep = chooseTickStep(totalSeconds);
+    ctx.fillStyle = "#D8DBD5";
+    for (let t = tickStep; t < totalSeconds - tickStep * 0.25; t += tickStep) {
+      const x = Math.round((t / totalSeconds) * width);
+      ctx.fillRect(x, height - 6, 1, 6);
+    }
 
     if (!peaks || peaks.length === 0) {
       return;
@@ -97,7 +114,26 @@ export function CallStrip({
       const barH = Math.max(1.5, bottom - top);
       ctx.fillRect(i * stepPx, top, 1.25, barH);
     }
-  }, [peaks, size]);
+  }, [peaks, size, totalSeconds]);
+
+  const placedFlags = useMemo(() => {
+    if (suspicious.length === 0) return [];
+    const minSeparationPct = size.width < 520 ? 34 : 22;
+    const placed: Array<
+      SuspiciousRange & { centerPct: number; align: "left" | "center" | "right" }
+    > = [];
+
+    for (const item of suspicious) {
+      const mid = (item.start_s + item.end_s) / 2;
+      const rawPct = Math.max(0, Math.min(100, (mid / totalSeconds) * 100));
+      if (placed.some((p) => Math.abs(p.centerPct - rawPct) < minSeparationPct)) {
+        continue;
+      }
+      const align = rawPct < 16 ? "left" : rawPct > 84 ? "right" : "center";
+      placed.push({ ...item, centerPct: rawPct, align });
+    }
+    return placed;
+  }, [suspicious, totalSeconds, size.width]);
 
   const srDescription = useMemo(() => {
     if (suspicious.length === 0) {
@@ -119,6 +155,21 @@ export function CallStrip({
 
   return (
     <div className={animate ? "call-strip call-strip-animate" : "call-strip"}>
+      {placedFlags.length > 0 && (
+        <div className="strip-flags" aria-hidden="true">
+          {placedFlags.map((flag, idx) => (
+            <span
+              key={`${flag.label}-${idx}`}
+              className={`strip-flag-label flag-${flag.level} flag-align-${flag.align}`}
+              style={{ left: `${flag.centerPct}%` }}
+            >
+              <span className="strip-flag-time">{flag.label}</span>{" "}
+              <span className="strip-flag-word">{LEVEL_WORDS[flag.level]}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
       <div
         className={interactive ? "strip-box strip-interactive" : "strip-box"}
         tabIndex={interactive ? 0 : undefined}

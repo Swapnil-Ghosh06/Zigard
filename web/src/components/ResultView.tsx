@@ -106,7 +106,8 @@ export function ResultView({
     if (!audio || !audioUrl) return;
 
     const startPlayback = () => {
-      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
+      const dur =
+        Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
       const clampedStart = Math.min(Math.max(0, startS), Math.max(0, dur - 0.05));
       segmentEndRef.current = endS !== null ? Math.min(dur, endS) : null;
       setActivePartIndex(partIndex);
@@ -138,7 +139,8 @@ export function ResultView({
       stopPlayback();
       return;
     }
-    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
+    const dur =
+      Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
     const resumeAt = currentTime >= dur - 0.08 ? 0 : currentTime;
     playFrom(resumeAt, null, null);
   };
@@ -149,7 +151,8 @@ export function ResultView({
     setActivePartIndex(null);
     setCurrentTime(targetSeconds);
     if (audio && audioUrl && audio.readyState >= 1) {
-      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
+      const dur =
+        Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : result.seconds;
       audio.currentTime = Math.min(Math.max(0, targetSeconds), dur);
     }
   };
@@ -182,10 +185,13 @@ export function ResultView({
       )}
 
       <section className="container-hero result-verdict-wrap">
-        <div className="verdict-mark-row">
-          <span className={verdictMarkClass(result.verdict)} aria-hidden="true" />
-        </div>
-        <h1 className="verdict-headline">{result.headline}</h1>
+        <h1 className="verdict-headline">
+          <span
+            className={`${verdictMarkClass(result.verdict)} verdict-inline-mark`}
+            aria-hidden="true"
+          />
+          <span>{result.headline}</span>
+        </h1>
         <p className="verdict-headline-hi" lang="hi">
           {VERDICT_HINDI[result.verdict]}
         </p>
@@ -246,7 +252,7 @@ export function ResultView({
         </div>
       </section>
 
-      <section className="container-read content-section">
+      <section className="container-read result-section">
         <h2 className="section-heading">Where it sounded wrong</h2>
         {result.suspicious.length === 0 ? (
           <p className="body-text">Nothing in this recording sounded machine-made.</p>
@@ -285,7 +291,7 @@ export function ResultView({
         )}
       </section>
 
-      <section className="container-read content-section">
+      <section className="container-read result-section">
         <h2 className="section-heading">How far to trust this</h2>
         <ul className="notes-list">
           {result.notes.map((note, idx) => (
@@ -294,9 +300,12 @@ export function ResultView({
         </ul>
 
         {showScamHelp && (
-          <p className="scam-help">
-            If you think this was a scam call: call 1930 (national cyber-crime helpline) or report
-            at{" "}
+          <p className="body-text scam-help-line">
+            If you think this was a scam call: call{" "}
+            <a href="tel:1930" className="inline-link">
+              1930
+            </a>{" "}
+            (national cyber-crime helpline) or report at{" "}
             <a
               href="https://cybercrime.gov.in"
               target="_blank"

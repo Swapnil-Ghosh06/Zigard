@@ -1,36 +1,35 @@
 import type { AppErrorState } from "../types";
+import { DropZone } from "./DropZone";
 
 interface ErrorViewProps {
   error: AppErrorState;
   onRetry: () => void;
-  onChooseFile: () => void;
+  onPickFile: () => void;
+  onDropFile: (file: File) => void;
 }
 
-export function ErrorView({ error, onRetry, onChooseFile }: ErrorViewProps) {
+export function ErrorView({ error, onRetry, onPickFile, onDropFile }: ErrorViewProps) {
   const canRetry = error.code === "network" || error.code === "model_unavailable";
 
   return (
-    <section className="error-section container-read" role="alert">
-      <div className="verdict-mark-row">
-        <span className="verdict-square mark-cloned" aria-hidden="true" />
-      </div>
-      <h1 className="error-message">{error.message}</h1>
+    <section className="error-section container-hero" role="alert">
+      {error.file && <p className="status-filename">{error.file.name}</p>}
 
-      <div className="error-actions">
-        {canRetry && error.file ? (
-          <>
-            <button type="button" className="btn-primary" onClick={onRetry}>
-              Try again
-            </button>
-            <button type="button" className="text-action" onClick={onChooseFile}>
-              Choose another file
-            </button>
-          </>
-        ) : (
-          <button type="button" className="btn-primary" onClick={onChooseFile}>
-            Choose another file
+      <h1 className="error-message">
+        <span className="verdict-square mark-cloned error-inline-mark" aria-hidden="true" />
+        <span>{error.message}</span>
+      </h1>
+
+      {canRetry && error.file && (
+        <div className="error-retry-row">
+          <button type="button" className="btn-primary" onClick={onRetry}>
+            Try again
           </button>
-        )}
+        </div>
+      )}
+
+      <div className="error-dropzone-wrap">
+        <DropZone compact={true} onPickFile={onPickFile} onDropFile={onDropFile} />
       </div>
     </section>
   );

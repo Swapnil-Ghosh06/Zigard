@@ -13,6 +13,12 @@ function defaultApiBase(): string {
 
 export const API_BASE = defaultApiBase();
 
+export interface SampleEndpoints {
+  realUrl: string | null;
+  clonedUrl: string | null;
+  exampleUrl: string | null;
+}
+
 export class ApiRequestError extends Error {
   readonly code: ErrorCode;
   readonly isNetworkError: boolean;
@@ -84,6 +90,18 @@ export function analyzeRecording(
 
     xhr.onload = () => {
       signal?.removeEventListener("abort", onAbort);
+
+      if (xhr.status === 0) {
+        reject(
+          new ApiRequestError(
+            "network",
+            "Zigard isn't reachable right now. Try again in a minute.",
+            true,
+          ),
+        );
+        return;
+      }
+
       let body: unknown = null;
       try {
         body = JSON.parse(xhr.responseText);
@@ -106,33 +124,11 @@ export function analyzeRecording(
         return;
       }
 
-      if (xhr.status === 413) {
-        reject(
-          new ApiRequestError(
-            "too_large",
-            "That file is too big. The limit is 50 MB.",
-            false,
-          ),
-        );
-        return;
-      }
-
-      if (xhr.status === 503) {
-        reject(
-          new ApiRequestError(
-            "model_unavailable",
-            "Zigard can't analyse recordings right now. Please try again later.",
-            false,
-          ),
-        );
-        return;
-      }
-
       reject(
         new ApiRequestError(
-          "network",
-          "Zigard isn't reachable right now. Try again in a minute.",
-          true,
+          "unknown",
+          "Something went wrong on our side. Try another file or try again later.",
+          false,
         ),
       );
     };
@@ -168,16 +164,64 @@ export function analyzeRecording(
   });
 }
 
-export async function fetchSampleFile(url: string, filename: string): Promise<File> {
-  const res = await fetch(url);
+async function probeAudioUrl(url: string, signal?: AbortSignal): Promise<string | null> {
+  try {
+    const res = await fetch(url, { method: "HEAD", signal });
+    if (!res.ok) return null;
+    const ct = (res.headers.get("Content-Type") || "").toLowerCase();
+    if (ct.includes("text/html")) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+export async function detectAvailableSamples(signal?: AbortSignal): Promise<SampleEndpoints> {
+  const [apiReal, apiCloned] = await Promise.all([
+    probeAudioUrl(`${API_BASE}/samples/real`, signal),
+    probeAudioUrl(`${API_BASE}/samples/cloned`, signal),
+  ]);
+
+  if (apiReal && apiCloned) {
+    const exampleUrl = await probeAudioUrl("/samples/example-hindi.wav", signal);
+    return { realUrl: apiReal, clonedUrl: apiCloned, exampleUrl };
+  }
+
+  const [devReal, devCloned, devExample] = await Promise.all([
+    probeAudioUrl("/samples/real-hindi.m4a", signal),
+    probeAudioUrl("/samples/cloned-hindi.wav", signal),
+    probeAudioUrl("/samples/example-hindi.wav", signal),
+  ]);
+
+  return {
+    realUrl: apiReal ?? devReal,
+    clonedUrl: apiCloned ?? devCloned,
+    exampleUrl: devExample,
+  };
+}
+
+export async function fetchSampleFile(
+  url: string,
+  filename: string,
+  signal?: AbortSignal,
+): Promise<File> {
+  const res = await fetch(url, { signal });
   if (!res.ok) {
     throw new ApiRequestError(
-      "unreadable",
-      "We couldn't load that sample recording right now.",
+      "unknown",
+      "Something went wrong on our side. Try another file or try again later.",
+      false,
+    );
+  }
+  const ct = (res.headers.get("Content-Type") || "").toLowerCase();
+  if (ct.includes("text/html")) {
+    throw new ApiRequestError(
+      "unknown",
+      "Something went wrong on our side. Try another file or try again later.",
       false,
     );
   }
   const blob = await res.blob();
-  const mime = res.headers.get("Content-Type") || blob.type || "audio/wav";
+  const mime = ct || blob.type || "audio/wav";
   return new File([blob], filename, { type: mime });
 }
