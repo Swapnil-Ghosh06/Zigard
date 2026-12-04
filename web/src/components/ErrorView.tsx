@@ -12,10 +12,10 @@ export function ErrorView({ error, onRetry, onPickFile, onDropFile }: ErrorViewP
   const canRetry = error.code === "network" || error.code === "model_unavailable";
 
   return (
-    <section className="error-section container-hero" role="alert">
+    <section className="error-section container-hero">
       {error.file && <p className="status-filename">{error.file.name}</p>}
 
-      <h1 className="error-message">
+      <h1 className="error-message" role="alert">
         <span className="verdict-square mark-cloned error-inline-mark" aria-hidden="true" />
         <span>{error.message}</span>
       </h1>

@@ -1,7 +1,5 @@
 import { API_BASE } from "../api";
 import {
-  EXAMPLE_CALL_PEAKS,
-  EXAMPLE_CALL_RESULT,
   HERO_HINDI,
   LICENCES_URL,
   PITCH_URL,
@@ -9,30 +7,35 @@ import {
   RESULTS_F21_URL,
   RESULTS_F22_URL,
 } from "../sampleData";
+import type { AnalyzeResponse, PeakPair, SampleEntry } from "../types";
 import { CallStrip } from "./CallStrip";
 import { DropZone } from "./DropZone";
 
 interface LandingViewProps {
-  hasRealSample: boolean;
-  hasClonedSample: boolean;
+  availableSamples: SampleEntry[];
+  exampleResult: AnalyzeResponse;
+  examplePeaks: PeakPair[] | null;
   onPickFile: () => void;
   onDropFile: (file: File) => void;
-  onRunRealSample: () => void;
-  onRunClonedSample: () => void;
+  onRunSample: (sample: SampleEntry) => void;
   onOpenExampleResult: () => void;
 }
 
+function sampleButtonText(sample: SampleEntry): string {
+  if (sample.id === "real") return "Try a real Hindi call";
+  if (sample.id === "cloned") return "Try an AI Hindi voice";
+  return sample.label;
+}
+
 export function LandingView({
-  hasRealSample,
-  hasClonedSample,
+  availableSamples,
+  exampleResult,
+  examplePeaks,
   onPickFile,
   onDropFile,
-  onRunRealSample,
-  onRunClonedSample,
+  onRunSample,
   onOpenExampleResult,
 }: LandingViewProps) {
-  const hasAnySample = hasRealSample || hasClonedSample;
-
   return (
     <div className="landing">
       <section className="hero container-hero">
@@ -53,20 +56,21 @@ export function LandingView({
           Your recording is checked and then deleted. Nothing is stored.
         </p>
 
-        {hasAnySample && (
+        {availableSamples.length > 0 && (
           <div className="sample-links-wrap">
             <span className="caption sample-prefix">No recording?</span>
             <div className="sample-links-row">
-              {hasRealSample && (
-                <button type="button" className="text-action" onClick={onRunRealSample}>
-                  Try a real Hindi call
+              {availableSamples.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  className="text-action"
+                  title={sample.label}
+                  onClick={() => onRunSample(sample)}
+                >
+                  {sampleButtonText(sample)}
                 </button>
-              )}
-              {hasClonedSample && (
-                <button type="button" className="text-action" onClick={onRunClonedSample}>
-                  Try a cloned Hindi call
-                </button>
-              )}
+              ))}
             </div>
           </div>
         )}
@@ -76,19 +80,19 @@ export function LandingView({
             type="button"
             className="example-strip-btn"
             onClick={onOpenExampleResult}
-            aria-label="Open example result for a 31-second Hindi call with flagged parts"
+            aria-label="Open example result for an AI voice from Indic Parler-TTS"
           >
             <CallStrip
-              seconds={EXAMPLE_CALL_RESULT.seconds}
-              timeline={EXAMPLE_CALL_RESULT.timeline}
-              suspicious={EXAMPLE_CALL_RESULT.suspicious}
-              peaks={EXAMPLE_CALL_PEAKS}
+              seconds={exampleResult.seconds}
+              timeline={exampleResult.timeline}
+              suspicious={exampleResult.suspicious}
+              peaks={examplePeaks}
               interactive={false}
               animate={false}
             />
             <span className="example-caption">
-              <span className="verdict-square mark-unsure" aria-hidden="true" />
-              <span>Example call strip (31 s Hindi recording). Click to inspect this result</span>
+              <span className="verdict-square mark-cloned" aria-hidden="true" />
+              <span>Example: an AI voice (Indic Parler-TTS). Open this result</span>
             </span>
           </button>
         </div>

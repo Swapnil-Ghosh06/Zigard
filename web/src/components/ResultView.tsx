@@ -7,6 +7,7 @@ interface ResultViewProps {
   result: AnalyzeResponse;
   file: File | null;
   peaks: PeakPair[] | null;
+  sampleCredit?: string | null;
   models: ModelOption[];
   selectedModelId: string;
   reanalyzing: boolean;
@@ -23,6 +24,7 @@ export function ResultView({
   result,
   file,
   peaks,
+  sampleCredit = null,
   models,
   selectedModelId,
   reanalyzing,
@@ -317,6 +319,8 @@ export function ResultView({
             . Don&apos;t share OTPs.
           </p>
         )}
+
+        {sampleCredit && <p className="caption sample-credit">{sampleCredit}</p>}
       </section>
 
       <div className="container-hero">

@@ -21,6 +21,15 @@ export interface ModelOption {
   default?: boolean;
 }
 
+export interface SampleEntry {
+  id: string;
+  label: string;
+  credit: string;
+  media_type: string;
+  url: string;
+  available: boolean;
+}
+
 export interface AnalyzeResponse {
   verdict: Verdict;
   headline: string;

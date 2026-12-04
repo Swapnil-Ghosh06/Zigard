@@ -1,4 +1,4 @@
-import type { AnalyzeResponse, ErrorCode, ModelOption } from "./types";
+import type { AnalyzeResponse, ErrorCode, ModelOption, SampleEntry } from "./types";
 
 function defaultApiBase(): string {
   const configured = import.meta.env.VITE_API_BASE as string | undefined;
@@ -13,12 +13,6 @@ function defaultApiBase(): string {
 
 export const API_BASE = defaultApiBase();
 
-export interface SampleEndpoints {
-  realUrl: string | null;
-  clonedUrl: string | null;
-  exampleUrl: string | null;
-}
-
 export class ApiRequestError extends Error {
   readonly code: ErrorCode;
   readonly isNetworkError: boolean;
@@ -30,13 +24,22 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function fetchModels(): Promise<ModelOption[]> {
-  const res = await fetch(`${API_BASE}/models`);
+export async function fetchModels(signal?: AbortSignal): Promise<ModelOption[]> {
+  const res = await fetch(`${API_BASE}/models`, { signal });
   if (!res.ok) {
     throw new Error(`GET /models failed (${res.status})`);
   }
   const data = (await res.json()) as { models?: ModelOption[] };
   return Array.isArray(data.models) ? data.models : [];
+}
+
+export async function fetchSamples(signal?: AbortSignal): Promise<SampleEntry[]> {
+  const res = await fetch(`${API_BASE}/samples`, { signal });
+  if (!res.ok) {
+    throw new Error(`GET /samples failed (${res.status})`);
+  }
+  const data = (await res.json()) as { samples?: SampleEntry[] };
+  return Array.isArray(data.samples) ? data.samples : [];
 }
 
 function normalizeErrorCode(code: string | undefined): ErrorCode {
@@ -164,64 +167,35 @@ export function analyzeRecording(
   });
 }
 
-async function probeAudioUrl(url: string, signal?: AbortSignal): Promise<string | null> {
-  try {
-    const res = await fetch(url, { method: "HEAD", signal });
-    if (!res.ok) return null;
-    const ct = (res.headers.get("Content-Type") || "").toLowerCase();
-    if (ct.includes("text/html")) return null;
-    return url;
-  } catch {
-    return null;
+export function resolveApiUrl(pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
   }
-}
-
-export async function detectAvailableSamples(signal?: AbortSignal): Promise<SampleEndpoints> {
-  const [apiReal, apiCloned] = await Promise.all([
-    probeAudioUrl(`${API_BASE}/samples/real`, signal),
-    probeAudioUrl(`${API_BASE}/samples/cloned`, signal),
-  ]);
-
-  if (apiReal && apiCloned) {
-    const exampleUrl = await probeAudioUrl("/samples/example-hindi.wav", signal);
-    return { realUrl: apiReal, clonedUrl: apiCloned, exampleUrl };
-  }
-
-  const [devReal, devCloned, devExample] = await Promise.all([
-    probeAudioUrl("/samples/real-hindi.m4a", signal),
-    probeAudioUrl("/samples/cloned-hindi.wav", signal),
-    probeAudioUrl("/samples/example-hindi.wav", signal),
-  ]);
-
-  return {
-    realUrl: apiReal ?? devReal,
-    clonedUrl: apiCloned ?? devCloned,
-    exampleUrl: devExample,
-  };
+  const suffix = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  return `${API_BASE}${suffix}`;
 }
 
 export async function fetchSampleFile(
-  url: string,
-  filename: string,
+  sample: Pick<SampleEntry, "url" | "id" | "media_type">,
   signal?: AbortSignal,
 ): Promise<File> {
-  const res = await fetch(url, { signal });
+  const res = await fetch(resolveApiUrl(sample.url), { signal });
   if (!res.ok) {
-    throw new ApiRequestError(
-      "unknown",
-      "Something went wrong on our side. Try another file or try again later.",
-      false,
-    );
-  }
-  const ct = (res.headers.get("Content-Type") || "").toLowerCase();
-  if (ct.includes("text/html")) {
-    throw new ApiRequestError(
-      "unknown",
-      "Something went wrong on our side. Try another file or try again later.",
-      false,
-    );
+    let message = "Something went wrong on our side. Try another file or try again later.";
+    let code: ErrorCode = "unknown";
+    try {
+      const body = (await res.json()) as { detail?: { code?: string; message?: string } };
+      if (body?.detail?.message) {
+        message = body.detail.message;
+        code = normalizeErrorCode(body.detail.code);
+      }
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiRequestError(code, message, false);
   }
   const blob = await res.blob();
-  const mime = ct || blob.type || "audio/wav";
-  return new File([blob], filename, { type: mime });
+  const mime = res.headers.get("Content-Type") || sample.media_type || blob.type || "audio/wav";
+  const ext = mime.includes("flac") ? "flac" : mime.includes("mp4") ? "m4a" : "wav";
+  return new File([blob], `zigard-sample-${sample.id}.${ext}`, { type: mime });
 }

@@ -687,6 +687,10 @@ input {
   margin-top: var(--space-3);
 }
 
+.sample-credit {
+  margin-top: var(--space-3);
+}
+
 /* Model picker footer */
 .model-footer {
   display: flex;

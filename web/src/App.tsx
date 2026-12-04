@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   analyzeRecording,
   ApiRequestError,
-  detectAvailableSamples,
   fetchModels,
   fetchSampleFile,
-  type SampleEndpoints,
+  fetchSamples,
 } from "./api";
 import { decodeWaveformPeaks } from "./audio";
 import { AnalyzingView } from "./components/AnalyzingView";
@@ -14,18 +13,29 @@ import { LandingView } from "./components/LandingView";
 import { NavBar } from "./components/NavBar";
 import { ResultView } from "./components/ResultView";
 import {
-  EXAMPLE_CALL_NAME,
-  EXAMPLE_CALL_PEAKS,
-  EXAMPLE_CALL_RESULT,
-  SAMPLE_CLONED_NAME,
-  SAMPLE_REAL_NAME,
+  EXAMPLE_FALLBACK_CREDIT,
+  EXAMPLE_FALLBACK_PEAKS,
+  EXAMPLE_FALLBACK_RESULT,
 } from "./sampleData";
-import type { AnalyzeResponse, AppErrorState, ModelOption, PeakPair } from "./types";
+import type { AnalyzeResponse, AppErrorState, ModelOption, PeakPair, SampleEntry } from "./types";
+
+interface CachedExample {
+  result: AnalyzeResponse;
+  file: File;
+  peaks: PeakPair[] | null;
+  credit: string;
+}
 
 type ScreenState =
   | { kind: "landing" }
   | { kind: "analyzing"; fileName: string; uploadFraction: number }
-  | { kind: "result"; result: AnalyzeResponse; file: File | null; peaks: PeakPair[] | null }
+  | {
+      kind: "result";
+      result: AnalyzeResponse;
+      file: File | null;
+      peaks: PeakPair[] | null;
+      sampleCredit: string | null;
+    }
   | { kind: "error"; error: AppErrorState };
 
 export function App() {
@@ -35,17 +45,15 @@ export function App() {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [defaultModelId, setDefaultModelId] = useState<string>("");
   const [selectedModelId, setSelectedModelId] = useState<string>("");
-  const [samples, setSamples] = useState<SampleEndpoints>({
-    realUrl: null,
-    clonedUrl: null,
-    exampleUrl: null,
-  });
+  const [availableSamples, setAvailableSamples] = useState<SampleEntry[]>([]);
+  const [cachedExample, setCachedExample] = useState<CachedExample | null>(null);
   const [screen, setScreen] = useState<ScreenState>({ kind: "landing" });
   const [reanalyzing, setReanalyzing] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchModels()
+
+    fetchModels(ctrl.signal)
       .then((list) => {
         if (ctrl.signal.aborted || list.length === 0) return;
         setModels(list);
@@ -57,14 +65,32 @@ export function App() {
         // Fallback smoothly if API isn't up on initial load
       });
 
-    detectAvailableSamples(ctrl.signal)
-      .then((found) => {
-        if (!ctrl.signal.aborted) {
-          setSamples(found);
-        }
+    fetchSamples(ctrl.signal)
+      .then(async (entries) => {
+        if (ctrl.signal.aborted) return;
+        const avail = entries.filter((entry) => entry.available);
+        setAvailableSamples(avail);
+
+        const clonedSample = avail.find((entry) => entry.id === "cloned");
+        if (!clonedSample) return;
+
+        const sampleFile = await fetchSampleFile(clonedSample, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        const [peaks, result] = await Promise.all([
+          decodeWaveformPeaks(sampleFile),
+          analyzeRecording(sampleFile, undefined, undefined, ctrl.signal),
+        ]);
+        if (ctrl.signal.aborted) return;
+
+        setCachedExample({
+          result,
+          file: sampleFile,
+          peaks,
+          credit: clonedSample.credit,
+        });
       })
       .catch(() => {
-        // Sample buttons remain hidden when unavailable
+        // Keep static fallback for landing strip and hide sample buttons if unreachable
       });
 
     return () => ctrl.abort();
@@ -112,6 +138,7 @@ export function App() {
       ctrl: AbortController,
       modelIdOverride?: string,
       keepResultWhileRunning = false,
+      sampleCredit: string | null = null,
     ) => {
       const modelToUse = modelIdOverride ?? (selectedModelId || undefined);
       if (keepResultWhileRunning) {
@@ -139,7 +166,7 @@ export function App() {
 
         setSelectedModelId(result.model.id);
         setReanalyzing(false);
-        setScreen({ kind: "result", result, file, peaks });
+        setScreen({ kind: "result", result, file, peaks, sampleCredit });
       } catch (err) {
         if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
           return;
@@ -172,11 +199,22 @@ export function App() {
   );
 
   const runAnalysis = useCallback(
-    (file: File, modelIdOverride?: string, keepResultWhileRunning = false) => {
+    (
+      file: File,
+      modelIdOverride?: string,
+      keepResultWhileRunning = false,
+      sampleCredit: string | null = null,
+    ) => {
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
-      return runAnalysisWithController(file, ctrl, modelIdOverride, keepResultWhileRunning);
+      return runAnalysisWithController(
+        file,
+        ctrl,
+        modelIdOverride,
+        keepResultWhileRunning,
+        sampleCredit,
+      );
     },
     [runAnalysisWithController],
   );
@@ -188,18 +226,30 @@ export function App() {
     }
   };
 
-  const handleRunSample = async (url: string | null, filename: string) => {
-    if (!url) return;
+  const handleRunSample = async (sample: SampleEntry) => {
+    if (sample.id === "cloned" && cachedExample) {
+      pushResultUrl();
+      setSelectedModelId(cachedExample.result.model.id);
+      setScreen({
+        kind: "result",
+        result: cachedExample.result,
+        file: cachedExample.file,
+        peaks: cachedExample.peaks,
+        sampleCredit: cachedExample.credit,
+      });
+      return;
+    }
+
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
 
     pushResultUrl();
-    setScreen({ kind: "analyzing", fileName: filename, uploadFraction: 0 });
+    setScreen({ kind: "analyzing", fileName: sample.label, uploadFraction: 0 });
     try {
-      const sampleFile = await fetchSampleFile(url, filename, ctrl.signal);
+      const sampleFile = await fetchSampleFile(sample, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      await runAnalysisWithController(sampleFile, ctrl);
+      await runAnalysisWithController(sampleFile, ctrl, undefined, false, sample.credit);
     } catch (err) {
       if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
         return;
@@ -221,34 +271,31 @@ export function App() {
 
   const handleOpenExampleResult = () => {
     abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
     pushResultUrl();
-    setSelectedModelId(EXAMPLE_CALL_RESULT.model.id);
+    if (cachedExample) {
+      setSelectedModelId(cachedExample.result.model.id);
+      setScreen({
+        kind: "result",
+        result: cachedExample.result,
+        file: cachedExample.file,
+        peaks: cachedExample.peaks,
+        sampleCredit: cachedExample.credit,
+      });
+      return;
+    }
+
+    setSelectedModelId(EXAMPLE_FALLBACK_RESULT.model.id);
     setScreen({
       kind: "result",
-      result: EXAMPLE_CALL_RESULT,
+      result: EXAMPLE_FALLBACK_RESULT,
       file: null,
-      peaks: EXAMPLE_CALL_PEAKS,
+      peaks: EXAMPLE_FALLBACK_PEAKS,
+      sampleCredit: EXAMPLE_FALLBACK_CREDIT,
     });
-
-    if (!samples.exampleUrl) return;
-    fetchSampleFile(samples.exampleUrl, EXAMPLE_CALL_NAME, ctrl.signal)
-      .then(async (exFile) => {
-        if (ctrl.signal.aborted) return;
-        const peaks = await decodeWaveformPeaks(exFile);
-        if (ctrl.signal.aborted) return;
-        setScreen((curr) =>
-          curr.kind === "result" && curr.result === EXAMPLE_CALL_RESULT
-            ? { ...curr, file: exFile, peaks: peaks ?? curr.peaks }
-            : curr,
-        );
-      })
-      .catch(() => {
-        // Precomputed result and waveform render even if sample fetch fails
-      });
   };
+
+  const exampleResult = cachedExample?.result ?? EXAMPLE_FALLBACK_RESULT;
+  const examplePeaks = cachedExample?.peaks ?? EXAMPLE_FALLBACK_PEAKS;
 
   return (
     <div className="app-shell">
@@ -272,12 +319,12 @@ export function App() {
       <main className="site-main">
         {screen.kind === "landing" && (
           <LandingView
-            hasRealSample={Boolean(samples.realUrl)}
-            hasClonedSample={Boolean(samples.clonedUrl)}
+            availableSamples={availableSamples}
+            exampleResult={exampleResult}
+            examplePeaks={examplePeaks}
             onPickFile={openFilePicker}
             onDropFile={(f) => void runAnalysis(f)}
-            onRunRealSample={() => void handleRunSample(samples.realUrl, SAMPLE_REAL_NAME)}
-            onRunClonedSample={() => void handleRunSample(samples.clonedUrl, SAMPLE_CLONED_NAME)}
+            onRunSample={(sample) => void handleRunSample(sample)}
             onOpenExampleResult={handleOpenExampleResult}
           />
         )}
@@ -291,13 +338,14 @@ export function App() {
             result={screen.result}
             file={screen.file}
             peaks={screen.peaks}
+            sampleCredit={screen.sampleCredit}
             models={models}
             selectedModelId={selectedModelId || screen.result.model.id}
             reanalyzing={reanalyzing}
             onChangeModel={(nextModel) => {
               if (screen.file) {
                 setSelectedModelId(nextModel);
-                void runAnalysis(screen.file, nextModel, true);
+                void runAnalysis(screen.file, nextModel, true, screen.sampleCredit);
               }
             }}
           />
