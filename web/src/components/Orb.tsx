@@ -43,6 +43,16 @@ export function Orb({ onReady, reveal = 1, chips = true, className = "", style, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // keyboard focus stops the drift where the seam is, so the announced value matches the screen
+  // and the first arrow press moves one step from there (not from the drift's moving target)
+  const onFocus = () => {
+    const o = orb.current;
+    if (!o || o.user) return;
+    o.user = true;
+    o.seamTarget = o.seam;
+    setSeamPct(Math.round(o.seam * 100));
+  };
+
   const onKey = (e: KeyboardEvent) => {
     const o = orb.current;
     if (!o || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
@@ -62,7 +72,7 @@ export function Orb({ onReady, reveal = 1, chips = true, className = "", style, 
         ? { "aria-hidden": true }
         : fallback
         ? { role: "img", "aria-label": label }
-        : { role: "slider", tabIndex: 0, "aria-label": `${label} Use the left and right arrow keys to move the line between them.`, "aria-valuemin": 8, "aria-valuemax": 92, "aria-valuenow": seamPct, "aria-valuetext": `${seamPct}% real voice`, onKeyDown: onKey })}
+        : { role: "slider", tabIndex: 0, "aria-label": `${label} Use the left and right arrow keys to move the line between them.`, "aria-valuemin": 8, "aria-valuemax": 92, "aria-valuenow": seamPct, "aria-valuetext": `${seamPct}% real voice`, onKeyDown: onKey, onFocus })}
     >
       {fallback ? <div className="orb-still" aria-hidden="true" /> : <canvas ref={canvas} aria-hidden="true" />}
       {chips && (
