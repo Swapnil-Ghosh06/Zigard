@@ -1,6 +1,6 @@
 # Zigard Model Card
 
-> **Status:** **Zigard v1** (`runs/2026-12-02-xlsr-head-v1`), trained on `data/manifests/hindi_v2.csv` (Kathbath + FLEURS Hindi reals, 16-bit preprocessing `PREPROCESS_VERSION = 2`). Research prototype only; **non-commercial licence limits apply**.
+> **Status:** **Zigard 2** (`v2`, default run `runs/2026-12-03-xlsr-head-v2-v4`), trained on `data/manifests/hindi_v4.csv` across `clean`, `g711_mulaw`, and `opus_nb` (`PREPROCESS_VERSION = 2`) and calibrated on validation real Hindi calls (`g711_mulaw`). Research prototype only; **non-commercial licence limits apply** (`IndicSynth` and `MLAAD` are `CC BY-NC 4.0`). **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c`) trains only on commercial-permitted sources and is the path for a commercial product.
 >
 > **Product naming:** Display names use versioned tiers while keeping internal API IDs (`v1`, `v2`, `v2c`) and run folders unchanged — **Zigard 1** (`v1`), **Zigard 2 Preview** (`v2` F13), **Zigard 2** (`v2` current default, F21), and **Zigard 2 Open** (`v2c`, licence-clean commercial-data tier); next milestones: **Zigard 2.5**, then **Zigard 3**.
 >
@@ -10,48 +10,110 @@
 
 ## Model Details
 
-- **Model name:** Zigard (`v1`: frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`)
+- **Default model:** **Zigard 2** (`v2`: `runs/2026-12-03-xlsr-head-v2-v4`, frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`). Also served via `GET /models`: **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c`) and **Zigard 1** (`v1`, `runs/2026-12-02-xlsr-head-v1`).
 - **Task:** Binary voice anti-spoofing / deepfake detection for Indian phone-call audio (`1` = cloned/synthetic, `0` = real `bonafide`; higher logit = more likely cloned).
 - **Architecture:**
-  - **Encoder (frozen):** `facebook/wav2vec2-xls-r-300m` (~300M parameters, Apache 2.0), keeping all **25** hidden states (CNN output + 24 Transformer layers), pooled over time as `mean || std` (`2048-D` per layer).
+  - **Encoder (frozen):** `facebook/wav2vec2-xls-r-300m` (~300M parameters, Apache-2.0), keeping all **25** hidden states (CNN output + 24 Transformer layers), pooled over time as `mean || std` (`2048-D` per layer).
   - **Trainable head (`LayerWeightedHead`):** `524,826` trainable parameters — softmax layer weights (`25`), `Linear(2048, 256)` + `ReLU` + `Dropout(0.2)` + `Linear(256, 1)`, plus training-set per-`(layer, dim)` standardization buffers (`102,400` values).
-- **Input preprocessing (`zigard.data.audio.load_clip`):** Mono `16 kHz` `float32`, quantised to 16-bit (`quantize_16bit`, `PREPROCESS_VERSION = 2`) before resampling, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~`6.7 kHz`), peak-normalised to `0.95`, evaluated on **onset-aligned 4 s crops** (`clips < 4.0 s` post-trim dropped from manifests; training adds random crop offsets + random phone codec per epoch).
-- **Output:** Uncalibrated real-valued fake-likelihood logit (`scores` are not probabilities yet; calibrated operating thresholds/verdicts are planned in `F18`).
+- **Input preprocessing (`zigard.data.audio.load_clip`):** Mono `16 kHz` `float32`, quantised to 16-bit (`quantize_16bit`, `PREPROCESS_VERSION = 2`) before resampling, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~`6.7 kHz`), peak-normalised to `0.95`. Training crops onset-aligned or random-offset **4 s** windows across `clean`, `g711_mulaw`, and `opus_nb` (`clips < 4.0 s` post-trim dropped from manifests).
+- **Inference & calibration (`zigard.predict`):** Whole calls (`>= 1 s` speech after trimming, up to 10 min in the HTTP service / 60 min in `zigard.predict`) are scored on non-overlapping 4 s speech windows using the maximum window logit. Thresholds in `calibration.json` are fit on validation real Hindi calls (`1,453` clips under `g711_mulaw`, 90th/99th percentiles) to produce three plain-language verdicts: `likely real`, `unsure`, or `likely cloned` (`zigard.service` exposes verdicts, explanations, and suspicious `m:ss-m:ss` ranges without raw scores).
 
 ---
 
 ## Intended Use & Out-of-Scope Uses
 
 ### Intended Use
-- Research benchmarking and portfolio evaluation of synthetic voice detection across realistic telephony codecs (`clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`), including generalisation to **unseen cloning architectures**.
-- Target languages: **Hindi** (`v0`/`v1`), with **Indian English** (`Svarah`, `F16`) planned next.
+- Research benchmarking, telephony testing (`clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`), and human-reviewed fraud triage prototypes on **Hindi** calls, including evaluation on **unseen cloning architectures**.
+- **Commercial product path:** **Zigard 2 Open** (`v2c`), which excludes `CC BY-NC 4.0` datasets.
 
 ### Out-of-Scope / Prohibited Uses
-- **Commercial or paid deployment:** Prohibited under the `CC BY-NC 4.0` licences of IndicSynth and MLAAD. A commercial release requires retraining solely on permissively licensed data.
-- **Automated decision-making about people:** Do **not** use uncalibrated research logits to block accounts, deny banking access, or accuse callers without human verification and domain calibration.
-- **Other languages or live PSTN/AMR calls:** Not trained or evaluated on non-Hindi speech yet, nor tested against mobile AMR-NB/AMR-WB codecs.
+- **Commercial deployment of Zigard 2 (`v2`), Zigard 2 Preview (`v2` F13), or Zigard 1 (`v1`):** Prohibited under the `CC BY-NC 4.0` licences of **IndicSynth** and **MLAAD**. Only **Zigard 2 Open** (`v2c`) trains solely on commercial-permitted data (`docs/licences.md`).
+- **Automated decision-making about people:** Do **not** use Zigard as the sole basis to block accounts, freeze funds, deny banking access, or accuse callers. Always require human verification or secondary verification (e.g., hanging up and calling back on a known number).
+- **Non-Hindi speech or unseen PSTN codecs without calibration:** Trained on Hindi only; Indian English yields ~18.2% `"can't tell"` on clean uploads. Mobile AMR-NB/AMR-WB codecs are not tested (`opencore-amr` unavailable in `ffmpeg`).
 
 ---
 
-## Training & Evaluation Data (`data/manifests/hindi_v2.csv`)
+## Training & Evaluation Data (`data/manifests/hindi_v4.csv`)
 
-| Dataset | Role | Clips (`v1`) | Licence | Commercial OK |
-|---|---|---:|---|---|
-| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | `3,361` unique | `CC0` / `CC BY 4.0` | Yes (with attribution) |
-| **FLEURS** (Google, `hi_in`) | Real (`bonafide`, added in `F12`) | `2,751` unique | `CC BY 4.0` | Yes (with attribution) |
-| **IndicSynth** (Hindi) | Fakes (`xtts_v2` train/test; `freevc24` held-out) | `1,855` unique | `CC BY-NC 4.0` | **No** |
-| **MLAAD v9** (`fake/hi/`) | Fakes (`5` seen + `4` held-out TTS tools) | `7,879` unique | `CC BY-NC 4.0` | **No** |
+`hindi_v4.csv` contains `36,232` rows across `3,748` speakers (`14,531` train: `8,605` real / `5,926` fake; `2,453` val: `1,453 / 1,000`; `7,926` test: `6,395 / 1,531`; `11,322` `test_unseen`: `6,395 / 4,927`). Evaluation mirrors the `6,395` test real clips against `4,125` fair `test_unseen` fake clips (excluding `mlaad/OmniVoice`, which was seen by earlier heads `v1` and `v2` F13) or `4,927` total `test_unseen` fake clips:
 
-- **Speaker & system isolation:** No Kathbath/IndicSynth speaker appears in more than one split; MLAAD text-file speaker groups stay disjoint across splits; FLEURS splits map 1-to-1 (`train`, `validation` → `val`, `test` → `test` + `test_unseen`).
-- **Held-out cloning systems (`test_unseen` only):** `freevc24` (VC), `mlaad/IndicF5`, `mlaad/VoxCPM2`, `mlaad/Voxtral`, and `mlaad/tts_models_multilingual_multi-dataset_bark`.
+| Dataset / Tool | Role | Used by Zigard 2 (`v2`) | Used by Zigard 2 Open (`v2c`) | Licence | Commercial OK |
+|---|---|---|---|---|---|
+| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | `CC0` / `CC BY 4.0` | Yes (with attribution) |
+| **FLEURS** (Google, `hi_in`) | Real (`bonafide`) | Yes | Yes | `CC BY 4.0` | Yes (with attribution) |
+| **IndicVoices** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | `CC BY 4.0` (no redistribution) | Yes (with attribution) |
+| **Lahaja** (AI4Bharat, Hindi) | Real (`bonafide`, `test` / `test_unseen` only) | Test only | Test only | `CC BY 4.0` / `MIT` *(see `licences.md`)* | Test only |
+| **Indic Parler-TTS** (AI4Bharat) | Self-generated fakes (`train`/`val`/`test`) | Yes | Yes | `Apache-2.0` | Yes |
+| **Chatterbox Multilingual** (Resemble AI) | Self-generated fakes (`train`/`val`/`test`, PerTh kept) | Yes | Yes | `MIT` | Yes |
+| **OpenVoice V2** (MyShell AI) | Self-generated fakes (`train`/`val`/`test`, `wavmark` kept) | Yes | Yes | `MIT` | Yes |
+| **IndicF5** (AI4Bharat, `indicf5_own`) | Self-generated fakes (`test_unseen` only) | Test only | Test only | *(see `licences.md`)* | Test only |
+| **IndicSynth** (Hindi) | Fakes (`xtts_v2` train/val/test; `freevc24` `test_unseen`) | Yes | **Excluded** | `CC BY-NC 4.0` | **No** |
+| **MLAAD v9** (`fake/hi/`) | Fakes (`Indri-TTS`, `Ringg Squirrel`, `Veena`, `Voxtral`, `xtts_v2` train/val/test; `OmniVoice`, `IndicF5`, `VoxCPM2`, `bark` `test_unseen`) | Yes | **Excluded** | `CC BY-NC 4.0` | **No** |
+
+- **Speaker & system isolation:** No speaker appears in two splits; held-out `test_unseen` tools (`freevc24`, `indicf5_own`, `mlaad/IndicF5`, `mlaad/OmniVoice`, `mlaad/VoxCPM2`, `mlaad/bark`) never appear in `Zigard 2` or `Zigard 2 Open` training.
+- **Svarah** (AI4Bharat, Indian English, `CC BY 4.0`) was used as a **test-only** real-world check in F22 (never in training).
 
 ---
 
-## Quantitative Evaluation (`Zigard v1`)
+## Quantitative Evaluation: Zigard 2 (`v2`) & Zigard 2 Open (`v2c`)
 
-### 1. Seen vs. Held-Out Cloners (`hindi_v2.csv`, Zigard v1 vs. `v0` & Zero-Shot AASIST on `hindi_v1.csv`)
+Full comparison tables: [docs/results/f21-results.md](results/f21-results.md).
 
-| Split | Condition | AASIST EER (`hindi_v1`, %) | Zigard v0 EER (`hindi_v1`, %) | Zigard v1 EER (`hindi_v2`, %) | Zigard v1 FPR@5%FNR (%) |
+### 1. Fair 4-Head Comparison (`hindi_v4.csv`, `clean / g711_mulaw / opus_nb`)
+
+| Split / System | Condition | Zigard 1 (`v1`) EER (%) | Zigard 2 Preview (`v2` F13) EER (%) | **Zigard 2 (`v2` F21)** EER (%) | **Zigard 2 Open (`v2c`)** EER (%) | Zigard 2 `FPR@5%FNR` (%) |
+|---|---|---:|---:|---:|---:|---:|
+| `val` (all) | `clean` / `g711_mulaw` | 10.19 / 10.60 | 4.81 / 5.18 | **0.20 / 0.29** | 5.30 / 5.91 | **0.00 / 0.00** |
+| `test` (seen tools, incl. Voxtral) | `clean` / `g711_mulaw` / `opus_nb` | 10.06 / 10.71 / 10.83 | 6.07 / 6.79 / 6.66 | **0.07 / 0.14 / 0.39** | 6.27 / 7.25 / 7.25 | **0.00 / 0.00 / 0.00** |
+| **`test_unseen` (excl. OmniVoice)** | `clean` / `g711_mulaw` / `opus_nb` | 11.81 / 12.85 / 13.60 | 3.91 / 4.70 / 5.82 | **3.39 / 3.64 / 4.63** | 6.01 / 6.74 / 8.68 | **2.00 / 2.33 / 4.22** |
+| `mlaad/OmniVoice` (`test_unseen` for `v2`/`v2c`) | `clean` / `g711_mulaw` / `opus_nb` | 1.52 / 1.88 / 2.86 | 0.24 / 0.23 / 0.37 | **0.47 / 0.63 / 1.12** | 1.37 / 2.00 / 2.87 | — |
+| `mlaad/Voxtral` (seen by `v2` F21 only) | `clean` / `g711_mulaw` / `opus_nb` | 38.02 / 39.60 / 40.63 | 24.18 / 32.29 / 30.74 | **0.00 / 0.07 / 0.52** | 25.82 / 34.60 / 33.04 | — |
+| `mlaad/Voxtral` (LOTO, **never seen** by `v2`) | `clean` / `g711_mulaw` / `opus_nb` | — | — | **26.38 / 37.36 / 38.93** | — | 59.09 / 82.46 / 84.83 |
+| `indicf5_own` (`test_unseen`, regression in `v2`) | `clean` / `g711_mulaw` / `opus_nb` | 25.68 / 25.03 / 24.29 | **5.67 / 5.88 / 6.82** | 8.20 / 7.94 / 8.63 | 9.80 / 9.77 / 11.18 | 12.43 / 10.02 / 11.79 |
+
+- **Per-real-source false-alarm rate at validation 5%-FNR threshold (`Zigard 2`):** **`0.00%`** `FPR@val_thr` across all four real sources (`fleurs`, `indicvoices`, `kathbath`, and unseen `lahaja`) on both `clean` and `g711_mulaw`.
+- **Whole-call check (`90` simulated `~60 s` `g711_mulaw` calls):**
+  - **Zigard 2 (`v2`):** **`0/20`** real calls flagged `likely cloned` (`0/20` `unsure`; worst real call `87.31%`), and **`70/70` (`100%`)** fake calls caught as `likely cloned` (`0` misses / `0` unsures across `mlaad/Voxtral` and all 6 held-out tools).
+  - **Zigard 2 Open (`v2c`):** **`0/20`** real calls flagged `likely cloned` (`0/20` `unsure`; worst real call `88.91%`), and **`65/70`** fake calls caught (`mlaad/Voxtral`: `5` cloned, `3` unsure, `2` real; `60/60` on the other 6 tools).
+
+### 2. Zigard 2 Open (`v2c`, Commercial-Data Tier)
+
+- **Run directory:** `runs/2026-12-03-xlsr-head-v2c` (`head.pt` SHA-256 `26278283ce2f...`, byte-identical to `runs/2026-12-03-xlsr-head-v2c-v4` because `--commercial-only` masks out all `9,734` non-commercial `IndicSynth` and `MLAAD` rows).
+- **Licence status:** Trained exclusively on commercial-permitted sources (`Kathbath`, `FLEURS`, `IndicVoices`, plus self-generated fakes from `Indic Parler-TTS`, `Chatterbox Multilingual`, and `OpenVoice V2`). Suitable as the foundation for commercial deployment, subject to upstream attribution requirements (`docs/licences.md`).
+- **Trade-offs vs. Zigard 2 (`v2`):** Achieves **`0/20`** real false alarms on `~60 s` Hindi pseudo-calls and **`6.01% / 6.74% / 8.68%`** EER (`8.44% / 10.57% / 18.50%` `FPR@5%FNR`) on fair `test_unseen` (`excl. OmniVoice`), but remains weak on `mlaad/Voxtral` (**`25.82% / 34.60% / 33.04%`** EER; misses/unsure on `5/10` Voxtral calls) because it cannot train on `CC BY-NC` MLAAD data.
+
+### 3. Real-World Recording Checks (`F22`, Zigard 2)
+
+False-alarm rates on **real speakers** (`800` Hindi test clips under simulated everyday recording conditions + `400` real Indian-English clips from Svarah, never trained on):
+
+| Recording Condition | Called Cloned (`likely_cloned`) | Can't Tell (`unsure`) |
+|---|---:|---:|
+| Hindi, uploaded as is | 2.2% | 6.5% |
+| Hindi, phone voice memo (AAC) | 1.5% | 8.1% |
+| Hindi, **noise suppression** | **4.1%** | 10.0% |
+| Hindi, browser recorder (EQ + NS + AGC + MP3) | 3.6% | 9.6% |
+| Indian English, uploaded as is | 3.5% | **18.2%** |
+| Indian English, one-minute calls | 2.0% | 14.0% |
+
+---
+
+## Known Failures, Caveats & Limitations
+
+1. **Brand-new unseen cloning tools can slip through:** When `mlaad/Voxtral` is held out completely from training (LOTO), **Zigard 2** scores **`26.38% / 37.36% / 38.93%` EER** (`59.09% / 82.46% / 84.83%` `FPR@5%FNR`), showing that unseen new architectures outside training still miss ~26–39% at EER ([docs/results/f21-results.md](results/f21-results.md)).
+2. **Known regression on `indicf5_own`:** Adding `mlaad/Voxtral` to training raised held-out `indicf5_own` EER from `5.67%–6.82%` (**Zigard 2 Preview**) to **`7.94%–8.63%`** (**Zigard 2**; `7.5%–10.2%` across 3 seeds), though all `10/10` `indicf5_own` `~60 s` pseudo-calls were still caught.
+3. **Browser noise suppression & Indian English:** Browser-style noise suppression nearly doubles false `"cloned"` answers on real Hindi clips (**4.1%** vs. **2.2%** baseline), and Indian English comes back `"can't tell"` **18.2%** of the time on clean uploads (**14.0%** on one-minute calls) because the model has no English training data (`F16` and `F22-aug` remain backlog).
+4. **Small call-level sample size:** `0/20` false alarms on `~60 s` Hindi pseudo-calls still allows a true call-level false-alarm rate up to **~14%** (95% statistical upper bound).
+5. **Non-commercial licence boundary on Zigard 2:** `IndicSynth` and `MLAAD` restrict **Zigard 2** (`v2`), **Zigard 2 Preview**, and **Zigard 1** (`v1`) to non-commercial research (`CC BY-NC 4.0`). Commercial deployments must use or build upon **Zigard 2 Open** (`v2c`). Mobile AMR-NB/WB codecs remain untested.
+
+---
+
+## Earlier Model: Zigard 1 (`v1`)
+
+> Historical record for **Zigard 1** (`runs/2026-12-02-xlsr-head-v1`), trained on `data/manifests/hindi_v2.csv` (Kathbath + FLEURS real Hindi speech; IndicSynth + MLAAD fakes; `16,958` clips).
+
+### 1. Seen vs. Held-Out Cloners (`hindi_v2.csv`, Zigard 1 vs. `v0` & Zero-Shot AASIST on `hindi_v1.csv`)
+
+| Split | Condition | AASIST EER (`hindi_v1`, %) | Zigard v0 EER (`hindi_v1`, %) | Zigard 1 EER (`hindi_v2`, %) | Zigard 1 FPR@5%FNR (%) |
 |---|---|---:|---:|---:|---:|
 | `test` (seen cloners) | Phone-channel mean (`g711_mulaw`, `opus_nb`) | 49.59 | 0.70 | **0.28** | **0.00** |
 | `test` (seen cloners) | Phone-channel mean (all 5 codecs) | — | 0.80 | **0.38** | **0.00** |
@@ -61,7 +123,7 @@
 | `test_unseen` (held-out) | `clean` | 74.68 | 6.72 | **7.12** | **10.52** |
 
 - **Seen-tool `test` EER (`runs/2026-12-02-xlsr-head-v1/metrics.csv`):** **`0.28%`** on `clean`, `g711_mulaw`, `g722`, and `opus_nb`, **`0.38%`** on `g711_alaw`, and **`0.70%`** on `g711_mulaw_noisy` (`0.00%` `FPR@5%FNR` across all 6 presets).
-- **Per-unseen-tool 5-codec phone-channel mean EER (v1):** `mlaad/IndicF5` **1.44%**, `mlaad/VoxCPM2` **2.14%**, `freevc24` **2.86%**, `mlaad/tts_models_multilingual_multi-dataset_bark` **6.00%**, **`mlaad/Voxtral` 15.81%** (`17.11%` under `opus_nb`, `16.62%` under `g711_mulaw_noisy`).
+- **Per-unseen-tool 5-codec phone-channel mean EER (Zigard 1):** `mlaad/IndicF5` **1.44%**, `mlaad/VoxCPM2` **2.14%**, `freevc24` **2.86%**, `mlaad/tts_models_multilingual_multi-dataset_bark` **6.00%**, **`mlaad/Voxtral` 15.81%** (`17.11%` under `opus_nb`, `16.62%` under `g711_mulaw_noisy`).
 - **Sanity controls:**
   - `duration_only_eer` (`data/manifests/duration_control_v2.csv`): `48.55%` (`test`, `n = 2,136`) / `37.26%` (`test_unseen`, `n = 5,725`) — clip length is at most a weak cue.
   - AASIST unpreprocessed `raw` control (`hindi_v1.csv`): `52.23%` (`test`) / `69.92%` (`test_unseen`) EER.
@@ -77,16 +139,5 @@ Evaluated on matched splits (`runs/2026-12-02-v12-before-after/before_after_wide
 | `test_unseen` | `clean` / `g711_mulaw` / `opus_nb` | `fleurs` | 9.20 / 10.46 / 11.14 | 9.20 / 10.46 / 11.14 | **7.45 / 7.74 / 8.49** | **-1.75 / -2.72 / -2.65** |
 | `test_unseen` | `clean` / `g711_mulaw` / `opus_nb` | `kathbath` | 6.72 / 7.98 / 8.29 | 6.86 / 8.02 / 8.56 | **6.69 / 7.15 / 7.72** | **-0.17 / -0.86 / -0.84** |
 
-- **`A → B` (bit depth only):** EER changed by `≤ 0.273 pp` per source (`≤ 0.276 pp` overall), ruling out 24-bit vs. 16-bit quantisation as a cue.
-- **`B → C` (three bundled changes, not separated):** `v1` combines (1) FLEURS in training, (2) the 16-bit feature cache, and (3) `val_loss` early stopping (best epoch `3`, `val_loss = 0.002108`, `val_eer = 0.00%`). Because FLEURS is a **seen** real source for `v1`, its larger `test_unseen` gain (`-1.75` to `-2.72 pp`) vs. Kathbath (`-0.17` to `-0.86 pp`) is partly expected. Seen-tool `test` EER is under `0.5%` everywhere (`0.00%–0.41%`).
-
----
-
-## Known Failures, Caveats & Limitations
-
-1. **Held-out TTS weaknesses (`mlaad/Voxtral` & `bark`) and noisy calls:** Performance degrades sharpest on `mlaad/Voxtral` (`15.81%` 5-codec phone mean EER; `17.11%` on `opus_nb`, `16.62%` on `g711_mulaw_noisy`) and `bark` (`6.00%`). Error analysis on `v0` in [04_voxtral_errors.ipynb](../notebooks/04_voxtral_errors.ipynb) shows Voxtral misses (`74.14%` FNR at the `v0` seen-test threshold `2.254`) concentrate in louder (`~ -15.7 dBFS` raw RMS), dense speech (`~9.2%` near-silence vs. `~21.9%` for caught clips).
-2. **Optimistic seen-tool validation/test metrics:** `v1` validation reached `0.00%` `val_eer` at epoch `0` and again at its best-`val_loss` checkpoint (epoch `3`), and `test` shares both real corpora (Kathbath + FLEURS) and seen cloners with training (`0.28%–0.70%` EER is optimistic relative to `test_unseen` `6.91%–8.09%`).
-3. **Bit-depth cue tested and ruled out:** Bit depth (24-bit Kathbath reals vs. 16-bit fakes) was tested and ruled out: rounding all clips to 16-bit (`PREPROCESS_VERSION = 2`) changed EER by **≤ 0.28 percentage points** across every split, preset, and real source (`zigard-v0-pp1` vs. `zigard-v0-pp2`). Preprocessing now rounds every clip to 16-bit regardless.
-4. **Uncalibrated scores & fixed 4 s window:** Thresholds shift substantially between seen cloners and `mlaad/Voxtral`; calibration (`F18`) and chunked long-audio scoring (`F19`) are pending.
-5. **Non-commercial licensing & missing mobile AMR:** `IndicSynth` and `MLAAD` restrict trained models to **non-commercial research (`CC BY-NC 4.0`)**; see [docs/licences.md](licences.md). Mobile AMR-NB/WB codecs are not yet included.
-6. **New unseen tools like Voxtral (`v2` F21 demo default):** Even though training on `mlaad/Voxtral` cuts its seen-tool `test` EER to `0.00%–0.52%`, new tools like Voxtral that were **never seen in training** still show **`26.38%–38.93%` EER** (`59.09%–84.83%` `FPR@5%FNR`) — i.e., missed ~26–39% of the time at EER — and held-out `indicf5_own` regressed from `5.67%–6.82%` to `7.94%–8.63%` EER ([docs/results/f21-results.md](results/f21-results.md)).
+- **Bit-depth cue tested and ruled out (`A → B`):** Quantising all clips to 16-bit (`PREPROCESS_VERSION = 2`) changed EER by `≤ 0.273 pp` per source (`≤ 0.276 pp` overall), ruling out 24-bit Kathbath reals vs. 16-bit fakes as a cue.
+- **Note on bundled changes (`B → C`):** Zigard 1 combined FLEURS in training, the 16-bit feature cache, and `val_loss` early stopping (epoch `3`). Error analysis on `v0` missed `mlaad/Voxtral` clips is in [04_voxtral_errors.ipynb](../notebooks/04_voxtral_errors.ipynb).
