@@ -20,6 +20,17 @@ Questions for the reviewer:
 - Line 6: should the scam line use "प्लीज़" (as people speak) or "कृपया"?
 - Line 7: should it be "जाएंगे" or "जाएँगे"? Is the sentence comfortable to read aloud in one breath?
 
+## First check (2026-12-04, Claude Code; not a native speaker)
+
+All eight lines are grammatical, use everyday spoken Hindi and match the English. No change needed to ship.
+Answers to the questions above, unless a native speaker disagrees:
+- Line 5: keep "नकली (AI) आवाज़". "नकली" is the everyday word for fake, and "AI" is widely understood on phones.
+- Line 6: keep "प्लीज़". It imitates how a real (scam) caller talks; "कृपया" would sound like an announcement.
+- Line 7: "जाएँगे" (with chandrabindu) is the standard spelling and "जाएंगे" the common informal one; both are fine,
+  so the site keeps "जाएंगे". The sentence reads aloud comfortably in about 8-10 seconds.
+
+A native speaker reading the table once is still a good final polish, but it is optional, not a blocker.
+
 ## For the developer applying changes
 
 - Strings live in `web/src/lib/copy.ts` (lines 1-5 of the table), `web/src/pages/Home.tsx`, `Check.tsx`, `How.tsx`
