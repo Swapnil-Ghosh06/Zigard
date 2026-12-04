@@ -12,6 +12,7 @@
 [![Tests](https://img.shields.io/badge/tests-233%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
 [![Model](https://img.shields.io/badge/model-XLS--R%20300M%20%2B%20small%20head-121212?style=flat-square)](docs/model-card.md)
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
+[![Licence: MIT](https://img.shields.io/badge/code-MIT-121212?style=flat-square)](LICENSE)
 [![Status](https://img.shields.io/badge/status-research%20prototype-D4157C?style=flat-square)](#-limits)
 
 **Zigard listens to a phone call and tells you, in plain words, whether the voice sounds real or cloned, and where.**<br />
@@ -368,6 +369,10 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 ## Author
 
 **Swapnil Ghosh** ([@Swapnil-Ghosh06](https://github.com/Swapnil-Ghosh06)) created Zigard: the idea and product, the data pipeline and phone-channel simulation, the cloned-voice data generated for training, the detection head trained and calibrated on their own machine, the evaluation, the API and the website. Questions, bugs and pilot enquiries: [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues).
+
+## Licence
+
+The code in this repository is released under the [MIT licence](LICENSE), © 2026 Swapnil Ghosh: anyone may use, change and share it if they keep the copyright notice. The MIT licence covers the code only. Trained models and audio are not in this repository, and anything trained on a dataset keeps that dataset's terms: **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and is for non-commercial research; **Zigard 2 Open** (`v2c`) uses only sources that allow commercial use. The datasets and upstream models keep their own licences (see [Data and licences](#-data-and-licences)).
 
 ## Built on open source
 
