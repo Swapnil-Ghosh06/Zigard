@@ -27,7 +27,7 @@ SAMPLE_CLONED = REPO_ROOT / "data" / "raw" / "indicsynth" / "hi" / "train-00001-
 
 DISCLAIMER_TEXT = (
     "Research prototype for Hindi phone-call audio, not for real-world decisions. "
-    "About 1 in 8 real calls from unseen voices may be flagged; clips under 3 s carry higher variance."
+    "Built for Hindi: English and other languages, very short clips, and browser recordings give more 'unsure' results."
 )
 
 CUSTOM_CSS = """
