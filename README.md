@@ -342,7 +342,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 ## ✦ Limits
 
 - **Brand-new cloning tools** can slip through. A tool held out of training entirely (Voxtral) still scores 26–39 % EER.
-- **Hindi first.** Indian English comes back "can't tell" about 18 % of the time. English training data is next (F16).
+- **Hindi first.** On Indian English, Zigard 2 still tells real from cloned well (4.7 % EER over phone audio, against 15 cloning tools it never saw, including ElevenLabs, Cartesia and Gemini), but its Hindi threshold misses most English clones on single clips, and real English recordings come back "can't tell" about 18 % of the time. Full-call answers caught 150 of 150 English clone calls. English training data is next (F16). [Details](docs/results/english-baseline.md).
 - **Noise suppression** in browsers and apps doubles false "cloned" answers (4.1 % vs 2.2 %). Training with those conditions is next.
 - **Small call-level sample.** 0 false alarms in 20 real calls still allows up to about 14 %.
 - **It's a check, not proof.** Don't use it as the only basis for blocking an account or accusing someone.
