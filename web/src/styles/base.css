@@ -1,5 +1,7 @@
 /* Zigard web v2: shared design system (spec: docs/superpowers/specs/2026-12-04-zigard-web-v2-design.md).
-   Colour: neutral paper + ink + ONE accent (rani pink). Verdict colours mean only real / can't tell / cloned. */
+   Colour: neutral paper + ink + ONE accent (rani pink). Verdict colours mean only real / can't tell / cloned.
+   --ink-3 (faint text) is the lightest grey that keeps 4.5:1 on paper, surface and sunk in each theme; --ink-2 sits
+   the same step above it in both themes (about 1.45:1), so secondary and faint text stay distinct. */
 @view-transition { navigation: auto; }
 
 /* Mukta (OFL, src/assets/fonts/OFL-Mukta.txt), Devanagari only. "Mukta" is cut down to the characters in the site's
@@ -12,7 +14,7 @@
 
 
 :root {
-  --paper: #F5F5F3; --surface: #FFFFFF; --sunk: #ECECE8; --ink: #121212; --ink-2: #5E5E5A; --ink-3: #8C8C86; --rule: #E1E1DC;
+  --paper: #F5F5F3; --surface: #FFFFFF; --sunk: #ECECE8; --ink: #121212; --ink-2: #52524E; --ink-3: #6B6B66; --rule: #E1E1DC;
   --accent: #D4157C; --on-accent: #FFFFFF; --accent-ink: #B8106A;
   --real: #12804B; --unsure: #8A8F98; --cloned: #E0402E;
   --ease-out: cubic-bezier(.16, 1, .3, 1); --pop: cubic-bezier(.34, 1.4, .64, 1); --quick: cubic-bezier(.4, 0, .2, 1);
@@ -21,7 +23,7 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --paper: #0F0F10; --surface: #19191B; --sunk: #141415; --ink: #F1F1EE; --ink-2: #A3A39E; --ink-3: #74746F; --rule: #2A2A2D;
+  --paper: #0F0F10; --surface: #19191B; --sunk: #141415; --ink: #F1F1EE; --ink-2: #A3A39E; --ink-3: #86867F; --rule: #2A2A2D;
   --accent: #F0479E; --accent-ink: var(--accent); --real: #3FD08A; --unsure: #9AA0AA; --cloned: #FF6A55;
   color-scheme: dark;
 }

@@ -116,11 +116,13 @@
 .story { position: relative; }
 .story-in { height: 100svh; display: grid; grid-template-columns: .9fr 1.1fr; gap: 64px; align-items: center; }
 .story-steps { list-style: none; display: grid; gap: 8px; margin-top: 36px; }
-.story-steps li { padding: 18px 20px; border-radius: 16px; border: 1px solid transparent; transition: background-color .4s, border-color .4s, opacity .4s; opacity: .45; }
-.story-steps li.on { opacity: 1; background: var(--surface); border-color: var(--rule); }
+/* steps not yet reached are dimmed by colour, not opacity, so their text still meets 4.5:1 contrast */
+.story-steps li { padding: 18px 20px; border-radius: 16px; border: 1px solid transparent; color: var(--ink-3); transition: background-color .4s, border-color .4s, color .4s; }
+.story-steps li.on { color: var(--ink); background: var(--surface); border-color: var(--rule); }
 .story-steps li .num { font: 500 13px var(--mono); color: var(--ink-3); }
 .story-steps li b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-top: 4px; }
-.story-steps li span { color: var(--ink-2); }
+.story-steps li span { transition: color .4s; }
+.story-steps li.on span { color: var(--ink-2); }
 .device { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 30px; padding: 26px; aspect-ratio: 1 / .86; overflow: hidden; box-shadow: 0 50px 90px -60px rgba(0,0,0,.5); }
 .device .callrow { display: flex; align-items: center; gap: 14px; }
 .device .ring { position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); flex: none; }
