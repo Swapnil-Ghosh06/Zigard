@@ -36,11 +36,11 @@ English + Hindi), colour only for real / unsure / cloned, no gradients, no monos
 
 ## Step 4: Antigravity builds `web/` from the spec (A22). Gradio `demo/` stays until it is reviewed.
 
-## Step 5: retrain with everyday recordings
+## Step 5: retrain with everyday recordings (backlog: deferred for deadline; English and browser recordings remain a known limit)
 Augment training with `zigard.channel.recording` conditions (cached per condition, like the phone presets), then the
 same measurement as step 1. Gets its own short plan.
 
-## F16 is needed before English works (proposal; nothing downloaded or generated yet)
+## F16 is needed before English works (backlog: deferred for deadline; English and browser recordings remain a known limit; proposal only, nothing downloaded or generated)
 Svarah shows English real speech gets "unsure" ~2-3x as often as Hindi (step 1). Adding English **reals only** would
 teach "English = real", the mirror of the current "unfamiliar = suspicious" problem, so English needs both sides:
 - **Reals:** Svarah (already on disk, CC BY 4.0), split by speaker 70 / 15 / 15 (115 speaker keys). The Svarah test
@@ -60,6 +60,10 @@ teach "English = real", the mirror of the current "unfamiliar = suspicious" prob
 - **Order:** measure MLAAD English size and time one generation batch, then ask before any download or generation.
 
 ## Ledger
+- 2026-12-04: **Step 5 and F16 moved to backlog by the user (deferred for deadline; English and browser recordings remain a known limit).** F22 closes with steps 1-3 done and step 4
+  (A22) with Antigravity. Cost: real English recordings get "unsure" ~18 % / "likely cloned" ~3.5 % of the time and
+  browser-recorded Hindi ~10 % / ~3.6 % (v2), so the app must keep saying so next to every result (the service's
+  notes and the design spec already do).
 - 2026-12-04: **Run B, Hindi test reals (800: 200 each fleurs / indicvoices / kathbath / lahaja) under simulated
   recording conditions, v2 / v1, % likely cloned | % unsure** (`runs/2026-12-04-realworld-hindi-*`; baseline
   `runs/2026-12-03-realworld-hindi-upload`): as uploaded 2.2 / 13.8 | 6.5 / 30.2; mp3_48k 2.0 / 13.0 | 7.0 / 30.5;
