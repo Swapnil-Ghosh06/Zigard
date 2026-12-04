@@ -1,6 +1,9 @@
 # Zigard Model Card
 
 > **Status:** **Zigard v1** (`runs/2026-12-02-xlsr-head-v1`), trained on `data/manifests/hindi_v2.csv` (Kathbath + FLEURS Hindi reals, 16-bit preprocessing `PREPROCESS_VERSION = 2`). Research prototype only; **non-commercial licence limits apply**.
+>
+> **Product naming:** Display names use versioned tiers while keeping internal API IDs (`v1`, `v2`, `v2c`) and run folders unchanged — **Zigard 1** (`v1`), **Zigard 2 Preview** (`v2` F13), **Zigard 2** (`v2` current default, F21), and **Zigard 2 Open** (`v2c`, licence-clean commercial-data tier); next milestones: **Zigard 2.5**, then **Zigard 3**.
+
 
 ---
 
