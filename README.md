@@ -9,7 +9,7 @@
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-121212?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![uv](https://img.shields.io/badge/uv-managed-121212?style=flat-square&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
-[![Tests](https://img.shields.io/badge/tests-233%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-234%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
 [![Model](https://img.shields.io/badge/model-XLS--R%20300M%20%2B%20small%20head-121212?style=flat-square)](docs/model-card.md)
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
 [![Licence: MIT](https://img.shields.io/badge/code-MIT-121212?style=flat-square)](LICENSE)
@@ -35,7 +35,7 @@ Zigard is built for that gap.
 <td align="center" width="25%"><h1>70 / 70</h1>cloned one-minute calls caught</td>
 <td align="center" width="25%"><h1>0 / 20</h1>real calls wrongly flagged</td>
 <td align="center" width="25%"><h1>3.6 %</h1>error on cloning tools it never trained on, over a phone line</td>
-<td align="center" width="25%"><h1>233</h1>offline tests, all passing</td>
+<td align="center" width="25%"><h1>234</h1>offline tests, all passing</td>
 </tr>
 </table>
 
@@ -197,7 +197,7 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 ```bash
 git clone https://github.com/Swapnil-Ghosh06/Zigard.git && cd Zigard
 uv sync                 # exact Python 3.12 environment from uv.lock
-uv run pytest -q        # 233 tests, offline, about 20 s
+uv run pytest -q        # 234 tests, offline, about 10 s
 ```
 
 **Check a recording from the command line**
@@ -295,7 +295,7 @@ Limits: up to 50 MB and 10 minutes, at least 1 s of speech. Errors come back as 
 ## ✦ Tests
 
 <div align="center">
-<img src=".github/readme/tests.svg" width="100%" alt="uv run pytest -q: 233 passed in 17.73 seconds across 26 test files" />
+<img src=".github/readme/tests.svg" width="100%" alt="uv run pytest -q: 234 passed in 10.51 seconds across 26 test files" />
 </div>
 
 Everything is test-first. The suite runs **offline** with synthetic audio and stub encoders: no GPU, no downloads.
@@ -303,7 +303,7 @@ Everything is test-first. The suite runs **offline** with synthetic audio and st
 | Package | Tests | What they check |
 |---|---:|---|
 | `tests/data/` | 92 | 16-bit rounding, silence trim and offsets, band-limit, manifests, **no speaker in two splits**, held-out tools only in `test_unseen`, licence masks |
-| `tests/` (core) | 40 | `predict` windowing and calibration (SHA-256 checked), every API route and error, provenance, smoke test |
+| `tests/` (core) | 41 | `predict` windowing and calibration (SHA-256 checked), every API route and error, provenance, smoke test |
 | `tests/eval/` | 34 | EER and FPR@5%FNR, per-tool breakdowns, duration-only control, call joins, leave-one-tool-out, fair comparison |
 | `tests/channel/` | 25 | Six deterministic phone presets, preset fingerprints, everyday recording conditions |
 | `tests/features/` | 23 | Batched XLS-R features, `float16` cache, per-clip failure isolation, cache provenance |
@@ -356,7 +356,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 ```text
 Zigard/
 ├── src/zigard/        service.py · predict.py · data/ · channel/ · features/ · models/ · eval/ · train/
-├── tests/             233 offline tests in 26 files
+├── tests/             234 offline tests in 26 files
 ├── scripts/           fetch, generate, build manifests, cache, train, calibrate, evaluate
 ├── web/               the website: React + TypeScript + Vite, six pre-rendered pages
 ├── notebooks/         listening, error analysis and false-alarm notebooks
