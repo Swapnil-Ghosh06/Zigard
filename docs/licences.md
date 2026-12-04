@@ -1,6 +1,6 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja and add CC BY 4.0 attribution text).  
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors and A29 English baseline sources).  
 Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [F13 design spec](superpowers/specs/2026-12-02-zigard-f13-more-tools-and-voices-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
@@ -233,6 +233,48 @@ Verified from official GitHub repositories and Hugging Face model cards on **202
    - **Evaluation-only & publishing EER numbers:** **Allowed** under Apache-2.0 (preserving attribution/licence notice).
 
 - **Rejected candidate:** `lab260/AASIST3` (<https://huggingface.co/lab260/AASIST3>) was considered and rejected because its card carries a **CC BY-NC 4.0** YAML licence (and `CC BY-NC-ND 4.0` README badge) and it trains on `mueller91/MLAAD`, which overlaps Zigard's held-out `test_unseen` data.
+
+---
+
+## English Baseline Sources (F26 / A29)
+
+Verified from primary Hugging Face cards, repository licence files, MLAAD `meta.csv` files, and publisher portals on **2026-12-04**.
+
+1. **MLAAD `fake/en` (`mueller91/MLAAD`, `data/manifests/parts/english_mlaad.csv`)**
+   - **Source URLs:** <https://huggingface.co/datasets/mueller91/MLAAD> · `LICENSE`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/LICENSE> · `NOTICE_NO_COMMERCIAL_USE.txt`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/NOTICE_NO_COMMERCIAL_USE.txt>
+   - **Licence:** **CC BY-NC 4.0** (same dataset-wide licence as `fake/hi/`). `NOTICE_NO_COMMERCIAL_USE.txt` states verbatim: *"MLAAD is released strictly for non-commercial, academic research purposes under the Creative Commons CC BY-NC 4.0 license. Any commercial use is prohibited — including model training, evaluation, hyperparameter tuning, and any other use directed toward commercial advantage or monetary compensation."*
+   - **Per-system terms:** MLAAD does **not** state separate per-system licences or grant commercial exemptions for individual generators (`meta.csv` lists only `model_name`, `architecture`, and `training_data`, which is `unknown` for 13 systems, `openai` for `OpenAI TTS-1 HD`, and `VoxBox` for `Spark-TTS-0.5B`). All **15** English systems in `data/manifests/parts/english_mlaad.csv` (`2,981` clips total, `test_unseen` evaluation only) fall under MLAAD's non-commercial **CC BY-NC 4.0** terms:
+     - `mlaad/MiniMax-Speech-2.8-Turbo` (`200` clips; `training_data=unknown`)
+     - `mlaad/kokoro` (`200`; `training_data=unknown`)
+     - `mlaad/VoxCPM2` (`200`; `training_data=unknown`)
+     - `mlaad/suno_bark` (`200`; `meta.csv` `model_name=suno/bark`, `training_data=unknown`)
+     - `mlaad/ElevenLabs-Turbo-v2.5` (`199`; `training_data=unknown`)
+     - `mlaad/Cartesia.ai (Sonic-3)` (`199`; `training_data=unknown`)
+     - `mlaad/OpenAI TTS-1 HD` (`199`; `training_data=openai`)
+     - `mlaad/Gemini-3.1-Flash-TTS` (`199`; `training_data=unknown`)
+     - `mlaad/Fish-S2-Pro` (`199`; `training_data=unknown`)
+     - `mlaad/Qwen3-TTS-12Hz-1.7B-Base` (`199`; `training_data=unknown`)
+     - `mlaad/Spark-TTS-0.5B` (`199`; `training_data=VoxBox`)
+     - `mlaad/OmniVoice` (`199`; `training_data=unknown`)
+     - `mlaad/f5-tts` (`197`; `training_data=unknown`)
+     - `mlaad/ElevenLabs-v3` (`196`; `training_data=unknown`)
+     - `mlaad/Microsoft VibeVoice Large` (`196`; `training_data=['unknown']`)
+
+2. **F5-TTS (`SWivid/F5-TTS`) — candidate own English cloning tool**
+   - **Source URLs:** <https://huggingface.co/SWivid/F5-TTS> (`README.md`: <https://huggingface.co/SWivid/F5-TTS/raw/main/README.md>) · GitHub <https://github.com/SWivid/F5-TTS> (`LICENSE`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/LICENSE>, `README.md`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/README.md>)
+   - **Code licence:** **MIT** (GitHub `LICENSE` and `README.md`: *"Our code is released under MIT License."*).
+   - **Pretrained weights licence:** **CC BY-NC 4.0** (Hugging Face card YAML `license: cc-by-nc-4.0`, `datasets: amphion/Emilia-Dataset`; GitHub `README.md`: *"The pre-trained models are licensed under the CC-BY-NC license due to the training data Emilia, which is an in-the-wild dataset."*).
+   - **Allowed use in Zigard:** **English clones made with F5-TTS weights can only go into Zigard 2 (non-commercial), never into Zigard 2 Open.**
+
+3. **`SPRINGLab/IndicTTS-English` — candidate second Indian-English real source**
+   - **Source URLs checked:** <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English> (`README.md`: <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English/raw/main/README.md>) and IIT Madras portal <https://www.iitm.ac.in/donlab/indictts/database>
+   - **Findings:** The Hugging Face dataset card (`README.md`) states **no licence** (no YAML `license:` tag and no body text). Direct fetches of the original IIT Madras database page (`https://www.iitm.ac.in/donlab/indictts/database`) returned HTTP `200 OK` headers but timed out (`0` body bytes received) on **2026-12-04**.
+   - **Verdict:** **licence unverified (IIT Madras portal unreachable on 2026-12-04); treat as unusable until confirmed.**
+
+4. **`skbose/indian-english-nptel-v0` — candidate second Indian-English real source**
+   - **Source URLs checked:** <https://huggingface.co/datasets/skbose/indian-english-nptel-v0> (`README.md`: <https://huggingface.co/datasets/skbose/indian-english-nptel-v0/raw/main/README.md>) and original publisher NPTEL <https://nptel.ac.in/> · <https://nptel.ac.in/documents>
+   - **Findings:** The third-party Hugging Face mirror card (`README.md`) states **no licence** (no YAML `license:` tag and no attribution/redistribution text). On the original publisher's website (`https://nptel.ac.in/` and `https://nptel.ac.in/documents`, checked **2026-12-04**), NPTEL's footer states verbatim: *"Distributed under Creative Commons Attribution-NonCommercial-ShareAlike CC BY-NC-SA"*.
+   - **Verdict:** **Unusable** for commercial training (**Zigard 2 Open**, forbidden by `-NC`), and treat as **unusable** until the `-SA` (ShareAlike) impact on derived models and third-party HF mirror redistribution rights are cleared.
 
 ---
 
