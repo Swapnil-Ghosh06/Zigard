@@ -363,7 +363,7 @@ Zigard/
 └── docs/              model card, licences, results, pitch, design specs and plans
 ```
 
-Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the rules in [`AGENTS.md`](AGENTS.md): **Claude Code** owns `src/`, `tests/`, `configs/`, `scripts/`, `docs/superpowers/` and, during the redesign, `web/`. **Antigravity** owns `notebooks/` and the rest of `docs/`. Work is tracked in [`docs/TASKS.md`](docs/TASKS.md), and every commit needs a green test run.
+Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the rules in [`AGENTS.md`](AGENTS.md): **Claude Code** owns `src/`, `tests/`, `configs/`, `scripts/`, `web/` and `docs/superpowers/`. **Antigravity** owns `notebooks/` and the rest of `docs/`. Work is tracked in [`docs/TASKS.md`](docs/TASKS.md), and every commit needs a green test run.
 
 ## Author
 
