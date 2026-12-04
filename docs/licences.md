@@ -208,6 +208,34 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 
 ---
 
+## External Benchmark Detectors (F27 / A30)
+
+Verified from official GitHub repositories and Hugging Face model cards on **2026-12-04** for zero-shot evaluation-only benchmarking (no training; no weight redistribution).
+
+1. **AASIST (`clovaai/aasist`)**
+   - **Source URL:** <https://github.com/clovaai/aasist> (`LICENSE`: <https://raw.githubusercontent.com/clovaai/aasist/main/LICENSE>, `README.md`: <https://raw.githubusercontent.com/clovaai/aasist/main/README.md>)
+   - **Licence:** **MIT** (`Copyright (c) 2021-present NAVER Corp.`, verified from `LICENSE` in the repository).
+   - **Trained on:** **ASVspoof 2019 Logical Access (`LA`)** (<https://datashare.ed.ac.uk/handle/10283/3336>, licensed under **ODC-By 1.0**, derived in part from CSTR's VCTK Corpus also under **ODC-By 1.0**). Using the published `AASIST.pth` weights strictly for evaluation only does not redistribute the ASVspoof 2019 database; MIT permits running evaluation, and ODC-By 1.0 permits benchmarking and publishing metrics with attribution to CSTR / ASVspoof 2019 organizers and `clovaai/aasist`.
+   - **Evaluation-only & publishing EER numbers:** **Allowed** (with attribution).
+
+2. **`Gustking/wav2vec2-large-xlsr-deepfake-audio-classification`**
+   - **Source URL:** <https://huggingface.co/Gustking/wav2vec2-large-xlsr-deepfake-audio-classification> (`README.md`: <https://huggingface.co/Gustking/wav2vec2-large-xlsr-deepfake-audio-classification/raw/main/README.md>)
+   - **Licence:** **Apache-2.0** (model card YAML `license: apache-2.0`).
+   - **Base model chain:** The card YAML explicitly declares `base_model: alefiury/wav2vec2-large-xlsr-53-gender-recognition-librispeech` (**Apache-2.0**, fine-tuned on `librispeech_asr`), whose own Hugging Face model card (<https://huggingface.co/alefiury/wav2vec2-large-xlsr-53-gender-recognition-librispeech/raw/main/README.md>) explicitly declares `base_model: facebook/wav2vec2-xls-r-300m` (**Apache-2.0**, despite `-xlsr-53-` in `alefiury`'s repository name).
+   - **Trained on:** **not stated on card** (the card describes only *"a fine tuning for the deepfake audio classification task"* and reports evaluation results on an `ASVspoof2019` evaluation subset via Kaggle `awsaf49/asvpoof-2019-dataset`).
+   - **Evaluation-only & publishing EER numbers:** **Allowed** under Apache-2.0 (preserving attribution/licence notice).
+
+3. **`MelodyMachine/Deepfake-audio-detection-V2`**
+   - **Source URL:** <https://huggingface.co/MelodyMachine/Deepfake-audio-detection-V2> (`README.md`: <https://huggingface.co/MelodyMachine/Deepfake-audio-detection-V2/raw/main/README.md>)
+   - **Licence:** **Apache-2.0** (model card YAML `license: apache-2.0`).
+   - **Base model chain:** Declared on the cards as `mo-thecreator/Deepfake-audio-detection` (`motheecreator/Deepfake-audio-detection` in YAML, **Apache-2.0**) → `mo-thecreator/wav2vec2-base-finetuned` (**Apache-2.0**) → `facebook/wav2vec2-base` (**Apache-2.0**, pretrained on `librispeech_asr`).
+   - **Trained on:** **not stated on card** (auto-generated Trainer cards list only `datasets: audiofolder` on `MelodyMachine/Deepfake-audio-detection-V2` and `"on the None dataset"` on both upstream `mo-thecreator` checkpoints).
+   - **Evaluation-only & publishing EER numbers:** **Allowed** under Apache-2.0 (preserving attribution/licence notice).
+
+- **Rejected candidate:** `lab260/AASIST3` (<https://huggingface.co/lab260/AASIST3>) was considered and rejected because its card carries a **CC BY-NC 4.0** YAML licence (and `CC BY-NC-ND 4.0` README badge) and it trains on `mueller91/MLAAD`, which overlaps Zigard's held-out `test_unseen` data.
+
+---
+
 ## Implications for Zigard (`v1`, `v2`, and Commercial Path `v2c`)
 
 - **Commercial sources:** **Kathbath**, **FLEURS**, **IndicVoices**, **Lahaja** (test only), and our own generated fakes (`Indic Parler-TTS`, `Chatterbox Multilingual`, `OpenVoice V2`; plus **Svarah** and **ASVspoof 2019 LA**, subject to attribution and standard review where applicable).
