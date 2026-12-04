@@ -60,6 +60,16 @@ teach "English = real", the mirror of the current "unfamiliar = suspicious" prob
 - **Order:** measure MLAAD English size and time one generation batch, then ask before any download or generation.
 
 ## Ledger
+- 2026-12-04: **Run B, Hindi test reals (800: 200 each fleurs / indicvoices / kathbath / lahaja) under simulated
+  recording conditions, v2 / v1, % likely cloned | % unsure** (`runs/2026-12-04-realworld-hindi-*`; baseline
+  `runs/2026-12-03-realworld-hindi-upload`): as uploaded 2.2 / 13.8 | 6.5 / 30.2; mp3_48k 2.0 / 13.0 | 7.0 / 30.5;
+  aac_48k 2.6 / 13.2 | 6.5 / 30.5; agc 2.2 / 14.1 | 6.9 / 31.4; **noise_suppression 4.1 / 15.0 | 10.0 / 31.2**;
+  mic_eq 1.5 / 15.1 | 7.2 / 32.4; **browser_mp3 3.6 / 17.0 | 9.6 / 34.0**; phone_memo_aac 1.5 / 15.5 | 8.1 / 33.1.
+  Reading: v2 shrugs off file compression, volume control and mic tone; **noise suppression is the one recording
+  effect that hurts** (about double the false "cloned" rate), and it is part of every browser recording.
+  Language matters more: real English (Svarah) gives v2 3.5 % cloned / 18.2 % unsure as uploaded.
+  Ruling: step 5 augmentation leads with noise suppression (+ the browser composite); F16 (English) is the bigger
+  lever. Cost if wrong: `afftdn` is not WebRTC's suppressor, so real browsers may hurt more or less than measured.
 - 2026-12-03: **Run A, Svarah (Indian English, real recordings), v2 / v1, % likely cloned | % unsure:**
   400 clips as uploaded 3.5 / 5.2 | 18.2 / 31.5; through G.711 3.5 / 6.8 | 15.0 / 32.5; simulated `browser_mp3`
   5.2 / 5.5 | 18.0 / 34.5; 100 one-speaker ~60 s calls 2.0 / 3.0 | 14.0 / 34.0 (`runs/2026-12-03-realworld-svarah-*`).
