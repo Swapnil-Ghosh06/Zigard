@@ -132,3 +132,15 @@ def test_analyze_rejects_recordings_over_the_length_limit():
     app = create_app(load_predictor=lambda run: fake, duration=lambda path: 3600.0)
     r = _upload(TestClient(app))
     assert r.status_code == 413 and r.json()["detail"]["code"] == "too_long" and fake.paths == []
+
+
+def test_model_that_fails_to_load_is_a_503_not_blamed_on_the_file():
+    from zigard.predict import StaleCalibrationError
+
+    def broken(run):
+        raise StaleCalibrationError("calibration.json was made for another head.pt")
+
+    client = TestClient(create_app(load_predictor=broken, duration=lambda path: 12.0))
+    r = _upload(client)
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "model_unavailable"
+    assert "file" not in r.json()["detail"]["message"].lower() and "head.pt" not in r.json()["detail"]["message"]

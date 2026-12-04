@@ -187,16 +187,21 @@ def create_app(load_predictor: Callable[[Path], object] | None = None, duration:
                 raise _error(422, "unreadable", "We couldn't read that file as audio. Try WAV, MP3, M4A or OGG.")
             if seconds > max_seconds:
                 raise _error(413, "too_long", f"That recording is too long. The limit is {int(max_seconds // 60)} minutes.")
-            try:
-                with lock:
+            with lock:
+                try:
                     p = predictor(model)
+                except Exception:  # noqa: BLE001 - a broken model is our problem, never the uploaded file's
+                    raise _error(503, "model_unavailable",
+                                 "Zigard can't analyse recordings right now. Please try again later.")
+                try:
                     pred = p(str(path))
-            except ClipTooShortError:
-                raise _error(422, "too_short", "That recording is too short. Please use at least 1 second of speech.")
-            except NoSpeechError:
-                raise _error(422, "no_speech", "We couldn't hear any speech in that recording.")
-            except (RuntimeError, ValueError, OSError):
-                raise _error(422, "unreadable", "We couldn't read that file as audio. Try WAV, MP3, M4A or OGG.")
+                except ClipTooShortError:
+                    raise _error(422, "too_short",
+                                 "That recording is too short. Please use at least 1 second of speech.")
+                except NoSpeechError:
+                    raise _error(422, "no_speech", "We couldn't hear any speech in that recording.")
+                except (RuntimeError, ValueError, OSError):
+                    raise _error(422, "unreadable", "We couldn't read that file as audio. Try WAV, MP3, M4A or OGG.")
         return summarize(pred, p.cal, seconds, model)
 
     return app

@@ -208,7 +208,7 @@ Button presses and the drop zone respond instantly (state change, no bounce).
 | `unreadable` | "We couldn't read that file as audio. Try MP3, M4A, WAV or OGG." |
 | `too_large` / `too_long` | The API message, unchanged |
 | `empty` | "That file is empty." |
-| Service down | "Zigard isn't reachable right now. Try again in a minute." + "Try again" |
+| Service down, or `model_unavailable` | "Zigard isn't reachable right now. Try again in a minute." + "Try again" |
 
 Errors appear in place of the result, in ink with a `cloned`-coloured square mark, never as a toast. Use the API's
 `detail.message` text as-is; it is already written for people.
@@ -246,7 +246,8 @@ Buttons say what they do: "Choose a file", "Check another recording", "Play", "P
 
 `verdict` is one of `likely_real`, `unsure`, `likely_cloned`; `level` is one of `real`, `unsure`, `cloned`,
 `silence`. Errors: `{"detail": {"code": "...", "message": "..."}}` with codes `too_short`, `no_speech`,
-`unreadable`, `empty` (422), `too_large`, `too_long` (413), `unknown_model` (404). Timeline windows can overlap (the
+`unreadable`, `empty` (422), `too_large`, `too_long` (413), `unknown_model` (404), `model_unavailable` (503: show
+it like "Service down"). Timeline windows can overlap (the
 last window is the final 4 s of the recording); draw them in order and let later ones paint over.
 
 `GET /models` -> `{"models": [{"id": "v2", "label": "v2 (current)", "default": true}, ...]}`. `GET /health`.
