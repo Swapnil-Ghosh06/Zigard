@@ -1,4 +1,4 @@
-# Zigard F13 Results (`v1` vs `v2` vs `v2-commercial`)
+# Zigard F13 Results (**Zigard 1** `v1` vs **Zigard 2 Preview** `v2` vs **Zigard 2 Open** `v2c`)
 
 **Runs:** [v1 on v3](../../runs/2026-12-03-v1-on-v3-cached) · [v2 on v3](../../runs/2026-12-03-v2-on-v3-cached) · [v2c on v3](../../runs/2026-12-03-v2c-on-v3-cached) · [v2 head](../../runs/2026-12-03-xlsr-head-v2) · [v2c head](../../runs/2026-12-03-xlsr-head-v2c) · [before/after per source](../../runs/2026-12-03-f13-v1-v2-v2c) · [v2 LOTO](../../runs/2026-12-03-v2-loto) · [pseudo calls](../../runs/2026-12-03-pseudo-calls)  
 **Previous report (`v1`):** [v1-results.md](v1-results.md) · **Comparison notebook:** [f13_compare.ipynb](../../notebooks/f13_compare.ipynb) · **Licences:** [licences.md](../licences.md)
@@ -8,11 +8,11 @@
 ## Executive Summary & Plain Caveats
 
 - **Evaluation source:** Scores come from the frozen XLS-R feature cache (`scripts/score_cached.py` on `data/features/xlsr300m_v3`), verified against live `scripts/evaluate.py` (`max diff 0.002`).
-- **Preset scope:** `v2` and `v2-commercial` (`v2c`) train and score on **3 channel presets** (`clean`, `g711_mulaw`, `opus_nb`; `val` uses `clean` and `g711_mulaw`).
+- **Preset scope:** **Zigard 2 Preview** (`v2`, F13) and **Zigard 2 Open** (`v2c`) train and score on **3 channel presets** (`clean`, `g711_mulaw`, `opus_nb`; `val` uses `clean` and `g711_mulaw`).
 - **Kept tagged prompts:** **28** generated fake clips in `hindi_v3` contain a spoken `"<unintelligible>"` transcript tag (left in `hindi_v3`; tag stripping applies only to future generation).
 - **Target check (`FPR@5%FNR` goal NOT met):** `v2` achieves **`25.11%–38.76%`** `FPR@5%FNR` on `test_unseen` (`v2c`: **`32.53%–46.27%`**), missing the **`<= 5%`** target (primarily due to `mlaad/Voxtral` and conservative calibration across Lahaja accents).
 - **Headline gain on `hindi_v3`:** `v2` reduces overall `test_unseen` EER by **`6.39–7.28 pp`** vs. `v1` (`17.22%–18.54%` -> **`9.93%–12.15%`**), cuts held-out `indicf5_own` EER ~4× (`24.29%–25.68%` -> **`5.67%–6.82%`**), and cuts EER on unseen real corpora (`indicvoices` / `lahaja`) from `17.83%–23.51%` (`v1`) to **`7.78%–12.51%`**.
-- **Demo decision (`v1` kept as default):** On `80` `~60 s` `g711_mulaw` pseudo calls, `v1` flags **`0/20`** real calls (`likely cloned`) and catches **`57/60`** fake calls, whereas `v2` flags **`1/20`** real calls (Lahaja) and catches **`55/60`** fake calls (every missed/unsure fake across all models is `mlaad/Voxtral`). `v1` therefore remains the demo default, with `v2` and `v2c` selectable in the model dropdown.
+- **Demo decision (Zigard 1 `v1` kept as default):** On `80` `~60 s` `g711_mulaw` pseudo calls, **Zigard 1** (`v1`) flags **`0/20`** real calls (`likely cloned`) and catches **`57/60`** fake calls, whereas **Zigard 2 Preview** (`v2`) flags **`1/20`** real calls (Lahaja) and catches **`55/60`** fake calls (every missed/unsure fake across all models is `mlaad/Voxtral`). Zigard 1 (`v1`) therefore remained the F13 demo default, with Zigard 2 Preview (`v2`) and Zigard 2 Open (`v2c`) selectable.
 
 ---
 
@@ -114,4 +114,4 @@ Each row removes one newly added training family from train/val and evaluates th
 
 ### Demo Decision
 
-Keep **`v1` as the default** in [demo/models.py](../../demo/models.py): `v1` produces `0/20` real-call false alarms (`likely cloned`) and catches `57/60` (`0/60` `likely real` misses) on whole-call audio, whereas `v2` raises `1/20` false alarm on Lahaja and drops to `55/60` fake catches (`v2c`: `0/20` false alarms and `54/60` fake catches, useful as an optional commercial preview in the demo dropdown).
+Keep **Zigard 1** (`v1`) as the default in `demo/models.py` (the Gradio demo was retired on 2026-12-04; use the website: run the API with `uv run uvicorn zigard.service:app --port 8000` and the website with `cd web && npm install && npm run dev`, then open http://localhost:5173): Zigard 1 (`v1`) produces `0/20` real-call false alarms (`likely cloned`) and catches `57/60` (`0/60` `likely real` misses) on whole-call audio, whereas Zigard 2 Preview (`v2`) raises `1/20` false alarm on Lahaja and drops to `55/60` fake catches (Zigard 2 Open `v2c`: `0/20` false alarms and `54/60` fake catches, useful as an optional commercial preview in the demo dropdown).
