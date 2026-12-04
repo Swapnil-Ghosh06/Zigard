@@ -328,7 +328,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 | Kathbath (AI4Bharat) | Real Hindi | CC BY 4.0 | ✅ |
 | FLEURS (Google) | Real Hindi | CC BY 4.0 | ✅ |
 | IndicVoices (AI4Bharat) | Real Hindi | CC BY 4.0 | ✅ |
-| Lahaja (AI4Bharat) | Real Hindi, many accents (test only) | being confirmed (CC BY 4.0 / MIT) | ⏳ |
+| Lahaja (AI4Bharat) | Real Hindi, many accents (test only) | CC BY 4.0 | ✅ |
 | Svarah (AI4Bharat) | Real Indian English (test only) | CC BY 4.0 | ✅ |
 | Indic Parler-TTS · OpenVoice V2 · Chatterbox | Cloned voices we generated | Apache-2.0 · MIT · MIT | ✅ |
 | IndicSynth | Cloned Hindi voices | CC BY-NC 4.0 | ❌ |
