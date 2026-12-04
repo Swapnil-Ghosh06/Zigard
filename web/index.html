@@ -2,18 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zigard — Check whether a phone-call voice was cloned</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zigard: was that voice on the call real?</title>
+    <meta name="description" content="Upload a call recording. Zigard listens for the marks AI voice cloning leaves and tells you, in plain words, what it heard and where." />
+    <meta name="theme-color" content="#F5F5F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F0F10" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..700&family=Anek+Latin:wdth,wght@75..125,400..700&display=swap"
-      rel="stylesheet"
-    />
+    <script>
+      /* theme before first paint: saved choice, else the system setting */
+      (function () {
+        var r = document.documentElement, t = null;
+        try { t = localStorage.getItem("zigard-theme"); } catch (e) {}
+        r.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        r.classList.add("js");
+        /* if the page script is slow to arrive, show everything as is rather than keep it hidden */
+        setTimeout(function () { if (!r.classList.contains("booted")) r.classList.remove("js"); }, 2000);
+      })();
+    </script>
   </head>
-  <body>
+  <body data-page="home">
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/entries/home.tsx"></script>
   </body>
 </html>
