@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Results and limits: Zigard</title>
+    <meta name="description" content="What Zigard gets right, where it struggles, and the public data it was built on." />
+    <meta name="theme-color" content="#F5F5F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F0F10" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      /* theme before first paint: saved choice, else the system setting */
+      (function () {
+        var r = document.documentElement, t = null;
+        try { t = localStorage.getItem("zigard-theme"); } catch (e) {}
+        r.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        r.classList.add("js");
+        /* if the page script is slow to arrive, show everything as is rather than keep it hidden */
+        setTimeout(function () { if (!r.classList.contains("booted")) r.classList.remove("js"); }, 2000);
+      })();
+    </script>
+  </head>
+  <body data-page="results">
+    <div id="root"></div>
+    <script type="module" src="/src/entries/results.tsx"></script>
+  </body>
+</html>

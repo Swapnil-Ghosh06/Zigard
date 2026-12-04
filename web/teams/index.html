@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>For banks and call centres: Zigard</title>
+    <meta name="description" content="Screen call recordings for cloned voices with one API request per recording." />
+    <meta name="theme-color" content="#F5F5F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F0F10" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      /* theme before first paint: saved choice, else the system setting */
+      (function () {
+        var r = document.documentElement, t = null;
+        try { t = localStorage.getItem("zigard-theme"); } catch (e) {}
+        r.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        r.classList.add("js");
+        /* if the page script is slow to arrive, show everything as is rather than keep it hidden */
+        setTimeout(function () { if (!r.classList.contains("booted")) r.classList.remove("js"); }, 2000);
+      })();
+    </script>
+  </head>
+  <body data-page="teams">
+    <div id="root"></div>
+    <script type="module" src="/src/entries/teams.tsx"></script>
+  </body>
+</html>

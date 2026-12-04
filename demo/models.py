@@ -8,7 +8,7 @@ from pathlib import Path
 from zigard.predict import Predictor
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL_NAME = "v2 (current)"
+DEFAULT_MODEL_NAME = "Zigard 2"
 
 
 @dataclass(frozen=True)
@@ -36,23 +36,23 @@ _V1_RUN_DIR = _resolve(Path("runs/2026-12-02-xlsr-head-v1"))
 _V2_F13_RUN_DIR = _resolve(Path("runs/2026-12-03-xlsr-head-v2"))
 
 MODEL_REGISTRY: dict[str, ModelEntry] = {
-    "v2 (current)": ModelEntry(
-        name="v2 (current)",
+    "Zigard 2": ModelEntry(
+        name="Zigard 2",
         run_dir=_V2_RUN_DIR,
         available=_checkpoint_exists(_V2_RUN_DIR),
     ),
-    "v2c (commercial only)": ModelEntry(
-        name="v2c (commercial only)",
+    "Zigard 2 Open": ModelEntry(
+        name="Zigard 2 Open",
         run_dir=_V2C_RUN_DIR,
         available=_checkpoint_exists(_V2C_RUN_DIR),
     ),
-    "v1": ModelEntry(
-        name="v1",
+    "Zigard 1": ModelEntry(
+        name="Zigard 1",
         run_dir=_V1_RUN_DIR,
         available=_checkpoint_exists(_V1_RUN_DIR),
     ),
-    "v2 (F13)": ModelEntry(
-        name="v2 (F13)",
+    "Zigard 2 Preview": ModelEntry(
+        name="Zigard 2 Preview",
         run_dir=_V2_F13_RUN_DIR,
         available=_checkpoint_exists(_V2_F13_RUN_DIR),
     ),

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Cloned-voice detection for Indian phone-call audio"
 readme = "README.md"
 authors = [
-    { name = "Swapnil-Ghosh06", email = "swaapnil.ghosh@gmail.com" }
+    { name = "Swapnil Ghosh", email = "swaapnil.ghosh@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [

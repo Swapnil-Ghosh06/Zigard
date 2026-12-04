@@ -20,7 +20,8 @@ Task board: `docs/TASKS.md`
 | Folder | Owner |
 |---|---|
 | `src/`, `tests/`, `configs/`, `scripts/`, `docs/superpowers/` | Claude Code |
-| `notebooks/`, `demo/`, `web/`, `docs/` (everything else) | Antigravity |
+| `notebooks/`, `demo/`, `docs/` (everything else) | Antigravity |
+| `web/` | Claude Code during the web v2 redesign (`feat/web-v2`, from 2026-12-04; user override); was Antigravity |
 | `AGENTS.md`, `docs/TASKS.md`, `README.md`, `pyproject.toml`, `uv.lock` | shared: small edits, commit right away |
 
 Only edit files in your own folders. If you need a change in the other side's folder, add a row to `docs/TASKS.md`.
