@@ -22,8 +22,38 @@ order: (1) measure real-world false alarms, (2) the API, (3) a UI design spec, (
   The same conditions become training augmentation in step 5.
 - Both are measured before any training change; record source + licence in `data/SOURCES.md` (row for Antigravity).
 
-## Steps 2-5
-Each gets its own short plan when reached.
+## Step 2: the service (done 2026-12-04)
+`src/zigard/service.py` (FastAPI): `GET /health`, `GET /models`, `POST /analyze` -> verdict id, plain headline,
+short reason, notes, per-window timeline (real / unsure / cloned / silence), up to 3 suspicious ranges (touching and
+overlapping flagged windows merged, strongest first). No raw scores. Upload limits 50 MB / 10 min; plain error
+messages with codes. Models load lazily and share one XLS-R encoder; one inference at a time.
+Run: `uv run uvicorn zigard.service:app --port 8000`. Tests: `tests/test_service.py` (fake predictor).
+
+## Step 3: UI design spec (done 2026-12-04)
+`docs/superpowers/specs/2026-12-04-zigard-web-app-design.md`: landing page with the upload as the hero, result page
+built around the recording's real waveform ("call strip"), light theme, Anek Latin + Anek Devanagari (one family,
+English + Hindi), colour only for real / unsure / cloned, no gradients, no monospace, plain-language copy.
+
+## Step 4: Antigravity builds `web/` from the spec (A22). Gradio `demo/` stays until it is reviewed.
+
+## Step 5: retrain with everyday recordings
+Augment training with `zigard.channel.recording` conditions (cached per condition, like the phone presets), then the
+same measurement as step 1. Gets its own short plan.
+
+## F16 is needed before English works (proposal; nothing downloaded or generated yet)
+Svarah shows English real speech gets "unsure" ~2-3x as often as Hindi (step 1). Adding English **reals only** would
+teach "English = real", the mirror of the current "unfamiliar = suspicious" problem, so English needs both sides:
+- **Reals:** Svarah (already on disk, CC BY 4.0), split by speaker 70 / 15 / 15 (115 speaker keys). The Svarah test
+  speakers become the English real-world check; step 1's Svarah numbers are re-reported on that split only.
+- **Fakes, own generation (commercially usable):** the F13 runners in English with Svarah train/val/test voices as
+  references (reference and text from the same split, <= 2 fakes per reference speaker per tool): Chatterbox
+  Multilingual (MIT), OpenVoice V2 (MIT), Indic Parler-TTS (Apache-2.0, has Indian-English voices). ~500 clips each.
+  Time is the cost: Chatterbox ran ~25 s/clip on MPS in F13, so 500 clips is ~3.5 h, split into < 1 h daytime runs.
+- **Fakes, public:** MLAAD English (`fake/en`, CC BY-NC) for tool variety, ~200 clips per system from a subset of
+  systems, one MLAAD English system held out for `test_unseen`. Size to be measured before download (estimate 1-3 GB).
+- **Guard rails:** per-language EER on test; a language-only control (like the duration control: can "is it
+  English" alone separate real from fake? it must not); real:fake ratio per language kept close to Hindi's.
+- **Order:** measure MLAAD English size and time one generation batch, then ask before any download or generation.
 
 ## Ledger
 - 2026-12-03: **Run A, Svarah (Indian English, real recordings), v2 / v1, % likely cloned | % unsure:**
