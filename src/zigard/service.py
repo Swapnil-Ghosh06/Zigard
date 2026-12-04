@@ -194,7 +194,7 @@ def create_app(load_predictor: Callable[[Path], object] | None = None, duration:
     origins = os.environ.get("ZIGARD_CORS_ORIGINS",
                              "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173")
     app.add_middleware(CORSMiddleware, allow_origins=[o for o in origins.split(",") if o],
-                       allow_methods=["GET", "POST"], allow_headers=["*"])
+                       allow_methods=["GET", "HEAD", "POST"], allow_headers=["*"])
     load = load_predictor or _shared_loader()
     cache: dict[str, object] = {}
     lock = threading.Lock()  # one inference at a time: the encoder is not thread-safe on MPS
@@ -214,13 +214,13 @@ def create_app(load_predictor: Callable[[Path], object] | None = None, duration:
 
     sample_files = SAMPLES if samples is None else samples
 
-    @app.get("/samples")
+    @app.api_route("/samples", methods=["GET", "HEAD"])
     def list_samples() -> dict:
         return {"samples": [dict(id=k, label=v["label"], credit=v["credit"], media_type=v["media_type"],
                                  url=f"/samples/{k}", available=Path(v["path"]).is_file())
                             for k, v in sample_files.items()]}
 
-    @app.get("/samples/{sample_id}")
+    @app.api_route("/samples/{sample_id}", methods=["GET", "HEAD"])
     def get_sample(sample_id: str):
         if sample_id not in sample_files:
             raise _error(404, "unknown_sample", f"There is no sample called {sample_id!r}.")

@@ -219,3 +219,15 @@ def test_samples_list_and_serve(tmp_path):
     assert client.get("/samples/cloned").status_code == 404
     assert client.get("/samples/../../etc/passwd").status_code == 404
     assert client.get("/samples/nope").json()["detail"]["code"] == "unknown_sample"
+
+
+def test_samples_answer_head_requests(tmp_path):
+    clip = tmp_path / "real.wav"
+    clip.write_bytes(b"RIFF fake wav")
+    samples = {"real": dict(path=clip, label="Real", media_type="audio/wav", credit="c"),
+               "cloned": dict(path=tmp_path / "missing.wav", label="Cloned", media_type="audio/wav", credit="c")}
+    client = TestClient(create_app(load_predictor=lambda run: FakePredictor(), samples=samples))
+    assert client.head("/samples").status_code == 200
+    r = client.head("/samples/real")
+    assert r.status_code == 200 and r.content == b"" and r.headers["content-type"] == "audio/wav"
+    assert client.head("/samples/cloned").status_code == 404
