@@ -77,3 +77,22 @@ def test_builder_refuses_indicvoices_samples(monkeypatch, tmp_path):
 def test_builder_samples_are_fleurs_and_parler_only():
     assert all(str(p).startswith(build_space.ALLOWED_SAMPLE_ROOTS) for p in build_space.SAMPLES.values())
     assert not any("indicvoices" in str(p).lower() for p in build_space.SAMPLES.values())
+
+
+def test_status_says_waking_up_until_the_model_is_loaded(monkeypatch):
+    monkeypatch.setattr(app, "_predictor", None)
+    assert app.status("call.wav") == app.WAKING
+    monkeypatch.setattr(app, "_predictor", object())
+    assert app.status("call.wav") == app.CHECKING
+    assert "Upload" in app.status(None)
+
+
+def test_page_text_is_a_research_preview_without_numbers():
+    page = "\n".join([app.INTRO, app.DISCLAIMER, app.PRIVACY, app.FOOTER])
+    assert "research preview" in page.lower()
+    assert "sole basis" in page and "deleted" in page and "consent" in page
+    assert "All rights reserved" in page and "Swapnil Ghosh" in page
+    assert "MIT)" not in page.replace("Resemble AI, MIT)", "").replace("MyShell AI, MIT)", "")
+    assert "%" not in page and "1 in 5" not in page
+    for banned in ("Zigard 2 (", "MLAAD", "IndicSynth", "EER"):
+        assert banned not in page

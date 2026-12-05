@@ -8,23 +8,38 @@ sdk_version: 6.33.0
 python_version: "3.12"
 app_file: app.py
 pinned: false
-license: mit
-short_description: Is this Hindi call voice real or an AI clone?
+license: other
+license_name: all-rights-reserved
+license_link: https://github.com/Swapnil-Ghosh06/Zigard/blob/main/LICENSE
+short_description: Research preview - is this voice real or an AI clone?
 ---
 
-# Zigard 2 Open
+# Zigard 2 Open (research preview)
 
 Checks whether a voice recording sounds like a real person or an AI-cloned voice. Built for **Hindi phone-call
-audio** by Swapnil Ghosh ([github.com/Swapnil-Ghosh06/Zigard](https://github.com/Swapnil-Ghosh06/Zigard), MIT).
+audio**; Indian English works less reliably. Created by **Swapnil Ghosh**
+([@Swapnil-Ghosh06](https://github.com/Swapnil-Ghosh06), [github.com/Swapnil-Ghosh06/Zigard](https://github.com/Swapnil-Ghosh06/Zigard)).
 
-**Research prototype, not proof of fraud.** Weaker on Indian English and on browser-processed recordings; new cloning
-tools can slip through. Uploaded audio is processed only to compute the result and is **not stored**. Never use a
-score on its own to accuse someone or block an account. In India, report cyber fraud on **1930** or at
-[cybercrime.gov.in](https://cybercrime.gov.in).
+**Research preview, not proof of fraud.** Results are probabilistic and can be wrong in both directions. Do not use a
+result as the sole basis for any legal, financial, employment or other decision, or to accuse someone or block an
+account. In India, report cyber fraud on **1930** or at [cybercrime.gov.in](https://cybercrime.gov.in).
+
+**Privacy:** uploaded audio is processed temporarily, only to compute the result, and deleted right after scoring
+(uploads that are not checked are cleared automatically within about 10 minutes). It is never stored and never used
+for training. **Upload terms:** only upload audio you have the right to share, and never a recording of a person
+without their consent.
 
 How it works: the recording is cut into 4-second speech windows, each scored by a small head on frozen XLS-R
 features; the verdict compares the strongest window with scores of real validation clips (thresholds from the
 model's own calibration, not a fixed 0.5).
+
+## Terms
+
+© 2026 Swapnil Ghosh. **All rights reserved.** You may use this demo for personal, non-commercial testing. Copying,
+modifying, distributing, deploying or any other use of Zigard's code, model weights or this Space needs prior written
+permission ([full terms](https://github.com/Swapnil-Ghosh06/Zigard/blob/main/LICENSE); requests via
+[GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). The third-party parts below keep their own
+licences, which these terms do not change.
 
 ## Acknowledgements & Licences
 
