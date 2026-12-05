@@ -3,7 +3,7 @@ name = "zigard"
 version = "0.1.0"
 description = "Cloned-voice detection for Indian phone-call audio"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-AllRightsReserved"
 license-files = ["LICENSE"]
 authors = [
     { name = "Swapnil Ghosh", email = "swaapnil.ghosh@gmail.com" }

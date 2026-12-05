@@ -12,7 +12,7 @@
 [![Tests](https://img.shields.io/badge/tests-234%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
 [![Model](https://img.shields.io/badge/model-XLS--R%20300M%20%2B%20small%20head-121212?style=flat-square)](docs/model-card.md)
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
-[![Licence: MIT](https://img.shields.io/badge/code-MIT-121212?style=flat-square)](LICENSE)
+[![Licence: all rights reserved](https://img.shields.io/badge/licence-all%20rights%20reserved-121212?style=flat-square)](LICENSE)
 [![Status](https://img.shields.io/badge/status-research%20prototype-D4157C?style=flat-square)](#-limits)
 
 **Zigard listens to a phone call and tells you, in plain words, whether the voice sounds real or cloned, and where.**<br />
@@ -373,7 +373,9 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 
 ## Licence
 
-The code in this repository is released under the [MIT licence](LICENSE), © 2026 Swapnil Ghosh: anyone may use, change and share it if they keep the copyright notice. The MIT licence covers the code only. Trained models and audio are not in this repository, and anything trained on a dataset keeps that dataset's terms: **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and is for non-commercial research; **Zigard 2 Open** (`v2c`) uses only sources that allow commercial use. The datasets and upstream models keep their own licences (see [Data and licences](#-data-and-licences)).
+© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and try the public demo for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
+
+Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only **Zigard 2 Open** (`v2c`) is used in public.
 
 ## Built on open source
 

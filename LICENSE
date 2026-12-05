@@ -1,21 +1,43 @@
-MIT License
+Zigard
+Copyright (c) 2026 Swapnil Ghosh. All rights reserved.
 
-Copyright (c) 2026 Swapnil Ghosh
+This repository and everything Swapnil Ghosh created for Zigard (the source code, the trained model
+weights, the website and the documentation) are the sole property of Swapnil Ghosh.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No one may copy, modify, distribute, deploy, sublicense or otherwise use any part of it, commercially or
+otherwise, without the prior written permission of Swapnil Ghosh.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Requests for permission: https://github.com/Swapnil-Ghosh06/Zigard/issues
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+What is allowed without asking:
+- Viewing the code on GitHub. As GitHub's Terms of Service require for public repositories, GitHub
+  users may also view and fork this repository on GitHub itself; that grants no other right.
+- Using the public Zigard demo (the Hugging Face Space) for personal, non-commercial testing.
+
+From 2026-12-04 until this licence replaced it on 2026-12-05, the code in this repository carried the
+MIT licence; copies of those earlier commits keep those terms. This licence applies from the commit that
+added it onwards.
+
+THE SOFTWARE, MODELS AND DEMO ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. RESULTS ARE PROBABILISTIC AND CAN BE WRONG. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THEM OR THEIR USE.
+
+
+Third-party components
+----------------------
+
+Zigard builds on work by others. Those parts keep their own licences and notices, and this licence does
+not change, replace or restrict them:
+
+- facebook/wav2vec2-xls-r-300m (Facebook AI; Arun Babu et al., https://arxiv.org/abs/2111.09296),
+  Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Used frozen and downloaded from
+  https://huggingface.co/facebook/wav2vec2-xls-r-300m; it is not redistributed in this repository.
+- Public speech datasets (for example Kathbath, FLEURS, IndicVoices, Lahaja, Svarah, IndicSynth, MLAAD)
+  and voice-generation tools (for example Indic Parler-TTS, Chatterbox Multilingual, OpenVoice V2),
+  each under its own licence (CC BY 4.0, CC BY-NC 4.0, CC0, Apache-2.0, MIT and others). No audio is
+  included in this repository.
+- Python packages and other dependencies listed in pyproject.toml and uv.lock, under their own licences.
+
+The full list of sources, their licences and the attribution text they require is in
+docs/licences.md and docs/deployment-licences.md.
