@@ -9,14 +9,14 @@
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-121212?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![uv](https://img.shields.io/badge/uv-managed-121212?style=flat-square&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
-[![Tests](https://img.shields.io/badge/tests-234%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-250%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
 [![Model](https://img.shields.io/badge/model-XLS--R%20300M%20%2B%20small%20head-121212?style=flat-square)](docs/model-card.md)
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
 [![Licence: all rights reserved](https://img.shields.io/badge/licence-all%20rights%20reserved-121212?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/status-research%20prototype-D4157C?style=flat-square)](#-limits)
+[![Status](https://img.shields.io/badge/status-research%20preview-D4157C?style=flat-square)](#-limits)
 
 **Zigard listens to a phone call and tells you, in plain words, whether the voice sounds real or cloned, and where.**<br />
-Built first for **Hindi** calls, tested on **phone-line audio**, trained on **public data only**.
+A **research preview**, built first for **Hindi** calls (Indian English too), for **phone-line audio**, trained on **public data only**.
 
 [See it](#-see-it) · [Results](#-results) · [How it works](#-how-it-works) · [Quick start](#-quick-start) · [API](#-http-api) · [Tests](#-tests) · [Data](#-data-and-licences) · [Limits](#-limits)
 
@@ -26,20 +26,12 @@ Built first for **Hindi** calls, tested on **phone-line audio**, trained on **pu
 
 ## Why Zigard
 
-Voice-cloning scams in India arrive as **Hindi** speech over **8 kHz phone lines** and WhatsApp voice notes. Most public cloned-voice detectors are trained on clean English studio audio and fall apart there: an off-the-shelf English detector (AASIST) scores **45–75 % error** on Hindi calls, no better than a coin toss.
+Voice-cloning scams in India arrive as **Hindi** speech over **8 kHz phone lines** and WhatsApp voice notes, a very different sound from the clean studio English that many public detectors are built around.
 
 Zigard is built for that gap.
 
-<table>
-<tr>
-<td align="center" width="25%"><h1>70 / 70</h1>cloned one-minute calls caught</td>
-<td align="center" width="25%"><h1>0 / 20</h1>real calls wrongly flagged</td>
-<td align="center" width="25%"><h1>3.6 %</h1>error on cloning tools it never trained on, over a phone line</td>
-<td align="center" width="25%"><h1>234</h1>offline tests, all passing</td>
-</tr>
-</table>
-
-<sub>Model **Zigard 2** (`v2`). Call-level numbers come from 90 simulated one-minute G.711 calls; 20 real calls is a small sample, so the true false-alarm rate could still be up to about 14 %. Full tables in <a href="#-results">Results</a>.</sub>
+> [!IMPORTANT]
+> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The only model in public use is **Zigard 2 Open**. Research measurements, with their limits, are under [Results](#-results) and [Limits](#-limits); they are not a performance or commercial claim.
 
 <br />
 
