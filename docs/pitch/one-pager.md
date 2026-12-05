@@ -21,11 +21,11 @@ Zigard analyses an uploaded speech recording (`>= 1 s` speech, `<= 50 MB` / `10 
 
 ## Current Honest Numbers (`F21` + `F22`)
 
-### 1. Research Model (**Zigard 2**) vs. Commercially Sellable Model (**Zigard 2 Open**)
+### 1. Research Model (**Zigard 2**) vs. Commercial Path (**Zigard 2 Open**)
 
 Evaluated on `hindi_v4` (`6,395` test real clips across Kathbath, FLEURS, IndicVoices, and unseen Lahaja; `4,125` fair `test_unseen` held-out fakes excluding OmniVoice so comparison against earlier heads stays fair; full tables in [docs/results/f21-results.md](../results/f21-results.md)):
 
-| Comparison Slice | Metric (`clean / g711_mulaw / opus_nb`) | **Zigard 2** (`hindi_v4`, **non-commercial**) | **Zigard 2 Open** (`commercial-only`, **sellable**) |
+| Comparison Slice | Metric (`clean / g711_mulaw / opus_nb`) | **Zigard 2** (`hindi_v4`, **non-commercial**) | **Zigard 2 Open** (**commercial path**, *research results*) |
 |---|---|---|---|
 | **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | EER (%) | **3.39 / 3.64 / 4.63** | 6.01 / 6.74 / 8.68 |
 | **Unseen cloning tools** (`test_unseen`, excl. OmniVoice) | `FPR @ 5% FNR` (%) | **2.00 / 2.33 / 4.22** | 8.44 / 10.57 / 18.50 |
@@ -36,7 +36,7 @@ Evaluated on `hindi_v4` (`6,395` test real clips across Kathbath, FLEURS, IndicV
 | **`90` whole pseudo-calls** (`~60 s`, `g711_mulaw`) | Flagged `likely cloned` (real / fake) | **0/20 real · 70/70 fake** | **0/20 real · 65/70 fake** |
 
 - **Why Zigard 2 cannot be sold as-is:** Zigard 2 trains on `IndicSynth` and `MLAAD v9` (`CC BY-NC 4.0`, non-commercial research only). Moving `mlaad/Voxtral` into Zigard 2 training solved Voxtral on known speaker/text groups (`10/10` fake calls caught), but leave-one-family-out (**never-seen** Voxtral at `26.38%–38.93%` EER) proves a brand-new cloning architecture outside training can still slip past.
-- **Why Zigard 2 Open is weaker on Voxtral:** Zigard 2 Open trains strictly on commercial-permitted sources (`Kathbath`, `FLEURS`, `IndicVoices`, plus our MIT/Apache-2.0 fakes `Chatterbox Multilingual`, `OpenVoice V2`, and `Indic Parler-TTS`). Because it excludes `CC BY-NC` MLAAD, Zigard 2 Open misses or marks unsure `5/10` Voxtral pseudo-calls (`65/70` total fake calls caught, `0/20` real false alarms). See [docs/licences.md](../licences.md).
+- **Why Zigard 2 Open is the commercial path — and why its numbers above are research results, not a commercial claim:** Zigard 2 Open trains strictly on commercial-permitted sources (`Kathbath`, `FLEURS`, `IndicVoices`, plus our MIT/Apache-2.0 fakes `Chatterbox Multilingual`, `OpenVoice V2`, and `Indic Parler-TTS`). Its *training* data allows commercial use, so Zigard 2 Open is the commercial path, **but every test number above was measured on test sets that include clones from MLAAD and IndicSynth (`CC BY-NC 4.0`)**, and MLAAD forbids any commercial use, evaluation included. Don't quote these numbers in sales, pilot, or other commercial material; a commercial claim needs a re-test on commercially usable data only. Because it excludes `CC BY-NC` MLAAD from training, Zigard 2 Open also misses or marks unsure `5/10` Voxtral pseudo-calls (`65/70` total fake calls caught, `0/20` real false alarms). See [docs/licences.md](../licences.md).
 
 ### 2. Real-World False-Alarm Limits (`F22` Measurements on **Zigard 2**)
 
@@ -52,6 +52,6 @@ Before changing training, we measured Zigard 2 on out-of-distribution everyday r
 
 1. **Near-term (`F22-aug` & `F16` backlog):** Augment training with browser recording effects (leading with noise suppression) and add commercially licensed Indian-English reals (`Svarah`, `CC BY 4.0`) paired with commercial English synthetic voices so Zigard 2 Open closes both the Voxtral/English gap and the commercial-licensing requirement.
 2. **Additional roadmap (`F14`, `F15`, `F20`):** Real PSTN/street background noise, top-layer `XLS-R` fine-tuning, and in-the-wild verification on public scam clips.
-3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using Zigard 2 (`model=v2`, research) or Zigard 2 Open (`model=v2c`, commercial preview).
+3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using Zigard 2 (`model=v2`, research) or Zigard 2 Open (`model=v2c`, commercial path).
 
 **Contact:** Swapnil Ghosh, creator of Zigard · [GitHub](https://github.com/Swapnil-Ghosh06) · [Pilot enquiries (GitHub Issues)](https://github.com/Swapnil-Ghosh06/Zigard/issues/new?title=Pilot%20enquiry)
