@@ -336,6 +336,8 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 
 > [!IMPORTANT]
 > **Zigard 2** (`v2`) trains on IndicSynth and MLAAD (non-commercial), so it is for research. **Zigard 2 Open** (`v2c`) trains only on sources that allow commercial use; it is the path for a product.
+>
+> **Zigard 2 Open's test numbers are research results, not a sales claim.** Its *training* data allows commercial use, but every test set above includes clones from MLAAD and IndicSynth (CC BY-NC 4.0), and MLAAD forbids any commercial use, evaluation included. Don't quote these numbers in commercial material; a commercial claim needs a re-test on commercially usable data only ([licences](docs/licences.md)).
 
 <br />
 

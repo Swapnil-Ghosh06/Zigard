@@ -24,7 +24,7 @@
 
 ### Intended Use
 - Research benchmarking, telephony testing (`clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`), and human-reviewed fraud triage prototypes on **Hindi** calls, including evaluation on **unseen cloning architectures**.
-- **Commercial product path:** **Zigard 2 Open** (`v2c`), which excludes `CC BY-NC 4.0` datasets.
+- **Commercial product path:** **Zigard 2 Open** (`v2c`), which excludes `CC BY-NC 4.0` datasets from training.
 
 ### Out-of-Scope / Prohibited Uses
 - **Commercial deployment of Zigard 2 (`v2`), Zigard 2 Preview (`v2` F13), or Zigard 1 (`v1`):** Prohibited under the `CC BY-NC 4.0` licences of **IndicSynth** and **MLAAD**. Only **Zigard 2 Open** (`v2c`) trains solely on commercial-permitted data (`docs/licences.md`).
@@ -80,6 +80,7 @@ Full comparison tables: [docs/results/f21-results.md](results/f21-results.md).
 
 - **Run directory:** `runs/2026-12-03-xlsr-head-v2c` (`head.pt` SHA-256 `26278283ce2f...`, byte-identical to `runs/2026-12-03-xlsr-head-v2c-v4` because `--commercial-only` masks out all `9,734` non-commercial `IndicSynth` and `MLAAD` rows).
 - **Licence status:** Trained exclusively on commercial-permitted sources (`Kathbath`, `FLEURS`, `IndicVoices`, plus self-generated fakes from `Indic Parler-TTS`, `Chatterbox Multilingual`, and `OpenVoice V2`). Suitable as the foundation for commercial deployment, subject to upstream attribution requirements (`docs/licences.md`).
+- **Its numbers are research results, not a commercial claim:** every Zigard 2 Open number in this card (and in [english-baseline.md](results/english-baseline.md)) is measured on test sets that include **MLAAD** and **IndicSynth** clones (`CC BY-NC 4.0`). MLAAD forbids any commercial use, evaluation included, so these numbers must not be used in sales, pilot or other commercial material. A commercial performance claim needs a re-test on commercially usable test data only.
 - **Trade-offs vs. Zigard 2 (`v2`):** Achieves **`0/20`** real false alarms on `~60 s` Hindi pseudo-calls and **`6.01% / 6.74% / 8.68%`** EER (`8.44% / 10.57% / 18.50%` `FPR@5%FNR`) on fair `test_unseen` (`excl. OmniVoice`), but remains weak on `mlaad/Voxtral` (**`25.82% / 34.60% / 33.04%`** EER; misses/unsure on `5/10` Voxtral calls) because it cannot train on `CC BY-NC` MLAAD data.
 
 ### 3. Real-World Recording Checks (`F22`, Zigard 2)

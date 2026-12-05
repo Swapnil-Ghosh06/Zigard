@@ -21,6 +21,7 @@ Written by Claude Code at the user's request (`docs/results/` is normally Antigr
   English clone calls (10 per tool) come back "likely cloned" for both models. Of 10 real English calls, Zigard 2 says
   **0 likely cloned, 1 unsure, 9 likely real**; Zigard 2 Open **2 likely cloned, 0 unsure, 8 likely real**. Ten real
   calls is a very small sample.
+- **Licence: research results only.** Every clone here comes from MLAAD (CC BY-NC 4.0), which forbids commercial use, evaluation included. That covers the **Zigard 2 Open** numbers too: its training data allows commercial use, but these numbers are research results and must not be quoted in commercial or pilot material. A commercial claim needs a re-test on commercially usable English clones ([licences](../licences.md), A29).
 - **Caveat: accent.** Most MLAAD English voices are not Indian-accented, while every real clip is. Part of the separation
   may come from accent, so these numbers are probably optimistic for Indian-accented clones. Indian-accented clones
   (F5-TTS with Svarah voices) are the next check; see "Not done yet".
