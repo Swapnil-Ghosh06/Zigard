@@ -1,6 +1,6 @@
 # External Detector Benchmark: Zigard vs. Zero-Shot Public Models (`F27` / `A30`)
 
-**Runs:** [runs/2026-12-04-bench-external](../../runs/2026-12-04-bench-external) (`table.md`, `metrics.csv`, `eer.png`) · **Evaluation only: no model was trained or changed.**  
+**Runs:** `runs/2026-12-04-bench-external/` (local, not in git) (`table.md`, `metrics.csv`, `eer.png`) · **Evaluation only: no model was trained or changed.**  
 **Per-model runs:** `runs/2026-12-04-bench-{hindi_v4,english_eval_v1}-{aasist,gustking_xlsr,melody_w2v2}`, `runs/2026-12-03-v2{,c}-v4-on-v4`, `runs/2026-12-04-en-baseline-{v2,v2c}`, `runs/2026-12-04-bench-english_eval_v1-zigard-{v2,v2c}-opus`  
 **Related reports:** [f21-results.md](f21-results.md) · [english-baseline.md](english-baseline.md) · **Licences:** [licences.md](../licences.md#external-benchmark-detectors-f27--a30)
 
@@ -8,7 +8,7 @@
 
 ## Summary
 
-We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 Open** (`runs/2026-12-03-xlsr-head-v2c-v4`) against three open-weights voice deepfake detectors evaluated zero-shot — **AASIST** (`clovaai/aasist`), **Gustking XLS-R** (`Gustking/wav2vec2-large-xlsr-deepfake-audio-classification`), and **MelodyMachine w2v2** (`MelodyMachine/Deepfake-audio-detection-V2`) — on fixed `2,000`-clip `test_unseen` samples (`1,000` real + `1,000` fake, `seed = 0`) of Hindi and Indian English speech across `clean`, `g711_mulaw`, and `opus_nb`. On phone-compressed **Hindi** (`g711_mulaw` / `opus_nb`), **Zigard 2** reaches **`4.0% / 4.8%` EER** (`2% / 4%` FPR at 5% FNR) and **Zigard 2 Open** reaches **`6.2% / 7.5%` EER**, whereas **Gustking XLS-R** (the strongest outside detector) is **`20.6% / 21.9%` EER** (`44% / 57%` FPR@5%FNR), **MelodyMachine w2v2** is **`53.1% / 54.7%`**, and **AASIST** is **`63.0% / 63.3%`**. The same gap holds on **Indian English**: **Zigard 2** scores **`3.2% / 4.5% / 6.0%` EER** and **Zigard 2 Open** scores **`5.0% / 6.1% / 7.2%`**, compared with **`20.2% / 21.5% / 22.8%`** for **Gustking XLS-R**, **`54.2% / 55.7% / 58.4%`** for **MelodyMachine w2v2**, and **`68.7% / 61.1% / 60.5%`** for **AASIST**.
+We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 Open** (`runs/2026-12-03-xlsr-head-v2c-v4`) against three open-weights voice deepfake detectors evaluated zero-shot — **AASIST** (`clovaai/aasist`), **Gustking XLS-R** (`Gustking/wav2vec2-large-xlsr-deepfake-audio-classification`), and **MelodyMachine w2v2** (`MelodyMachine/Deepfake-audio-detection-V2`) — on fixed `2,000`-clip `test_unseen` samples (`1,000` real + `1,000` fake, `seed = 0`) of Hindi and Indian English speech across `clean`, `g711_mulaw`, and `opus_nb`. On phone-compressed **Hindi** (`g711_mulaw` / `opus_nb`), **Zigard 2** reaches **`4.0% / 4.8%` EER** (`2% / 4%` FPR at 5% FNR) and **Zigard 2 Open** reaches **`6.2% / 7.5%` EER**, whereas **Gustking XLS-R** (the strongest outside detector) is **`20.6% / 21.9%` EER** (`44% / 57%` FPR@5%FNR), **MelodyMachine w2v2** is **`53.1% / 54.7%`**, and **AASIST** is **`63.0% / 63.3%`**. The same gap holds on **Indian English**: **Zigard 2** scores **`3.2% / 4.5% / 6.0%` EER** and **Zigard 2 Open** scores **`5.0% / 6.1% / 7.2%`**, compared with **`20.2% / 21.5% / 22.8%`** for **Gustking XLS-R**, **`54.2% / 55.7% / 58.4%`** for **MelodyMachine w2v2**, and **`68.7% / 61.1% / 60.5%`** for **AASIST**. The three outside detectors were run zero-shot: as far as their model cards say, none was trained on Hindi speech or phone-codec audio, so this measures how they do on Indian phone audio out of the box, not how good they are on their own benchmarks. All numbers here are research results: the test fakes include MLAAD clones (all 15 English tools and 4 of the 6 Hindi tools), and MLAAD's licence (CC BY-NC 4.0) forbids commercial use, evaluation included, so no number here, Zigard 2 Open's included, is a commercial claim.
 
 ---
 
@@ -18,7 +18,7 @@ We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 O
 
 ### Hindi (`test_unseen`), EER % (FPR at 5 % FNR, %)
 
-*Source: [`runs/2026-12-04-bench-external/table.md`](../../runs/2026-12-04-bench-external/table.md) (`1,000` real + `1,000` fake clips, fixed sample `seed 0`).*
+*Source: `runs/2026-12-04-bench-external/table.md` (`1,000` real + `1,000` fake clips, fixed sample `seed 0`).*
 
 | Model | `clean` | `g711_mulaw` | `opus_nb` |
 |---|---:|---:|---:|
@@ -30,7 +30,7 @@ We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 O
 
 ### Indian English (`test_unseen`), EER % (FPR at 5 % FNR, %)
 
-*Source: [`runs/2026-12-04-bench-external/table.md`](../../runs/2026-12-04-bench-external/table.md) (`1,000` real + `1,000` fake clips, fixed sample `seed 0`).*
+*Source: `runs/2026-12-04-bench-external/table.md` (`1,000` real + `1,000` fake clips, fixed sample `seed 0`).*
 
 | Model | `clean` | `g711_mulaw` | `opus_nb` |
 |---|---:|---:|---:|
@@ -51,8 +51,8 @@ We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 O
   - **Gustking XLS-R** ([`Gustking/wav2vec2-large-xlsr-deepfake-audio-classification`](https://huggingface.co/Gustking/wav2vec2-large-xlsr-deepfake-audio-classification), **Apache-2.0**): Card `base_model` chain `alefiury/wav2vec2-large-xlsr-53-gender-recognition-librispeech` → `facebook/wav2vec2-xls-r-300m` (`Apache-2.0`); fine-tuning data not stated on card.
   - **MelodyMachine w2v2** ([`MelodyMachine/Deepfake-audio-detection-V2`](https://huggingface.co/MelodyMachine/Deepfake-audio-detection-V2), **Apache-2.0**): Card `base_model` chain `mo-thecreator/Deepfake-audio-detection` → `mo-thecreator/wav2vec2-base-finetuned` → `facebook/wav2vec2-base` (`Apache-2.0`); fine-tuning data not stated on card (`audiofolder`).
 - **Fixed stratified samples (`scripts/make_benchmark_sample.py`, `seed = 0`, `1,000` real + `1,000` fake from `test_unseen`):**
-  - **Hindi:** [`data/manifests/benchmark_hindi_v4.csv`](../../data/manifests/benchmark_hindi_v4.csv) from `data/manifests/hindi_v4.csv` (`702` Lahaja, `127` IndicVoices, `114` Kathbath, `57` FLEURS reals; `166–167` fakes each from `freevc24`, `indicf5_own`, `mlaad/IndicF5`, `mlaad/OmniVoice`, `mlaad/VoxCPM2`, `mlaad/tts_models_multilingual_multi-dataset_bark`).
-  - **Indian English:** [`data/manifests/benchmark_english_eval_v1.csv`](../../data/manifests/benchmark_english_eval_v1.csv) from `data/manifests/english_eval_v1.csv` (`1,000` Svarah Indian-English reals; `66–67` fakes each across 15 held-out `mlaad/fake/en` TTS/cloning systems).
+  - **Hindi:** `data/manifests/benchmark_hindi_v4.csv` from `data/manifests/hindi_v4.csv` (`702` Lahaja, `127` IndicVoices, `114` Kathbath, `57` FLEURS reals; `166–167` fakes each from `freevc24`, `indicf5_own`, `mlaad/IndicF5`, `mlaad/OmniVoice`, `mlaad/VoxCPM2`, `mlaad/tts_models_multilingual_multi-dataset_bark`).
+  - **Indian English:** `data/manifests/benchmark_english_eval_v1.csv` from `data/manifests/english_eval_v1.csv` (`1,000` Svarah Indian-English reals; `66–67` fakes each across 15 held-out `mlaad/fake/en` TTS/cloning systems).
 - **Channel presets & unified preprocessing (`scripts/evaluate.py`, `PREPROCESS_VERSION = 2`):** Evaluated across `clean`, `g711_mulaw`, and `opus_nb`. Every model receives the exact same Zigard preprocessing pipeline: mono `16 kHz`, 16-bit rounding, silence trimming, ~`6.7 kHz` Kaiser band-limiting, onset-aligned **4 s crop** from speech onset, and `0.95` peak normalisation.
 - **Metrics:** Equal Error Rate (`EER`, %) and false-positive rate at 5% false-negative rate (`FPR at 5% FNR`, %), matching [f21-results.md](f21-results.md).
 
@@ -60,9 +60,9 @@ We benchmarked **Zigard 2** (`runs/2026-12-03-xlsr-head-v2-v4`) and **Zigard 2 O
 
 ## Caveats
 
-1. **Zero-shot cross-domain comparison:** None of the three external detectors was trained on Hindi speech or telephony codec audio (`G.711 μ-law`, `Opus NB`). These results measure out-of-domain zero-shot behaviour on Indian phone speech, not whether those detectors are good models on clean English benchmarks.
+1. **Zero-shot cross-domain comparison:** None of the three external detectors was trained on Hindi speech or telephony codec audio (`G.711 μ-law`, `Opus NB`), as far as their model cards say: AASIST was trained on English ASVspoof 2019 LA, and the Gustking and MelodyMachine cards do not state their fine-tuning data. These results measure out-of-domain zero-shot behaviour on Indian phone speech, not whether those detectors are good models on clean English benchmarks.
 2. **EER above 50% indicates inverted score direction:** **AASIST** (`60.5%–68.7%`) and **MelodyMachine w2v2** (`52.7%–58.4%`) score worse than random chance because genuine Indian phone speech receives higher fake-class scores than synthetic clips under domain mismatch (matching the AASIST `v0` behaviour documented in [first-results.md](first-results.md)).
-3. **Research vs. commercial-clean training data:** **Zigard 2** trained on some non-commercial data (`IndicSynth` and `MLAAD v9`, `CC BY-NC 4.0`). **Zigard 2 Open** (`v2c`) is the commercially usable model trained without `CC BY-NC` datasets.
+3. **Research vs. commercial-clean training data:** **Zigard 2** trained on some non-commercial data (`IndicSynth` and `MLAAD v9`, `CC BY-NC 4.0`). **Zigard 2 Open** (`v2c`) is the commercially usable model trained without `CC BY-NC` datasets. Its *training* data allows commercial use, but its *test* numbers here are research results, not a commercial claim: the test fakes include MLAAD clones, and MLAAD (`CC BY-NC 4.0`) forbids commercial use, evaluation included.
 4. **All `test_unseen` cloning tools are unseen by both Zigard models (`mlaad/OmniVoice` handling):** As detailed in [f21-results.md](f21-results.md), moving `mlaad/Voxtral` into **Zigard 2**'s F21 training and holding out `mlaad/OmniVoice` instead means neither **Zigard 2** nor **Zigard 2 Open** trained on any of the 6 Hindi `test_unseen` systems (`mlaad/OmniVoice` included). *(Note: in [f21-results.md](f21-results.md), fair 4-head Hindi `test_unseen` tables exclude `mlaad/OmniVoice` only when comparing against earlier `v1` and `v2` F13 heads that trained on `651` `OmniVoice` clips; here neither Zigard head saw `OmniVoice`, so all 6 systems remain in the 2,000-clip sample.)* On Indian English, all 15 `MLAAD` `fake/en` systems and Svarah reals are unseen by both Zigard models, though non-Indian accents in `MLAAD fake/en` may make separation easier than Indian-accented English clones ([english-baseline.md](english-baseline.md)).
 5. **2,000-clip sample size:** Each language benchmark uses `2,000` clips rather than the full `test_unseen` split (`11,322` Hindi clips = `6,395` real + `4,927` fake; `8,376` Indian English clips = `5,395` real + `2,981` fake), so differences under roughly `1–2` EER points are within sampling noise (on the full `hindi_v4` `test_unseen` split incl. `OmniVoice`, **Zigard 2** EER is `3.02% / 3.27% / 4.22%` vs. `4.2% / 4.0% / 4.8%` on this 2,000-clip sample).
 
