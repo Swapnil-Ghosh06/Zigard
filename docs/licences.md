@@ -1,6 +1,6 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors and A29 English baseline sources).  
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors; updated **2026-12-05** for A29 English baseline licences).  
 Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [F13 design spec](superpowers/specs/2026-12-02-zigard-f13-more-tools-and-voices-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
@@ -238,11 +238,14 @@ Verified from official GitHub repositories and Hugging Face model cards on **202
 
 ## English Baseline Sources (F26 / A29)
 
-Verified from primary Hugging Face cards, repository licence files, MLAAD `meta.csv` files, and publisher portals on **2026-12-04**.
+Verified from primary Hugging Face cards, repository licence files, MLAAD `meta.csv` files, and publisher portals on **2026-12-05**.
 
 1. **MLAAD `fake/en` (`mueller91/MLAAD`, `data/manifests/parts/english_mlaad.csv`)**
-   - **Source URLs:** <https://huggingface.co/datasets/mueller91/MLAAD> · `LICENSE`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/LICENSE> · `NOTICE_NO_COMMERCIAL_USE.txt`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/NOTICE_NO_COMMERCIAL_USE.txt>
-   - **Licence:** **CC BY-NC 4.0** (same dataset-wide licence as `fake/hi/`). `NOTICE_NO_COMMERCIAL_USE.txt` states verbatim: *"MLAAD is released strictly for non-commercial, academic research purposes under the Creative Commons CC BY-NC 4.0 license. Any commercial use is prohibited — including model training, evaluation, hyperparameter tuning, and any other use directed toward commercial advantage or monetary compensation."*
+   - **Source URLs:** <https://huggingface.co/datasets/mueller91/MLAAD> · `README.md`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/README.md> · `LICENSE`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/LICENSE> · `NOTICE_NO_COMMERCIAL_USE.txt`: <https://huggingface.co/datasets/mueller91/MLAAD/raw/main/NOTICE_NO_COMMERCIAL_USE.txt>
+   - **Licence (verified 2026-12-05):** **CC BY-NC 4.0** — the English `fake/en/` subset carries the exact same dataset-wide licence as `fake/hi/`. Both `README.md` (`# License`: *"MLAAD is published strictly for non-commercial academic research use, under the CC-BY-NC 4.0 license. Commercial use is not permitted."*) and `NOTICE_NO_COMMERCIAL_USE.txt` (*"Any commercial use is prohibited — including model training, evaluation, hyperparameter tuning, and any other use directed toward commercial advantage or monetary compensation."*) apply to all languages and subsets.
+   - **Attribution text asked for by MLAAD (`LICENSE` Attribution requirement + `README.md` BibTeX citation):**
+     - **Attribution line:** *MLAAD: The Multi-Language Audio Anti-Spoofing Dataset* (`mueller91/MLAAD`), by Nicolas M. Müller, Piotr Kawa, Wei Herng Choong, Edresson Casanova, Eren Gölge, Thorsten Müller, Piotr Syga, Philip Sperl, and Konstantin Böttinger (Fraunhofer AISEC), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), <https://huggingface.co/datasets/mueller91/MLAAD> (paper: <https://arxiv.org/pdf/2401.09512.pdf>, project page: <https://deepfake-total.com/mlaad>).
+     - **Citation (`README.md` `# Bibtex`):** Müller et al., *"MLAAD: The Multi-Language Audio Anti-Spoofing Dataset"*, `arXiv:2401.09512` (2024).
    - **Per-system terms:** MLAAD does **not** state separate per-system licences or grant commercial exemptions for individual generators (`meta.csv` lists only `model_name`, `architecture`, and `training_data`, which is `unknown` for 13 systems, `openai` for `OpenAI TTS-1 HD`, and `VoxBox` for `Spark-TTS-0.5B`). All **15** English systems in `data/manifests/parts/english_mlaad.csv` (`2,981` clips total, `test_unseen` evaluation only) fall under MLAAD's non-commercial **CC BY-NC 4.0** terms:
      - `mlaad/MiniMax-Speech-2.8-Turbo` (`200` clips; `training_data=unknown`)
      - `mlaad/kokoro` (`200`; `training_data=unknown`)
@@ -260,21 +263,21 @@ Verified from primary Hugging Face cards, repository licence files, MLAAD `meta.
      - `mlaad/ElevenLabs-v3` (`196`; `training_data=unknown`)
      - `mlaad/Microsoft VibeVoice Large` (`196`; `training_data=['unknown']`)
 
-2. **F5-TTS (`SWivid/F5-TTS`) — candidate own English cloning tool**
-   - **Source URLs:** <https://huggingface.co/SWivid/F5-TTS> (`README.md`: <https://huggingface.co/SWivid/F5-TTS/raw/main/README.md>) · GitHub <https://github.com/SWivid/F5-TTS> (`LICENSE`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/LICENSE>, `README.md`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/README.md>)
+2. **F5-TTS (`SWivid/F5-TTS`) — evaluation-only English cloning check**
+   - **Source URLs (verified 2026-12-05):** <https://huggingface.co/SWivid/F5-TTS> (`README.md`: <https://huggingface.co/SWivid/F5-TTS/raw/main/README.md>) · GitHub <https://github.com/SWivid/F5-TTS> (`LICENSE`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/LICENSE>, `README.md`: <https://raw.githubusercontent.com/SWivid/F5-TTS/main/README.md>)
    - **Code licence:** **MIT** (GitHub `LICENSE` and `README.md`: *"Our code is released under MIT License."*).
    - **Pretrained weights licence:** **CC BY-NC 4.0** (Hugging Face card YAML `license: cc-by-nc-4.0`, `datasets: amphion/Emilia-Dataset`; GitHub `README.md`: *"The pre-trained models are licensed under the CC-BY-NC license due to the training data Emilia, which is an in-the-wild dataset."*).
-   - **Allowed use in Zigard:** **English clones made with F5-TTS weights can only go into Zigard 2 (non-commercial), never into Zigard 2 Open.**
+   - **Allowed use in Zigard:** **For evaluation only** (non-commercial research). English clones made with F5-TTS weights can only be used in evaluation or non-commercial **Zigard 2**, never in **Zigard 2 Open**.
 
 3. **`SPRINGLab/IndicTTS-English` — candidate second Indian-English real source**
-   - **Source URLs checked:** <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English> (`README.md`: <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English/raw/main/README.md>) and IIT Madras portal <https://www.iitm.ac.in/donlab/indictts/database>
-   - **Findings:** The Hugging Face dataset card (`README.md`) states **no licence** (no YAML `license:` tag and no body text). Direct fetches of the original IIT Madras database page (`https://www.iitm.ac.in/donlab/indictts/database`) returned HTTP `200 OK` headers but timed out (`0` body bytes received) on **2026-12-04**.
-   - **Verdict:** **licence unverified (IIT Madras portal unreachable on 2026-12-04); treat as unusable until confirmed.**
+   - **Source URLs checked (2026-12-05):** <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English> (`README.md`: <https://huggingface.co/datasets/SPRINGLab/IndicTTS-English/raw/main/README.md>) and IIT Madras Indic TTS portal <https://www.iitm.ac.in/donlab/indictts/database> (also <https://www.iitm.ac.in/donlab/tts/>)
+   - **Findings:** The Hugging Face dataset card (`README.md`) states **no licence** (no YAML `license:` tag and no body text). Repeated direct fetches of the original IIT Madras database pages (`https://www.iitm.ac.in/donlab/indictts/database` and `https://www.iitm.ac.in/donlab/tts/`) timed out returning `0` body bytes on **2026-12-04** and **2026-12-05** (`smtiitm` GitHub hosts TTS synthesis models like `Fastspeech2_HS` under CC BY 4.0, not the dataset redistribution terms).
+   - **Verdict:** **not usable: no confirmed licence** (IIT Madras portal unreachable on 2026-12-04 and 2026-12-05; treat as unusable until primary dataset terms are confirmed).
 
 4. **`skbose/indian-english-nptel-v0` — candidate second Indian-English real source**
-   - **Source URLs checked:** <https://huggingface.co/datasets/skbose/indian-english-nptel-v0> (`README.md`: <https://huggingface.co/datasets/skbose/indian-english-nptel-v0/raw/main/README.md>) and original publisher NPTEL <https://nptel.ac.in/> · <https://nptel.ac.in/documents>
-   - **Findings:** The third-party Hugging Face mirror card (`README.md`) states **no licence** (no YAML `license:` tag and no attribution/redistribution text). On the original publisher's website (`https://nptel.ac.in/` and `https://nptel.ac.in/documents`, checked **2026-12-04**), NPTEL's footer states verbatim: *"Distributed under Creative Commons Attribution-NonCommercial-ShareAlike CC BY-NC-SA"*.
-   - **Verdict:** **Unusable** for commercial training (**Zigard 2 Open**, forbidden by `-NC`), and treat as **unusable** until the `-SA` (ShareAlike) impact on derived models and third-party HF mirror redistribution rights are cleared.
+   - **Source URLs checked (2026-12-05):** <https://huggingface.co/datasets/skbose/indian-english-nptel-v0> (`README.md`: <https://huggingface.co/datasets/skbose/indian-english-nptel-v0/raw/main/README.md>) and original publisher NPTEL <https://nptel.ac.in/> · <https://nptel.ac.in/documents>
+   - **Findings:** The third-party Hugging Face upload (`skbose/indian-english-nptel-v0`) states **no licence** (no YAML `license:` tag, no attribution text, and no proof of third-party redistribution grant). The original publisher NPTEL (<https://nptel.ac.in/>, verified **2026-12-05**) distributes its course materials under *"Creative Commons Attribution-NonCommercial-ShareAlike **CC BY-NC-SA**"* (`-NC` prohibits commercial use; `-SA` imposes ShareAlike obligations).
+   - **Verdict:** **not usable: no confirmed licence** on the Hugging Face mirror (and upstream NPTEL terms are **CC BY-NC-SA**, blocking commercial **Zigard 2 Open** and introducing unresolved `-SA` terms).
 
 ---
 
