@@ -41,7 +41,9 @@ export function Home() {
   const h1 = useRef<HTMLHeadingElement>(null);
   // the orb is created once the page is idle, which can be before or after the page's motion starts
   const orbArrived = useRef<(o: OrbState) => void>(() => {});
-  const orbWaiting = useRef<Promise<OrbState>>(new Promise((r) => (orbArrived.current = r)));
+  // made once: a new Promise per render would re-point orbArrived at a promise nobody awaits (StrictMode renders twice)
+  const orbWaiting = useRef<Promise<OrbState> | null>(null);
+  if (!orbWaiting.current) orbWaiting.current = new Promise((r) => (orbArrived.current = r));
   const preview = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const steps = useRef<HTMLDivElement>(null);
@@ -60,7 +62,7 @@ export function Home() {
       nums.current?.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => countUp(el, Number(el.dataset.count)));
       if (REDUCED) return;
       gsap.from(".hero .chip, .hero .drag-hint", { opacity: 0, y: 10, stagger: 0.08, duration: 0.7, ease: "back.out(2)", delay: 1.1 });
-      void orbWaiting.current.then((o) => { if (alive()) ctx.add(() => {
+      void orbWaiting.current!.then((o) => { if (alive()) ctx.add(() => {
         gsap.to(o, { intro: 1, duration: 2.2, ease: "power2.out", delay: 0.2 });
         gsap.to(o, { out: 1, ease: "power1.in", scrollTrigger: { trigger: ".hero", start: "20% top", end: "75% top", scrub: true } });
       }); });
