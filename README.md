@@ -24,7 +24,7 @@ A **research preview**, built first for **Hindi** calls (Indian English too), fo
 
 <br />
 
-## Why Zigard
+## Why Zigard :
 
 Voice-cloning scams in India arrive as **Hindi** speech over **8 kHz phone lines** and WhatsApp voice notes, a very different sound from the clean studio English that many public detectors are built around.
 
