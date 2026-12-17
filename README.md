@@ -37,6 +37,8 @@ Zigard is built for that gap.
 
 ## ✦ See it
 
+▶ **[Watch the 90-second walkthrough video](https://lnkd.in/p/gKtKK_ug)** (research preview, recorded from the local web app).
+
 <div align="center">
 
 <picture>
