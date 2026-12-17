@@ -39,3 +39,23 @@ def test_single_class_raises():
 def test_eer_threshold_finite():
     _, thr = compute_eer(np.zeros(10), np.array([0, 1] * 5))
     assert np.isfinite(thr)
+
+
+def test_bootstrap_eer_brackets_point_and_pairs_resamples():
+    from zigard.eval.metrics import bootstrap_eer
+    rng = np.random.default_rng(1)
+    labels = np.repeat([0, 1], 200)
+    groups = np.repeat(np.arange(40), 10)  # 20 real speakers, 20 fake speakers, 10 clips each
+    s = rng.normal(size=400) + 1.5 * labels
+    boots = bootstrap_eer([s, s], labels, groups, n=200, seed=0)
+    assert boots.shape == (200, 2)
+    assert np.array_equal(boots[:, 0], boots[:, 1])  # same resamples for every score set
+    lo, hi = np.percentile(boots[:, 0], [2.5, 97.5])
+    assert lo < compute_eer(s, labels)[0] < hi
+    assert np.array_equal(boots, bootstrap_eer([s, s], labels, groups, n=200, seed=0))  # deterministic
+
+
+def test_bootstrap_eer_needs_both_classes():
+    from zigard.eval.metrics import bootstrap_eer
+    with pytest.raises(ValueError):
+        bootstrap_eer([np.zeros(4)], np.zeros(4), np.arange(4), n=2)
