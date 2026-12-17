@@ -3,9 +3,10 @@
     uv run python scripts/kaggle/build_aasist_bundle.py --manifest data/manifests/hindi_v4.csv --out data/kaggle/aasist
 
 Writes to --out:
-  aasist_clips.flac   every train/val/test/test_unseen clip's fixed 4 s clean crop (Zigard's own loader: trim,
+  aasist_clips_NN.flac  every train/val/test/test_unseen clip's fixed 4 s clean crop (Zigard's own loader: trim,
                       band-limit, peak-normalise, crop at speech onset), back to back, 16-bit; clip k is
-                      samples [k*64000, (k+1)*64000)
+                      samples [k*64000, (k+1)*64000) of the parts joined in name order (parts of
+                      PART clips, about 550 MB, so a failed upload only costs one part)
   aasist_rows.csv     split, path, label, system, source, speaker, k (a clip listed in two splits is stored once)
   aasist_config.json  the AASIST architecture config
   AASIST.pth          the published ASVspoof 2019 LA weights (clovaai/aasist, MIT) the fine-tune starts from
@@ -36,6 +37,15 @@ from zigard.models.aasist import CONFIG, WEIGHTS_PATH
 SPLITS = ["train", "val", "test", "test_unseen"]
 N = 64000  # 4 s at 16 kHz, Zigard's crop
 REPO = Path(__file__).resolve().parents[2]
+PART = 7500  # clips per FLAC part
+
+
+def split_flac(path: Path) -> None:
+    """Cut one FLAC into <stem>_00.flac, <stem>_01.flac, ... of PART clips each, then delete it."""
+    with sf.SoundFile(path) as f:
+        for n, block in enumerate(f.blocks(blocksize=PART * N, dtype="int16")):
+            sf.write(path.with_name(f"{path.stem}_{n:02d}.flac"), block, 16000, subtype="PCM_16")
+    path.unlink()
 
 
 class _Indexed:
@@ -74,6 +84,7 @@ def main() -> None:
                     f.write(item["wav"].numpy())
                 rows.append({**row[["split", "path", "label", "system", "source", "speaker"]].to_dict(), "k": seen[row.path]})
             print(f"{split}: {sum(r['split'] == split for r in rows)} of {len(ds)} clips", flush=True)
+    split_flac(args.out / "aasist_clips.flac")
     pd.DataFrame(rows).to_csv(args.out / "aasist_rows.csv", index=False)
     (args.out / "aasist_config.json").write_text(json.dumps(CONFIG))
     shutil.copy(WEIGHTS_PATH, args.out / "AASIST.pth")

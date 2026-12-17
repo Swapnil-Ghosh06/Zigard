@@ -1,6 +1,6 @@
 """Zigard F31: fine-tune the published AASIST on Zigard 2's hindi_v4 training data on a Kaggle GPU. Script kernel.
 
-Needs the private dataset built by scripts/kaggle/build_aasist_bundle.py and accelerator "GPU T4 x2".
+Needs the private datasets built from scripts/kaggle/build_aasist_bundle.py (the bundle + one per clip part) and accelerator "GPU T4 x2".
 Same data, crops and phone presets as Zigard 2: the bundle holds the 4 s clean crops; this script passes them through
 G.711 mu-law and Opus with zigard.channel.simulator (ffmpeg). Each epoch shows every train clip once through one
 preset picked at random (as the LFCC-LCNN baseline); the epoch with the lowest validation EER (mean over presets) is
@@ -103,8 +103,14 @@ def main() -> None:
             "gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]}
     print(info, flush=True)
     rows = pd.read_csv(ROOT / "aasist_rows.csv")
-    CLIPS = sf.read(ROOT / "aasist_clips.flac", dtype="int16")[0].reshape(-1, N)
+    # on Kaggle each part is its own private dataset (a failed upload only costs one part)
+    parts = sorted((Path("/kaggle/input") if Path("/kaggle/input").exists() else ROOT).rglob("aasist_clips_*.flac"),
+                   key=lambda p: p.name)
+    print("parts:", [p.name for p in parts], flush=True)
+    CLIPS = np.concatenate([sf.read(p, dtype="int16")[0] for p in parts]).reshape(-1, N)
     print(f"{len(CLIPS)} clips loaded in {time.time() - t0:.0f} s", flush=True)
+    if len(CLIPS) != rows.k.max() + 1:
+        sys.exit(f"{len(CLIPS)} clips in the parts, but aasist_rows.csv needs {rows.k.max() + 1}: attach every part")
 
     audio = {"clean": CLIPS}
     for preset in PRESETS[1:]:
