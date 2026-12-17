@@ -189,31 +189,32 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 ```bash
 git clone https://github.com/Swapnil-Ghosh06/Zigard.git && cd Zigard
 uv sync                 # exact Python 3.12 environment from uv.lock
-uv run pytest -q        # 234 tests, offline, about 10 s
+uv run pytest -q        # 250 tests, offline, about 20 s
 ```
+
+**Get the model:** download `zigard-2-open-v0.1.0.zip` from the [v0.1.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0) and unzip it in the repo folder (it creates `runs/2026-12-03-xlsr-head-v2c-v4/`). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
 
 **Check a recording from the command line**
 
 ```bash
-uv run python scripts/predict.py call.wav
-uv run python scripts/predict.py call.m4a --run runs/2026-12-03-xlsr-head-v2c   # licence-clean model
+uv run python scripts/predict.py call.m4a --run runs/2026-12-03-xlsr-head-v2c-v4   # Zigard 2 Open
 ```
 
 **From Python**
 
 ```python
-from zigard.predict import Predictor, predict
+from zigard.predict import Predictor
 
-res = predict("call.wav")                       # default model: Zigard 2 (v2)
+p = Predictor.from_run("runs/2026-12-03-xlsr-head-v2c-v4")   # Zigard 2 Open: load once, score many
+res = p("call.wav")
 print(res.verdict, f"{res.percent:.1f}%")
 for start, end, score in res.windows:           # 4-second windows, in original-file seconds
     print(f"{start:5.1f}–{end:5.1f}s", "not speech" if score is None else f"{score:+.2f}")
 
-p = Predictor.from_run("runs/2026-12-03-xlsr-head-v2c")   # load once, score many
 results = [p(f) for f in ("a.mp3", "b.m4a")]
 ```
 
-**Run the service and the web app**
+**Run the service and the web app** (needs the model folders in `runs/`, which are not all released: with the v0.1.0 download, use the command line or Python above)
 
 ```bash
 uv run uvicorn zigard.service:app --port 8000   # API docs at http://localhost:8000/docs
@@ -365,7 +366,7 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 
 ## Licence
 
-© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and try the public demo for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
+© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open model on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
 
 Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only **Zigard 2 Open** (`v2c`) is used in public.
 

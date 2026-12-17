@@ -12,7 +12,9 @@ Requests for permission: https://github.com/Swapnil-Ghosh06/Zigard/issues
 What is allowed without asking:
 - Viewing the code on GitHub. As GitHub's Terms of Service require for public repositories, GitHub
   users may also view and fork this repository on GitHub itself; that grants no other right.
-- Using the public Zigard demo (the Hugging Face Space) for personal, non-commercial testing.
+- Downloading the Zigard 2 Open model files from this repository's GitHub releases and running them
+  with this repository's code on your own computer, for personal, non-commercial testing only.
+- Using a public Zigard demo, if one is published, for personal, non-commercial testing.
 
 From 2026-12-04 until this licence replaced it on 2026-12-05, the code in this repository carried the
 MIT licence; copies of those earlier commits keep those terms. This licence applies from the commit that
