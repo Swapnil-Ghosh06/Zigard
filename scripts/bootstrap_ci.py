@@ -36,7 +36,7 @@ def main() -> None:
     # real test clips are listed under both test and test_unseen, with the same speaker
     speaker = pd.read_csv(a.manifest, usecols=["path", "speaker"]).drop_duplicates("path").set_index("path")["speaker"]
     key = ["split", "preset", "path"]
-    runs = [pd.read_csv(Path(r) / "scores.csv").set_index(key) for r in a.runs]
+    runs = [(f := pd.read_csv(Path(r) / "scores.csv"))[f["split"].isin(a.splits)].set_index(key) for r in a.runs]
     base = runs[0]
     for r, name in zip(runs[1:], a.runs[1:]):
         if not r.index.sort_values().equals(base.index.sort_values()):
@@ -50,7 +50,7 @@ def main() -> None:
         raise SystemExit(f"{df['speaker'].isna().sum()} scored clips are missing from {a.manifest}")
 
     rows = []
-    for (split, preset), g in df[df["split"].isin(a.splits)].groupby(["split", "preset"], sort=False):
+    for (split, preset), g in df.groupby(["split", "preset"], sort=False):
         if split == "test_unseen" and a.exclude_unseen:
             g = g[~g["system"].isin(a.exclude_unseen)]
         y = g["label"].to_numpy()
