@@ -1,7 +1,7 @@
 import torch
 from transformers import Wav2Vec2Config, Wav2Vec2Model
 
-from zigard.models.head import LayerWeightedHead, XLSRDetector
+from zigard.models.head import EnsembleHead, LayerWeightedHead, OCHead, XLSRDetector, load_head
 from zigard.models.ssl import SSLEncoder
 
 
@@ -63,3 +63,16 @@ def test_load_head_from_v0_style_config(tmp_path):
           "dropout": 0.2, "seed": 0, "presets": ["clean"], "val_presets": ["clean"]}
     (tmp_path / "config.json").write_text(json.dumps(v0))
     assert load_head(tmp_path).layer_weights().shape == (25,)
+
+
+def test_ensemble_head_averages_zscores_and_reloads(tmp_path):
+    import json
+    torch.manual_seed(0)
+    heads = [OCHead(n_layers=3, feat_dim=8, hidden=4).eval() for _ in range(3)]
+    ens = EnsembleHead(heads, torch.tensor([0.1, -0.2, 0.3]), torch.tensor([1.0, 2.0, 0.5])).eval()
+    x = torch.randn(5, 3, 8)
+    want = sum((h(x) - m) / s for h, m, s in zip(heads, [0.1, -0.2, 0.3], [1.0, 2.0, 0.5])) / 3
+    assert torch.allclose(ens(x), want, atol=1e-6)
+    torch.save(ens.state_dict(), tmp_path / "head.pt")
+    (tmp_path / "config.json").write_text(json.dumps({"hidden": 4, "loss": "ocsoftmax", "ensemble": 3}))
+    assert torch.allclose(load_head(tmp_path)(x), ens(x), atol=1e-6)

@@ -31,7 +31,7 @@ Voice-cloning scams in India arrive as **Hindi** speech over **8 kHz phone lines
 Zigard is built for that gap.
 
 > [!IMPORTANT]
-> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The only model in public use is **Zigard 2 Open**. Research measurements, with their limits, are under [Results](#-results) and [Limits](#-limits); they are not a performance or commercial claim.
+> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The only models in public use are **Zigard 2.1 Open** and the earlier **Zigard 2 Open**. Research measurements, with their limits, are under [Results](#-results) and [Limits](#-limits); they are not a performance or commercial claim.
 
 <br />
 
@@ -118,18 +118,19 @@ Record yourself in the browser and watch your voice turn into characters while y
 
 Real test clips: 6,395 across Kathbath, FLEURS, IndicVoices and unseen Lahaja. EER in %.
 
-| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) |
-|---|---|---:|---:|---:|---:|
-| `test`: tools seen in training | clean | 10.06 | 6.07 | **0.07** | 6.27 |
-| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 |
-| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 |
-| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 |
-| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 |
-| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 |
+| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) | Zigard 2.1 Open (`v2c1`) |
+|---|---|---:|---:|---:|---:|---:|
+| `test`: tools seen in training | clean | 10.06 | 6.07 | **0.07** | 6.27 | 4.83 |
+| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 | 5.68 |
+| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 | 5.62 |
+| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 | 4.53 |
+| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 | 4.53 |
+| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 | 5.63 |
 
 - OmniVoice is left out of the fair `test_unseen` because Zigard 1 and Zigard 2 Preview trained on some of it.
 - Voxtral is in Zigard 2's training data, so its near-zero score there measures recognition. With Voxtral held out entirely, EER is **26–39 %**: a brand-new cloning tool can still slip through.
-- Internal API IDs stay `v1`, `v2`, `v2c` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`; `Zigard 2 Preview` for the F13 milestone). Planned upgrades: **Zigard 2.5**, then **Zigard 3**.
+- Zigard 2.1 Open (`v2c1`) is Zigard 2 Open's training data with a one-class loss (OC-softmax), three seeds averaged into one model.
+- Internal API IDs stay `v1`, `v2`, `v2c`, `v2c1` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`; `Zigard 2 Preview` for the F13 milestone). Planned upgrades: **Zigard 2.5**, then **Zigard 3**.
 
 </details>
 
@@ -194,12 +195,12 @@ uv sync                 # exact Python 3.12 environment from uv.lock
 uv run pytest -q        # 253 tests, offline, about 20 s
 ```
 
-**Get the model:** download `zigard-2-open-v0.1.0.zip` from the [v0.1.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0) and unzip it in the repo folder (it creates `runs/2026-12-03-xlsr-head-v2c-v4/`). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
+**Get the model:** download `zigard-2.1-open-v0.2.0.zip` from the [v0.2.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0) and unzip it in the repo folder (it creates `runs/2026-12-18-xlsr-head-v2c1-oc-ens3/`; the older Zigard 2 Open is in the [v0.1.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0)). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
 
 **Check a recording from the command line**
 
 ```bash
-uv run python scripts/predict.py call.m4a --run runs/2026-12-03-xlsr-head-v2c-v4   # Zigard 2 Open
+uv run python scripts/predict.py call.m4a --run runs/2026-12-18-xlsr-head-v2c1-oc-ens3   # Zigard 2.1 Open
 ```
 
 **From Python**
@@ -207,7 +208,7 @@ uv run python scripts/predict.py call.m4a --run runs/2026-12-03-xlsr-head-v2c-v4
 ```python
 from zigard.predict import Predictor
 
-p = Predictor.from_run("runs/2026-12-03-xlsr-head-v2c-v4")   # Zigard 2 Open: load once, score many
+p = Predictor.from_run("runs/2026-12-18-xlsr-head-v2c1-oc-ens3")   # Zigard 2.1 Open: load once, score many
 res = p("call.wav")
 print(res.verdict, f"{res.percent:.1f}%")
 for start, end, score in res.windows:           # 4-second windows, in original-file seconds
@@ -216,7 +217,7 @@ for start, end, score in res.windows:           # 4-second windows, in original-
 results = [p(f) for f in ("a.mp3", "b.m4a")]
 ```
 
-**Run the service and the web app** (needs the model folders in `runs/`, which are not all released: with the v0.1.0 download, use the command line or Python above)
+**Run the service and the web app** (needs the model folders in `runs/`, which are not all released: with the release download, use the command line or Python above)
 
 ```bash
 uv run uvicorn zigard.service:app --port 8000   # API docs at http://localhost:8000/docs
@@ -265,7 +266,7 @@ uv run python scripts/realworld_check.py
 | Route | What it does |
 |---|---|
 | `GET /health` | Liveness check |
-| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
+| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2.1 Open` (`v2c1`), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
 | `GET /samples` | Public test-split samples (`real`, `cloned`) with credits |
 | `GET`/`HEAD /samples/{id}` | Stream a sample's audio |
 | `POST /analyze` | Upload a recording (`file`, optional `model`): verdict, headline, reason, notes, 4-second timeline and the parts that sounded wrong |
@@ -368,9 +369,9 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 
 ## Licence
 
-© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open model on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
+© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open and Zigard 2.1 Open models on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
 
-Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only **Zigard 2 Open** (`v2c`) is used in public.
+Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only **Zigard 2.1 Open** (`v2c1`) and **Zigard 2 Open** (`v2c`) are used in public.
 
 ## Built on open source
 

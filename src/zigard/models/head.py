@@ -56,6 +56,20 @@ class OCHead(LayerWeightedHead):
         return -nn.functional.cosine_similarity(self.mlp(self.pooled(feats)), self.center[None], dim=-1)
 
 
+class EnsembleHead(nn.Module):
+    """Mean of member heads' z-scored scores; z-score mean/std per member are fixed (from validation) and saved."""
+
+    def __init__(self, heads: list[nn.Module], mean: torch.Tensor | None = None, std: torch.Tensor | None = None) -> None:
+        super().__init__()
+        self.heads = nn.ModuleList(heads)
+        self.register_buffer("score_mean", torch.zeros(len(heads)) if mean is None else mean.float())
+        self.register_buffer("score_std", torch.ones(len(heads)) if std is None else std.float())
+
+    def forward(self, feats: torch.Tensor) -> torch.Tensor:
+        s = torch.stack([h(feats) for h in self.heads], dim=-1)
+        return ((s - self.score_mean) / self.score_std).mean(-1)
+
+
 class OCSoftmaxLoss(nn.Module):
     """Pull real (y=0) to cos > m_real, push fake (y=1) to cos < m_fake. Takes OCHead scores (= -cos)."""
 
@@ -83,13 +97,15 @@ class XLSRDetector(Detector):
         return self.head(feats.to(dev)).to(wav.device)
 
 
-def load_head(run_dir: Path) -> LayerWeightedHead:
-    """The trained head of a run (`head.pt` + `hidden`/`dropout` from `config.json`), in eval mode."""
+def load_head(run_dir: Path) -> nn.Module:
+    """The trained head of a run (`head.pt` + `hidden`/`dropout`/`loss`/`ensemble` from `config.json`), in eval mode."""
     run_dir = Path(run_dir)
     cfg = json.loads((run_dir / "config.json").read_text())
     state = torch.load(run_dir / "head.pt", map_location="cpu")
-    n_layers, feat_dim = state["feat_mean"].shape
+    n = cfg.get("ensemble", 0)
+    n_layers, feat_dim = state["heads.0.feat_mean" if n else "feat_mean"].shape
     cls = OCHead if cfg.get("loss") == "ocsoftmax" else LayerWeightedHead
-    head = cls(n_layers, feat_dim, cfg.get("hidden", 256), cfg.get("dropout", 0.2))
+    members = [cls(n_layers, feat_dim, cfg.get("hidden", 256), cfg.get("dropout", 0.2)) for _ in range(max(n, 1))]
+    head = EnsembleHead(members) if n else members[0]
     head.load_state_dict(state)
     return head.eval()
