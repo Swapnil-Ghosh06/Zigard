@@ -28,10 +28,10 @@ def _constant():
     return lambda batch: torch.zeros(len(batch["wav"]))
 
 
-def _aasist():
-    from zigard.models.aasist import AASISTDetector
+def _aasist(weights: Path | None = None):
+    from zigard.models.aasist import WEIGHTS_PATH, AASISTDetector
     from zigard.models.base import detector_score_fn
-    return detector_score_fn(AASISTDetector())
+    return detector_score_fn(AASISTDetector(weights or WEIGHTS_PATH))
 
 
 def _zigard(head_dir: Path):
@@ -61,6 +61,7 @@ def main() -> None:
     ap.add_argument("--presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS))
     ap.add_argument("--model", default="constant", choices=sorted(MODELS))
     ap.add_argument("--head", type=Path, help="zigard only: training run directory with head.pt + config.json")
+    ap.add_argument("--weights", type=Path, help="aasist only: a fine-tuned state dict (e.g. runs/<date>-aasist-ft-v4/aasist_ft.pt)")
     ap.add_argument("--splits", nargs="+", default=["test", "test_unseen"])
     ap.add_argument("--sample", type=Path, help="csv with a `path` column: score only those manifest rows")
     ap.add_argument("--run-name", required=True)
@@ -71,12 +72,15 @@ def main() -> None:
 
     if (args.model == "zigard") != (args.head is not None):
         ap.error("--head is required with --model zigard and only valid with it")
+    if args.weights and args.model != "aasist":
+        ap.error("--weights is only valid with --model aasist")
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     if args.sample:
         keep = set(pd.read_csv(args.sample).path)
         manifest = manifest[manifest.path.isin(keep)].reset_index(drop=True)
-    model = MODELS[args.model](args.head) if args.model == "zigard" else MODELS[args.model]()
+    model = (MODELS[args.model](args.head) if args.model == "zigard"
+             else _aasist(args.weights) if args.model == "aasist" else MODELS[args.model]())
     frame = score_clips(model, manifest, args.presets, splits=tuple(args.splits))
     failures = frame.attrs.pop("failures")
     if args.raw_control:
@@ -85,6 +89,7 @@ def main() -> None:
     results = write_eval_run(frame, run_dir, {"manifest": str(args.manifest), "presets": args.presets,
                                               "model": args.model, "sample": str(args.sample) if args.sample else None, "raw_control": args.raw_control,
                                               "splits": args.splits, "head": str(args.head) if args.head else None,
+                                              "weights": str(args.weights) if args.weights else None,
                                               "n_failed": len(failures)}, provenance=provenance)
     if len(failures):
         failures.to_csv(run_dir / "failures.csv", index=False)
