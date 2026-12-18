@@ -191,7 +191,7 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 ```bash
 git clone https://github.com/Swapnil-Ghosh06/Zigard.git && cd Zigard
 uv sync                 # exact Python 3.12 environment from uv.lock
-uv run pytest -q        # 250 tests, offline, about 20 s
+uv run pytest -q        # 253 tests, offline, about 20 s
 ```
 
 **Get the model:** download `zigard-2-open-v0.1.0.zip` from the [v0.1.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0) and unzip it in the repo folder (it creates `runs/2026-12-03-xlsr-head-v2c-v4/`). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
