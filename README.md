@@ -377,4 +377,4 @@ Third-party parts keep their own licences and notices, which this licence does n
 
 Zigard's own code, trained heads and results are the author's work. It builds on the frozen backbone [`facebook/wav2vec2-xls-r-300m`](https://huggingface.co/facebook/wav2vec2-xls-r-300m) (Apache-2.0), compares against [`clovaai/aasist`](https://github.com/clovaai/aasist) (MIT), and uses the public speech datasets and voice tools listed under [Data and licences](#-data-and-licences). Their licences ask for this attribution.
 
-<div align="center"><sub>© 2026 Swapnil Ghosh. Zigard is a research prototype, built on public data.</sub></div>
+<div align="center"><sub>© 2026 Swapnil Ghosh. Zigard is a research preview, built on public data.</sub></div>
