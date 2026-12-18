@@ -1,6 +1,6 @@
-# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F34`)
+# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F35`)
 
-**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv)  
+**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv) · [Zigard 2.1 Open (`F35`)](../../runs/2026-12-18-xlsr-head-v2c1-oc-ens3) · [`v2c1` bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c1) · [`v2c1` pseudo-calls](../../runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv)  
 **Related reports:** [f21-results.md](f21-results.md) · [baselines.md](baselines.md) · [benchmark-external.md](benchmark-external.md) · **Model card:** [model-card.md](../model-card.md)
 
 ---
@@ -10,7 +10,7 @@
 - **Dataset & scope (`data/manifests/hindi_v4.csv`):** All models use the same frozen `facebook/wav2vec2-xls-r-300m` features (`4 s` crops, `clean`, `g711_mulaw`, `opus_nb` for train/test; `clean` and `g711_mulaw` for validation). **All `test_unseen` aggregate numbers below exclude `mlaad/OmniVoice`** (`6,395` real clips across `676` speakers; `4,125` fake clips across `288` speaker/text groups). Paired 95% confidence intervals use `1,000` speaker-cluster bootstrap resamples (`seed = 0`).
 - **One-class Zigard 2 (`F33`, mixed result):** Replacing BCE with `OC-softmax` (`OCHead`) sharply improves leave-one-tool-out (LOTO) generalisation across the 8 training families: mean LOTO EER drops from **`4.00% / 5.65% / 6.12%`** (BCE `v2`) to **`2.20% / 3.04% / 3.56%`**, led by held-out `mlaad/Voxtral` dropping from **`26.38% / 37.36% / 38.93%`** to **`11.09% / 17.69% / 17.58%`** (`seed = 1`: **`6.05% / 11.48% / 10.33%`**). On `test_unseen` (excl. `mlaad/OmniVoice`), however, the single-seed OC model is worse than BCE `v2`: **`4.30% / 5.24% / 5.04%`** vs. **`3.39% / 3.64% / 4.63%`** EER (`+0.90 / +1.60 / +0.41 pp`, with `clean` and `g711_mulaw` 95% CIs above `0`). **Decision:** not shipped.
 - **One-class Zigard 2 Open, 3-seed average (`F34`, positive result; candidate "Zigard 2.1 Open"):** Averaging `3` seeds (`0, 1, 2`) via per-run z-scored score averaging (`scripts/average_runs.py`) beats the `3`-seed BCE `Zigard 2 Open` average on every `test_unseen` preset (**`4.56% / 4.51% / 5.67%`** vs. **`5.92% / 6.27% / 8.02%`** EER; paired `Δ = -1.36 / -1.76 / -2.36 pp`, all 95% CIs below `0`) and nearly halves error on `mlaad/Voxtral` (**`15.39% / 21.89% / 20.88%`** vs. **`27.37% / 33.41% / 31.87%`**, never seen by `--commercial-only`).
-- **Single OC seeds are unstable:** Across `v2c-oc` seeds `0–2`, `seed = 1` degrades to **`7.61% / 6.45% / 8.02%`** `test_unseen` EER and **`29.73% / 40.66% / 39.66%`** on `mlaad/Voxtral` (worse than BCE) despite achieving the lowest validation EER (**`0.21%`** vs. `0.32%` for `seed = 0` and `seed = 2`). Validation cannot spot bad OC seeds, so the `3`-seed ensemble is required. **Shipping status:** candidate "Zigard 2.1 Open", not shipped yet (needs ensemble support in `predict`/`service`, threshold recalibration, and real-call false-alarm checks first).
+- **Single OC seeds are unstable:** Across `v2c-oc` seeds `0–2`, `seed = 1` degrades to **`7.61% / 6.45% / 8.02%`** `test_unseen` EER and **`29.73% / 40.66% / 39.66%`** on `mlaad/Voxtral` (worse than BCE) despite achieving the lowest validation EER (**`0.21%`** vs. `0.32%` for `seed = 0` and `seed = 2`). Validation cannot spot bad OC seeds, so the `3`-seed ensemble is required. **Shipping status:** shipped in `F35` as **Zigard 2.1 Open** (`v2c1`, `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`, GitHub pre-release `v0.2.0`; see Section 3).
 
 ---
 
@@ -142,9 +142,52 @@ Single-seed EER % (`clean / g711_mulaw / opus_nb`), `unseen` (`test_unseen` excl
 - **Why validation cannot spot bad OC seeds:** On `val` (which has only seen commercial cloning tools), `v2c-oc` `seed = 1` achieves the **lowest** validation EER (`0.21%`) and a mid-pack validation loss (`0.132091`), yet it fails on both unseen tools (`7.61% / 6.45% / 8.02%`) and `mlaad/Voxtral` (`29.73% / 40.66% / 39.66%`, with `FPR@5%FNR` `79.97% / 89.87% / 95.22%`).
 - **Ensemble stabilises and beats single-seed averages:** Comparing `v2c-oc-ens3` (`4.56% / 4.51% / 5.67%` `test_unseen` EER, `15.39% / 21.89% / 20.88%` `Voxtral` EER) against the arithmetic mean of the three single `v2c-oc` runs (`5.36% / 5.21% / 6.51%` and `17.76% / 25.53% / 24.92%`), z-scored score averaging cuts `test_unseen` EER by `0.80 / 0.69 / 0.85 pp` beyond the single-seed average and matches or beats every individual seed on `g711_mulaw` and `opus_nb`.
 
-### Before Shipping "Zigard 2.1 Open"
+### Shipping Checklist (Completed in `F35`)
 
-`F34` is a positive result, not yet released. Before shipping as `Zigard 2.1 Open`:
-1. Add multi-head z-scored ensemble loading to `src/zigard/predict.py` and `src/zigard/service.py` (fixing the z-score mean/std from validation or the calibration set, without test labels).
-2. Recalibrate decision thresholds (`scripts/calibrate.py`).
-3. Re-run real-call false-alarm checks (`scripts/pseudo_calls.py`, `scripts/realworld_check.py`, and `Lahaja` reals; current `v2c` scores `0/20` false alarms on `pseudo_calls`).
+`F34` was shipped in `F35` (Section 3) after adding `EnsembleHead` support to `zigard.models.head` / `zigard.predict` / `zigard.service`, fixing z-score scaling on commercially licensed `val` features (`3,840` rows), recalibrating on `val` reals (`g711_mulaw`), and running the `90`-call check (`runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv`).
+
+---
+
+## 3. F35: Shipped as Zigard 2.1 Open (`v2c1`, Release `v0.2.0`)
+
+### Packed Model & Calibration (`runs/2026-12-18-xlsr-head-v2c1-oc-ens3`)
+
+- **Packed 3-seed ensemble (`scripts/build_ensemble.py`):** Packs `F34`'s `3` commercial-only `OC-softmax` heads (`seed0`, `seed1`, `seed2`) into one `EnsembleHead` trained on the exact same commercially usable data as `Zigard 2 Open` (`--commercial-only`, `9,734` non-commercial `IndicSynth`/`MLAAD` rows excluded).
+- **Validation-fixed score scaling:** Per-seed z-score `score_mean` (`[-0.5301, -0.5427, -0.5395]`) and `score_std` (`[0.8316, 0.8106, 0.8180]`) are fixed strictly from commercially licensed validation features (`val` `clean` and `g711_mulaw`, `3,840` rows) rather than across all test rows. Because scaling comes from validation instead of `scores.csv` overall stats, numbers below differ slightly from `F34`'s `v2c-oc-ens3` (`4.56% / 4.51% / 5.67%`).
+- **Calibration (`calibration.json`) & release:** Fitted via the live path on `1,453` real `val` clips (`g711_mulaw`): `window_cloned_threshold = -0.5436`, `window_unsure_threshold = -0.5600`. Shipped on 2026-12-18 as GitHub pre-release `v0.2.0` (`API id`: `v2c1`).
+
+### Comparison vs. Released `Zigard 2 Open` (`runs/2026-12-18-bootstrap-ci-v2c1/bootstrap_ci.csv` & `table.md`)
+
+`FPR@5%FNR` and `test` `mlaad/Voxtral` (`182` fakes, never seen in commercial training) are computed from each model's `scores.csv` (`runs/2026-12-03-xlsr-head-v2c-v4` vs. `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`):
+
+| Split | Preset | Model | EER % `[95% CI]` | `Δ` vs. `v2c-released` (pp) `[95% CI]` | `FPR@5%FNR` (%) |
+|---|---|---|---|---|---|
+| `test` *(seen)* | `clean` | `v2c-released` | 6.27 `[0.17, 11.65]` | — | 10.96 |
+| `test` *(seen)* | `clean` | **`v2c1` (Zigard 2.1 Open)** | **4.83 `[0.21, 7.90]`** | -1.44 `[-3.95, +0.10]` | **4.71** |
+| `test` *(seen)* | `g711_mulaw` | `v2c-released` | 7.25 `[0.27, 14.50]` | — | 22.81 |
+| `test` *(seen)* | `g711_mulaw` | **`v2c1` (Zigard 2.1 Open)** | **5.68 `[0.27, 10.53]`** | -1.57 `[-4.23, +0.07]` | **8.48** |
+| `test` *(seen)* | `opus_nb` | `v2c-released` | 7.25 `[0.48, 13.76]` | — | 22.89 |
+| `test` *(seen)* | `opus_nb` | **`v2c1` (Zigard 2.1 Open)** | **5.62 `[0.48, 10.57]`** | -1.63 `[-3.38, +0.11]` | **7.62** |
+| `test_unseen` *(excl. OmniVoice)* | `clean` | `v2c-released` | 6.01 `[4.89, 7.05]` | — | 8.44 |
+| `test_unseen` *(excl. OmniVoice)* | `clean` | **`v2c1` (Zigard 2.1 Open)** | **4.53 `[3.48, 5.61]`** | **-1.47 `[-2.25, -0.66]`** | **4.07** |
+| `test_unseen` *(excl. OmniVoice)* | `g711_mulaw` | `v2c-released` | 6.74 `[5.53, 7.81]` | — | 10.57 |
+| `test_unseen` *(excl. OmniVoice)* | `g711_mulaw` | **`v2c1` (Zigard 2.1 Open)** | **4.53 `[3.61, 5.52]`** | **-2.21 `[-3.02, -1.38]`** | **4.02** |
+| `test_unseen` *(excl. OmniVoice)* | `opus_nb` | `v2c-released` | 8.68 `[7.11, 10.15]` | — | 18.50 |
+| `test_unseen` *(excl. OmniVoice)* | `opus_nb` | **`v2c1` (Zigard 2.1 Open)** | **5.63 `[4.46, 6.77]`** | **-3.05 `[-4.39, -1.83]`** | **6.43** |
+| `test` `mlaad/Voxtral` *(never seen)* | `clean` | `v2c-released` | 25.82 | — | 56.61 |
+| `test` `mlaad/Voxtral` *(never seen)* | `clean` | **`v2c1` (Zigard 2.1 Open)** | **15.39** | — | **27.85** |
+| `test` `mlaad/Voxtral` *(never seen)* | `g711_mulaw` | `v2c-released` | 34.60 | — | 70.99 |
+| `test` `mlaad/Voxtral` *(never seen)* | `g711_mulaw` | **`v2c1` (Zigard 2.1 Open)** | **21.44** | — | **47.63** |
+| `test` `mlaad/Voxtral` *(never seen)* | `opus_nb` | `v2c-released` | 33.04 | — | 68.99 |
+| `test` `mlaad/Voxtral` *(never seen)* | `opus_nb` | **`v2c1` (Zigard 2.1 Open)** | **20.88** | — | **48.35** |
+
+### Fake Phone-Call Check (`runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv`)
+
+On `90` simulated `~60 s` `g711_mulaw` phone calls (`20` real across `kathbath` and `lahaja`; `70` fake across `7` tools):
+
+| Model | Real Calls (`20` total) `cloned / unsure / real` | Real Breakdown (`kathbath` / `lahaja`) | Fake Calls (`70` total) `cloned / unsure / real` | `mlaad/Voxtral` (`10`) + Other `6` Tools (`60`) |
+|---|---|---|---|---|
+| `v2c` (`Zigard 2 Open`) | `0 / 0 / 20` | `kathbath`: `0/0/10` · `lahaja`: `0/0/10` | `65 / 3 / 2` | `Voxtral`: `5` cloned, `3` unsure, `2` real · other `6` tools: `60/60` |
+| **`v2c1` (`Zigard 2.1 Open`)** | `0 / 2 / 18` | `kathbath`: `0/1/9` · `lahaja`: `0/1/9` | **`68 / 0 / 2`** | **`Voxtral`: `8` cloned, `0` unsure, `2` real** · other `6` tools: `60/60` |
+
+- Neither model flags any real `~60 s` call as `likely cloned` (`0/20`). `v2c1` returns `2/20` `unsure` (`10%`, matching the 90th-percentile validation `unsure` threshold) while raising `mlaad/Voxtral` call catches from `5/10` to `8/10`.
