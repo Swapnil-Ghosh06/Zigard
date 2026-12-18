@@ -1,0 +1,45 @@
+name: Wrong answer
+description: Zigard called a real voice cloned, or missed a cloned voice.
+title: "Wrong answer: "
+labels: ["wrong-verdict"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks, reports like this are how Zigard gets better.
+        **Issues are public.** Don't attach a recording unless you have the right to share it and everyone who speaks in it agreed. Never post private calls, phone numbers or names.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - It said "likely cloned" (or "unsure") but the voice is real
+        - It said "likely real" but the voice is cloned
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - Zigard 2.1 Open (v0.2.0)
+        - Zigard 2 Open (v0.1.0)
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: If cloned, which tool made it? (if known)
+      placeholder: e.g. ElevenLabs, XTTS, an app name
+  - type: textarea
+    id: details
+    attributes:
+      label: About the recording
+      description: Language, how it was recorded (phone call, WhatsApp voice note, speaker, etc.), length, and the output of scripts/predict.py.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Public link to the audio (optional, only if you may share it)
