@@ -39,13 +39,14 @@ def main() -> None:
                     help="train/val only on commercially licensed sources (zigard.data.sources.COMMERCIAL_SOURCES)")
     ap.add_argument("--presets", nargs="+", default=CACHE_PRESETS, choices=sorted(PRESETS),
                     help="train and score on these cached presets (the cache must hold them for train/test splits)")
+    ap.add_argument("--loss", choices=["bce", "ocsoftmax"], default="bce", help="ocsoftmax = one-class head")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
     args = ap.parse_args()
 
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
-    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets))
+    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets), loss=args.loss)
     mask = pd.Series(True, index=manifest.index)
     if args.commercial_only:
         mask &= commercial_mask(manifest)

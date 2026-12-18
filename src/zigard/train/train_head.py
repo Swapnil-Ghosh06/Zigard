@@ -13,7 +13,7 @@ from torch import nn
 from zigard.channel.simulator import PRESETS
 from zigard.eval.metrics import compute_eer
 from zigard.features.cache import FeatureStore
-from zigard.models.head import LayerWeightedHead
+from zigard.models.head import LayerWeightedHead, OCHead, OCSoftmaxLoss
 
 
 @dataclass
@@ -28,6 +28,7 @@ class HeadConfig:
     dropout: float = 0.2
     presets: list[str] = field(default_factory=lambda: sorted(PRESETS))
     val_presets: list[str] = field(default_factory=lambda: ["clean", "g711_mulaw"])
+    loss: str = "bce"  # or "ocsoftmax" (one-class head)
 
 
 def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
@@ -103,11 +104,13 @@ def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
     train_x, train_y, _ = load_split(store, manifest, "train", cfg.presets, mask=train_mask)
     val_x, val_y, _ = load_split(store, manifest, "val", cfg.val_presets, mask=train_mask)
     n_presets, n, n_layers, feat_dim = train_x.shape
-    head = LayerWeightedHead(n_layers, feat_dim, cfg.hidden, cfg.dropout)
+    if cfg.loss not in ("bce", "ocsoftmax"):
+        raise ValueError(f"unknown loss {cfg.loss!r}")
+    head = (OCHead if cfg.loss == "ocsoftmax" else LayerWeightedHead)(n_layers, feat_dim, cfg.hidden, cfg.dropout)
     head.set_normalization(*_feature_stats(train_x))
     opt = torch.optim.AdamW(head.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     pos_weight = torch.tensor((train_y == 0).sum() / max(1, (train_y == 1).sum()), dtype=torch.float32)
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)  # balance real vs fake
+    loss_fn = OCSoftmaxLoss() if cfg.loss == "ocsoftmax" else nn.BCEWithLogitsLoss(pos_weight=pos_weight)
 
     history, best, best_loss, stale = [], None, float("inf"), 0
     for epoch in range(cfg.epochs):

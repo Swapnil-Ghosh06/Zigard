@@ -101,3 +101,16 @@ def test_train_head_with_mask_runs(tmp_path):
     head, hist = train_head(store, manifest, HeadConfig(epochs=3, presets=PRESETS, val_presets=PRESETS, hidden=16),
                             train_mask=mask)
     assert len(hist) == 3
+
+
+def test_ocsoftmax_head_separable_and_reloads(tmp_path):
+    import json
+    import torch
+    from zigard.models.head import OCHead, load_head
+    store, manifest = _setup(tmp_path)
+    cfg = HeadConfig(epochs=30, presets=PRESETS, val_presets=PRESETS, hidden=16, loss="ocsoftmax")
+    head, hist = train_head(store, manifest, cfg)
+    assert isinstance(head, OCHead) and hist.val_eer.min() < 0.05
+    torch.save(head.state_dict(), tmp_path / "head.pt")
+    (tmp_path / "config.json").write_text(json.dumps({"hidden": 16, "loss": "ocsoftmax"}))
+    assert isinstance(load_head(tmp_path), OCHead)

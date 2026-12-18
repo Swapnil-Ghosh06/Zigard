@@ -33,9 +33,40 @@ class LayerWeightedHead(nn.Module):
     def layer_weights(self) -> torch.Tensor:
         return torch.softmax(self.layer_logits, dim=0)
 
+    def pooled(self, feats: torch.Tensor) -> torch.Tensor:
+        return (self.layer_weights()[None, :, None] * self.normalized(feats)).sum(dim=1)
+
     def forward(self, feats: torch.Tensor) -> torch.Tensor:
-        z = (self.layer_weights()[None, :, None] * self.normalized(feats)).sum(dim=1)
-        return self.mlp(z).squeeze(-1)
+        return self.mlp(self.pooled(feats)).squeeze(-1)
+
+
+class OCHead(LayerWeightedHead):
+    """One-class head (OC-softmax, Zhang et al. 2021): score = -cos(embedding, learned real-speech centre).
+
+    Higher = more likely fake, in [-1, 1]. Train with OCSoftmaxLoss.
+    """
+
+    def __init__(self, n_layers: int = 25, feat_dim: int = 2048, hidden: int = 256, dropout: float = 0.2,
+                 emb_dim: int = 128) -> None:
+        super().__init__(n_layers, feat_dim, hidden, dropout)
+        self.mlp[-1] = nn.Linear(hidden, emb_dim)
+        self.center = nn.Parameter(torch.randn(emb_dim))
+
+    def forward(self, feats: torch.Tensor) -> torch.Tensor:
+        return -nn.functional.cosine_similarity(self.mlp(self.pooled(feats)), self.center[None], dim=-1)
+
+
+class OCSoftmaxLoss(nn.Module):
+    """Pull real (y=0) to cos > m_real, push fake (y=1) to cos < m_fake. Takes OCHead scores (= -cos)."""
+
+    def __init__(self, m_real: float = 0.9, m_fake: float = 0.2, alpha: float = 20.0) -> None:
+        super().__init__()
+        self.m_real, self.m_fake, self.alpha = m_real, m_fake, alpha
+
+    def forward(self, score: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+        cos = -score
+        margin = torch.where(y > 0.5, cos - self.m_fake, self.m_real - cos)
+        return nn.functional.softplus(self.alpha * margin).mean()
 
 
 class XLSRDetector(Detector):
@@ -58,6 +89,7 @@ def load_head(run_dir: Path) -> LayerWeightedHead:
     cfg = json.loads((run_dir / "config.json").read_text())
     state = torch.load(run_dir / "head.pt", map_location="cpu")
     n_layers, feat_dim = state["feat_mean"].shape
-    head = LayerWeightedHead(n_layers, feat_dim, cfg.get("hidden", 256), cfg.get("dropout", 0.2))
+    cls = OCHead if cfg.get("loss") == "ocsoftmax" else LayerWeightedHead
+    head = cls(n_layers, feat_dim, cfg.get("hidden", 256), cfg.get("dropout", 0.2))
     head.load_state_dict(state)
     return head.eval()
