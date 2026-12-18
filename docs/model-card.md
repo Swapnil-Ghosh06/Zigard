@@ -57,7 +57,7 @@
 
 ## Quantitative Evaluation: Zigard 2 (`v2`) & Zigard 2 Open (`v2c`)
 
-Full comparison tables: [docs/results/f21-results.md](results/f21-results.md).
+Full comparison tables: [docs/results/f21-results.md](results/f21-results.md) · Baselines & fusion (`F30`–`F32`): [docs/results/baselines.md](results/baselines.md).
 
 ### 1. Fair 4-Head Comparison (`hindi_v4.csv`, `clean / g711_mulaw / opus_nb`)
 
@@ -95,6 +95,22 @@ False-alarm rates on **real speakers** (`800` Hindi test clips under simulated e
 | Hindi, browser recorder (EQ + NS + AGC + MP3) | 3.6% | 9.6% |
 | Indian English, uploaded as is | 3.5% | **18.2%** |
 | Indian English, one-minute calls | 2.0% | 14.0% |
+
+### 4. Trained-in-Domain Baselines & Score Fusion (`F30`–`F32`)
+
+Evaluated on `hindi_v4.csv` (`clean` / `g711_mulaw` / `opus_nb`; `test_unseen` excludes `mlaad/OmniVoice`: `6,395` real / `4,125` fake clips; 1,000 speaker-cluster bootstrap resamples). Full tables: [docs/results/baselines.md](results/baselines.md).
+
+| Model | `test` EER % (`clean / mulaw / opus`) | `test_unseen` EER % `[95% CI]` (`clean / mulaw / opus`, excl. OmniVoice) | Δ vs. Zigard 2 on `test_unseen` (pp) |
+|---|---|---|---|
+| **Zigard 2 (`v2`)** | **0.07 / 0.14 / 0.39** | **3.39 `[2.80, 4.15]` / 3.64 `[3.06, 4.37]` / 4.63 `[3.85, 5.47]`** | — |
+| **Zigard 2 Open (`v2c`)** | 6.27 / 7.25 / 7.25 | 6.01 `[4.89, 7.05]` / 6.74 `[5.53, 7.81]` / 8.68 `[7.11, 10.15]` | +2.61 / +3.10 / +4.05 |
+| **Fine-tuned AASIST (`aasist-ft`, `F31`)** | 2.94 / 4.11 / 5.10 | 12.32 `[10.79, 14.15]` / 15.61 `[13.78, 17.83]` / 17.48 `[15.49, 19.95]` | +8.93 / +11.97 / +12.85 |
+| **LFCC-LCNN (`lfcc-lcnn`, `F30`)** | 3.33 / 5.42 / 6.78 | 16.70 `[14.34, 19.33]` / 21.53 `[18.56, 24.91]` / 24.55 `[22.10, 27.33]` | +13.31 / +17.89 / +19.92 |
+| **Fusion `v2` + `aasist-ft` equal (`w=0.5`, `F32`)** | 0.20 / 0.26 / 0.46 | 4.30 `[3.58, 5.27]` / 5.19 `[4.43, 6.18]` / 6.40 `[5.47, 7.65]` | +0.90 / +1.55 / +1.77 |
+| **Fusion `v2` + `aasist-ft` val-tuned (`w=0.6`, `F32`)** | 0.08 / 0.20 / 0.33 | 3.85 `[3.17, 4.64]` / 4.24 `[3.57, 5.09]` / 5.41 `[4.59, 6.46]` | +0.46 / +0.60 / +0.78 |
+
+- **Baselines (`F30`–`F31`):** Both `lfcc-lcnn` (`runs/2026-12-17-lfcc-lcnn-v4`) and Kaggle fine-tuned `aasist-ft` (`runs/2026-12-18-aasist-ft-v4`) train on Zigard 2's exact clips and presets, yet lag **Zigard 2** by `+8.93` to `+19.92 pp` on unseen cloning tools (and lag **Zigard 2 Open** as well).
+- **Fusion negative result (`F32`):** Because validation holds only seen tools where both `v2` and `aasist-ft` score low EER, validation-tuned score fusion (`w = 0.6`, `runs/2026-12-18-fusion-v2-aasist-val`) and equal fusion (`w = 0.5`, `runs/2026-12-18-fusion-v2-aasist-equal`) both worsen `test_unseen` EER across every preset (`g711_mulaw` and `opus_nb` 95% CIs strictly above `0`). Fusion is not shipped.
 
 ---
 
