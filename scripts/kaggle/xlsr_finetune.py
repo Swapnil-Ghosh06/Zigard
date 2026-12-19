@@ -35,7 +35,10 @@ import soundfile as sf
 import torch
 from torch import nn
 
-SEED = int(os.environ.get("ZIGARD_SEED", 0))  # build_xlsr_ft_bundle.py --push writes one kernel per seed
+SEED = int(os.environ.get("ZIGARD_SEED", 0))  # build_xlsr_ft_bundle.py writes one kernel per seed
+# a frozen-encoder run shipped in the ft bundle as <name>_head.pt + <name>_config.json: score it on this kernel's audio,
+# no training (the fair baseline for the fine-tuned runs: same ffmpeg build, same crops)
+SCORE_ONLY = os.environ.get("ZIGARD_SCORE_ONLY", "")
 BUDGET_H = float(os.environ.get("ZIGARD_BUDGET_H", 7.0))  # training wall clock; Kaggle stops a session at 12 h
 MAX_EPOCHS = int(os.environ.get("ZIGARD_EPOCHS", 10))
 MAX_STEPS = int(os.environ.get("ZIGARD_MAX_STEPS", 0))  # >0: smoke test (steps per epoch, 1 epoch, few eval clips)
@@ -59,7 +62,7 @@ def find(env: str, name: str) -> Path:
 
 
 ROOT = find("ZIGARD_BUNDLE", "aasist_rows.csv")
-FT = find("ZIGARD_FT_BUNDLE", f"head_seed{SEED}.pt")
+FT = find("ZIGARD_FT_BUNDLE", f"{SCORE_ONLY}_head.pt" if SCORE_ONLY else f"head_seed{SEED}.pt")
 if (FT / "zigard_src.tar").exists():
     SRC = Path("/tmp/zigard_src") if IN.exists() else OUT / "_src"
     with tarfile.open(FT / "zigard_src.tar") as t:
@@ -73,7 +76,7 @@ sys.path.insert(0, str(SRC))
 from zigard.channel import simulator  # noqa: E402
 from zigard.data.sources import COMMERCIAL_SOURCES  # noqa: E402
 from zigard.eval.metrics import compute_eer  # noqa: E402
-from zigard.models.head import OCHead, OCSoftmaxLoss  # noqa: E402
+from zigard.models.head import OCHead, OCSoftmaxLoss, load_head  # noqa: E402
 
 
 # shortcut: ensure_ffmpeg/_channel copied from aasist_finetune.py (a Kaggle script kernel is one file)
@@ -115,10 +118,28 @@ class Net(nn.Module):
         x = (wav - wav.mean(1, keepdim=True)) / torch.sqrt(wav.var(1, keepdim=True) + 1e-7)
         with torch.autocast(wav.device.type, dtype=torch.float16, enabled=wav.is_cuda):
             hs = self.enc(x, output_hidden_states=True).hidden_states
-        assert len(hs) == self.head.layer_logits.numel(), f"{len(hs)} hidden states, head expects 25"
+        assert len(hs) == 25, f"{len(hs)} hidden states, XLS-R 300m has 25"
         h = torch.stack(hs, 1).float()
         feats = torch.cat([h.mean(2), h.std(2)], -1).half().float()  # rounded like the feature cache
         return self.head(feats)
+
+
+def _scores(model, audio, dev, preset, ks):
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(ks), 64):
+            b = ks[i:i + 64]
+            x = np.stack([audio[preset][k] for k in b])
+            out.append(model(torch.from_numpy(x.astype(np.float32) / 32768).to(dev)).float().cpu())
+    return torch.cat(out).numpy()
+
+
+def write_scores(frames) -> None:
+    out = pd.concat(frames, ignore_index=True)
+    out[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(OUT / "scores.csv", index=False)
+    for (split, preset), g in out.groupby(["split", "preset"], sort=False):
+        print(split, preset, f"EER {100 * compute_eer(g.score.to_numpy(), g.label.to_numpy())[0]:.2f} %", flush=True)
 
 
 def main() -> None:
@@ -143,6 +164,8 @@ def main() -> None:
     tr = rows[(rows.split == "train") & commercial]
     va = rows[(rows.split == "val") & commercial]
     tests = {s: rows[rows.split == s].reset_index(drop=True) for s in ("test", "test_unseen")}
+    if SCORE_ONLY:
+        tr, va = tr.iloc[:0], va.iloc[:0]
     if smoke:  # a few clips of each label
         tr = tr.groupby("label").head(MAX_STEPS * BATCH)
         va = va.groupby("label").head(8)
@@ -165,6 +188,19 @@ def main() -> None:
     torch.manual_seed(SEED)
     rng = np.random.default_rng(SEED)
     enc = Wav2Vec2Model.from_pretrained(ENCODER, layerdrop=0.0)
+    if SCORE_ONLY:
+        run = OUT / SCORE_ONLY
+        run.mkdir(parents=True, exist_ok=True)
+        shutil.copy(FT / f"{SCORE_ONLY}_head.pt", run / "head.pt")
+        shutil.copy(FT / f"{SCORE_ONLY}_config.json", run / "config.json")
+        model = Net(enc.eval(), load_head(run)).to(dev)
+        frames = [sub.assign(split=split, preset=p, score=_scores(model, audio, dev, p, sub.k.to_numpy()))
+                  for split, sub in tests.items() for p in PRESETS]
+        write_scores(frames)
+        info.update(score_only=SCORE_ONLY, total_s=round(time.time() - t0))
+        (OUT / "run_info.json").write_text(json.dumps(info, indent=2))
+        print("done", info, flush=True)
+        return
     enc.freeze_feature_encoder()
     enc.gradient_checkpointing_enable()
     head = OCHead()
@@ -183,13 +219,7 @@ def main() -> None:
         return torch.from_numpy(x.astype(np.float32) / 32768).to(dev)
 
     def scores(preset, ks):
-        model.eval()
-        out = []
-        with torch.no_grad():
-            for i in range(0, len(ks), 64):
-                b = ks[i:i + 64]
-                out.append(model(batch([PRESETS.index(preset)] * len(b), b)).float().cpu())
-        return torch.cat(out).numpy()
+        return _scores(model, audio, dev, preset, ks)
 
     yva = va.label.to_numpy()
 
@@ -244,10 +274,7 @@ def main() -> None:
     frames = []
     for split, sub in tests.items():
         frames += [sub.assign(split=split, preset=p, score=scores(p, sub.k.to_numpy())) for p in PRESETS]
-    out = pd.concat(frames, ignore_index=True)
-    out[["split", "preset", "path", "label", "system", "source", "score"]].to_csv(OUT / "scores.csv", index=False)
-    for (split, preset), g in out.groupby(["split", "preset"], sort=False):
-        print(split, preset, f"EER {100 * compute_eer(g.score.to_numpy(), g.label.to_numpy())[0]:.2f} %", flush=True)
+    write_scores(frames)
 
     run = OUT / "run"
     enc.save_pretrained(run / "encoder")
