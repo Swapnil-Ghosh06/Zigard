@@ -1,8 +1,10 @@
-# Public Deployment Licence Check (Hugging Face Space & GitHub Page)
+# Public Deployment Licence Check (GitHub Page & Releases)
 
-> **Verdict:** **Deploy Zigard 2 Open: yes** (both for a free public Hugging Face Space demo and for commercial/pilot use, with required CC BY 4.0 and Apache-2.0 attribution and without redistributing raw `IndicVoices` audio); **Deploy Zigard 2: yes only for a strictly non-commercial research/portfolio demo / no for commercial use or anything connected to paid pilots or commercial advantage**, because `Zigard 2` trains on **IndicSynth** and **MLAAD v9** (`CC BY-NC 4.0`), and MLAAD's `NOTICE_NO_COMMERCIAL_USE.txt` explicitly prohibits *"any other use directed toward commercial advantage or monetary compensation"*.
+> **Hugging Face Space dropped (2026-12-19):** The planned public Hugging Face Space was **dropped** because it required a paid plan, and its code (`web/hf-space/`, `scripts/build_space.py`) was deleted in commit `c47ffe9`. This document is kept as the licence check for public GitHub releases and any future free public demo.
+
+> **Verdict:** **Deploy Zigard 2 Open / Zigard 2.1 Open: yes** (both for a free public demo/release and for commercial/pilot use, with required CC BY 4.0 and Apache-2.0 attribution and without redistributing raw `IndicVoices` audio); **Deploy Zigard 2: yes only for a strictly non-commercial research/portfolio demo / no for commercial use or anything connected to paid pilots or commercial advantage**, because `Zigard 2` trains on **IndicSynth** and **MLAAD v9** (`CC BY-NC 4.0`), and MLAAD's `NOTICE_NO_COMMERCIAL_USE.txt` explicitly prohibits *"any other use directed toward commercial advantage or monetary compensation"*.
 >
-> **Recommendation for the public HF Space linked on Zigard's GitHub page:** Ship **Zigard 2 Open** (`runs/2026-12-03-xlsr-head-v2c-v4`) as the single public Hugging Face Space model if the Zigard repo/site also invites commercial pilots (`Pilot enquiries`), so there is zero ambiguity around `CC BY-NC 4.0` non-commercial boundaries.
+> **Recommendation for public distribution on Zigard's GitHub page:** Ship **Zigard 2.1 Open** (`v2c1`, pre-release `v0.2.0`) and **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c-v4`, pre-release `v0.1.0`) — the commercial-data models — so there is zero ambiguity around `CC BY-NC 4.0` non-commercial boundaries.
 
 ---
 
@@ -48,9 +50,11 @@ Trains on all six sources above **plus** two `CC BY-NC 4.0` fake-speech corpora:
 
 ---
 
-## 3. Required Attribution Text (Space UI Footer & Space `README.md`)
+## 3. Required Attribution Text (UI Footer & Release `README.md`)
 
-### A. Short Attribution Block for the Space Page Footer
+*(Originally drafted for the Hugging Face Space, now dropped; applies to any public demo UI or release `README.md`.)*
+
+### A. Short Attribution Block for a Public Demo Footer
 
 ```markdown
 Built on [`facebook/wav2vec2-xls-r-300m`](https://huggingface.co/facebook/wav2vec2-xls-r-300m) (Apache-2.0).
@@ -62,7 +66,7 @@ Chatterbox Multilingual (Resemble AI, MIT), and OpenVoice V2 (MyShell AI, MIT).
 
 *(If deploying **Zigard 2** non-commercially instead of **Zigard 2 Open**, also add: `IndicSynth (CC BY-NC 4.0) and MLAAD v9 (Fraunhofer AISEC, CC BY-NC 4.0) — non-commercial research use only.`)*
 
-### B. Full Attribution Section for the Space `README.md`
+### B. Full Attribution Section for a Public Release `README.md`
 
 Include a `## Acknowledgements & Licences` section containing the encoder + CC BY 4.0 notices verbatim:
 
@@ -71,11 +75,11 @@ Include a `## Acknowledgements & Licences` section containing the encoder + CC B
 - **FLEURS (`hi_in`):** *FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech* (`google/fleurs`), by Google / FLEURS authors (Alexis Conneau et al., <https://arxiv.org/abs/2205.12446>), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), <https://huggingface.co/datasets/google/fleurs>.
 - **IndicVoices (Hindi):** *IndicVoices: Towards building an Inclusive Multilingual Speech Dataset for Indian Languages* (`ai4bharat/IndicVoices`), by AI4Bharat (Tahir Javed et al., <https://arxiv.org/abs/2403.01926>), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), <https://huggingface.co/datasets/ai4bharat/IndicVoices>. *(Model weights trained privately; raw IndicVoices audio is not redistributed in this Space.)*
 - **Self-generated synthetic speech tools:** *Indic Parler-TTS* (AI4Bharat, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), <https://huggingface.co/ai4bharat/indic-parler-tts>), *Chatterbox Multilingual* (Resemble AI, MIT, <https://huggingface.co/ResembleAI/chatterbox>), and *OpenVoice V2* (MyShell AI, MIT, <https://huggingface.co/myshell-ai/OpenVoiceV2>).
-- **Sample audio rule for the Space:** Do **not** upload raw `IndicVoices` files (no redistribution). If the Space includes clickable sample recordings, use **FLEURS `hi_in`** (`CC BY 4.0`) for a real Hindi voice and **Indic Parler-TTS** (`Apache-2.0`) for an AI voice, with a short credit under each.
+- **Sample audio rule for public demos:** Do **not** upload raw `IndicVoices` files (no redistribution). If a public demo includes clickable sample recordings, use **FLEURS `hi_in`** (`CC BY 4.0`) for a real Hindi voice and **Indic Parler-TTS** (`Apache-2.0`) for an AI voice, with a short credit under each.
 
 ---
 
-## 4. Recommended Disclaimer for the Space Page
+## 4. Recommended Disclaimer for Public Demos
 
 Show this clearly near the upload box and above the result card:
 
