@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -38,7 +39,8 @@ def main() -> None:
         cfg = json.loads((run / "config.json").read_text())
         assert cfg["loss"] == "ocsoftmax" and cfg["commercial_only"], f"{run} is not a licence-clean one-class head"
         shutil.copy(run / "head.pt", b / f"head_seed{s}.pt")
-    cfg.pop("provenance", None)
+    cfg.pop("provenance", None)  # the frozen-head run's; the fine-tune records the code it was built from instead
+    cfg["code_sha"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
     (b / "config.json").write_text(json.dumps(cfg, indent=2))
     with tarfile.open(b / "zigard_src.tar", "w") as t:
         t.add(REPO / "src/zigard", arcname="zigard", filter=lambda i: None if "__pycache__" in i.name else i)

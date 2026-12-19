@@ -36,9 +36,9 @@ def _aasist(weights: Path | None = None):
 
 def _zigard(head_dir: Path):
     from zigard.models.base import detector_score_fn
-    from zigard.models.head import XLSRDetector, load_head
-    from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
-    return detector_score_fn(XLSRDetector(SSLEncoder(DEFAULT_ENCODER), load_head(head_dir)))
+    from zigard.models.head import XLSRDetector, load_head, run_encoder_name
+    from zigard.models.ssl import SSLEncoder
+    return detector_score_fn(XLSRDetector(SSLEncoder(run_encoder_name(head_dir)), load_head(head_dir)))
 
 
 def _hf(name: str):

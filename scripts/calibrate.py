@@ -27,6 +27,10 @@ def main() -> None:
     ap.add_argument("--presets", nargs="+", default=PHONE_PRESETS)
     args = ap.parse_args()
     scores = args.scores or args.run / "scores.csv"
+    made_by = scores.parent / "config.json"  # evaluate.py records the head it scored with
+    head = json.loads(made_by.read_text()).get("head") if made_by.exists() else None
+    if head and Path(head).resolve() != args.run.resolve():
+        raise SystemExit(f"{scores} was scored with {head}, not {args.run}: calibrate with that run's own scores")
     s = pd.read_csv(scores)
     reals = s[(s.split == "val") & (s.label == 0) & s.preset.isin(args.presets)]
     if reals.empty:

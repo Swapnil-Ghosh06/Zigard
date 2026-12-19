@@ -1,3 +1,4 @@
+import pytest
 import torch
 from transformers import Wav2Vec2Config, Wav2Vec2Model
 
@@ -76,3 +77,20 @@ def test_ensemble_head_averages_zscores_and_reloads(tmp_path):
     torch.save(ens.state_dict(), tmp_path / "head.pt")
     (tmp_path / "config.json").write_text(json.dumps({"hidden": 4, "loss": "ocsoftmax", "ensemble": 3}))
     assert torch.allclose(load_head(tmp_path)(x), ens(x), atol=1e-6)
+
+
+def test_run_encoder_name_prefers_the_runs_own_encoder(tmp_path):
+    import json
+
+    from zigard.models.head import run_encoder_name
+    from zigard.models.ssl import DEFAULT_ENCODER
+
+    (tmp_path / "config.json").write_text(json.dumps({"encoder": DEFAULT_ENCODER}))
+    assert run_encoder_name(tmp_path) == DEFAULT_ENCODER  # frozen-encoder runs (v1, v2, v2c, v2c1)
+    (tmp_path / "config.json").write_text(json.dumps({"ensemble": 3}))
+    assert run_encoder_name(tmp_path) == DEFAULT_ENCODER  # no encoder key
+    (tmp_path / "config.json").write_text(json.dumps({"model": "xlsr-ft", "encoder": "encoder"}))
+    with pytest.raises(FileNotFoundError):  # fine-tuned head without its encoder: never the frozen one
+        run_encoder_name(tmp_path)
+    (tmp_path / "encoder").mkdir()
+    assert run_encoder_name(tmp_path) == str(tmp_path / "encoder")  # F36 fine-tuned run

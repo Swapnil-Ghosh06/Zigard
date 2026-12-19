@@ -141,7 +141,7 @@ class Predictor:
     @classmethod
     def from_run(cls, run_dir: Path | str = DEFAULT_RUN, device: str | None = None,
                  encoder: torch.nn.Module | None = None) -> Predictor:
-        from zigard.models.head import XLSRDetector, load_head
+        from zigard.models.head import XLSRDetector, load_head, run_encoder_name
         from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
         run_dir = Path(run_dir)
@@ -150,7 +150,9 @@ class Predictor:
             raise FileNotFoundError(f"{cal_path} missing: run scripts/calibrate.py --run {run_dir} --scores ...")
         cal = json.loads(cal_path.read_text())
         check_calibration(cal, file_sha256(run_dir / "head.pt"))
-        enc = encoder if encoder is not None else SSLEncoder(DEFAULT_ENCODER, device=device)
+        name = run_encoder_name(run_dir)
+        # a shared encoder is the frozen XLS-R: a run with its own fine-tuned encoder never uses it
+        enc = encoder if encoder is not None and name == DEFAULT_ENCODER else SSLEncoder(name, device=device)
         return cls(XLSRDetector(enc, load_head(run_dir)), cal)
 
     @torch.no_grad()

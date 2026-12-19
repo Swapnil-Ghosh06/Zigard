@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from zigard.models.base import Detector
-from zigard.models.ssl import SSLEncoder
+from zigard.models.ssl import DEFAULT_ENCODER, SSLEncoder
 
 
 class LayerWeightedHead(nn.Module):
@@ -95,6 +95,18 @@ class XLSRDetector(Detector):
         feats = self.encoder.encode(wav).half().float()
         dev = next(self.head.parameters()).device
         return self.head(feats.to(dev)).to(wav.device)
+
+
+def run_encoder_name(run_dir: Path) -> str:
+    """The run's own fine-tuned encoder folder when its config names one (F36: "encoder": "encoder"), else the frozen XLS-R."""
+    run_dir = Path(run_dir)
+    cfg = json.loads((run_dir / "config.json").read_text())
+    if cfg.get("model") != "xlsr-ft":
+        return DEFAULT_ENCODER
+    enc = run_dir / cfg["encoder"]
+    if not enc.is_dir():  # never fall back to the frozen encoder: the head would score silently wrong
+        raise FileNotFoundError(f"{enc} missing: this run's head was trained with its own fine-tuned encoder")
+    return str(enc)
 
 
 def load_head(run_dir: Path) -> nn.Module:
