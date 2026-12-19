@@ -112,8 +112,10 @@ class Net(nn.Module):
 
     def forward(self, wav: torch.Tensor) -> torch.Tensor:
         x = (wav - wav.mean(1, keepdim=True)) / torch.sqrt(wav.var(1, keepdim=True) + 1e-7)
-        with torch.autocast(wav.device.type, dtype=torch.float16, enabled=wav.is_cuda):  # here: DataParallel threads
-            h = torch.stack(self.enc(x, output_hidden_states=True).hidden_states, 1).float()
+        with torch.autocast(wav.device.type, dtype=torch.float16, enabled=wav.is_cuda):
+            hs = self.enc(x, output_hidden_states=True).hidden_states
+        assert len(hs) == self.head.layer_logits.numel(), f"{len(hs)} hidden states, head expects 25"
+        h = torch.stack(hs, 1).float()
         feats = torch.cat([h.mean(2), h.std(2)], -1).half().float()  # rounded like the feature cache
         return self.head(feats)
 
@@ -167,7 +169,8 @@ def main() -> None:
     head = OCHead()
     head.load_state_dict(torch.load(FT / f"head_seed{SEED}.pt", map_location="cpu"))
     net = Net(enc, head).to(dev)
-    model = nn.DataParallel(net) if torch.cuda.device_count() > 1 else net
+    # one GPU: transformers 5 collects hidden states in shared state, so DataParallel threads mixed them (49 vs 25)
+    model = net
     opt = torch.optim.AdamW([{"params": [p for p in enc.parameters() if p.requires_grad], "lr": LR_ENC},
                              {"params": head.parameters(), "lr": LR_HEAD}], weight_decay=WD)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / WARMUP))
