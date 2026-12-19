@@ -118,6 +118,14 @@ Evaluated on `hindi_v4.csv` (`clean` / `g711_mulaw` / `opus_nb`; `test_unseen` e
 - **Baselines (`F30`–`F31`):** Both `lfcc-lcnn` (`runs/2026-12-17-lfcc-lcnn-v4`) and Kaggle fine-tuned `aasist-ft` (`runs/2026-12-18-aasist-ft-v4`) train on Zigard 2's exact clips and presets, yet lag **Zigard 2** by `+8.93` to `+19.92 pp` on unseen cloning tools (and lag **Zigard 2 Open** as well).
 - **Fusion negative result (`F32`):** Because validation holds only seen tools where both `v2` and `aasist-ft` score low EER, validation-tuned score fusion (`w = 0.6`, `runs/2026-12-18-fusion-v2-aasist-val`) and equal fusion (`w = 0.5`, `runs/2026-12-18-fusion-v2-aasist-equal`) both worsen `test_unseen` EER across every preset (`g711_mulaw` and `opus_nb` 95% CIs strictly above `0`). Fusion is not shipped.
 
+### 5. One-Class Loss (`OC-Softmax`, `F33`–`F34`) & In-Progress Fine-Tune (`F36`)
+
+Full tables: [docs/results/one-class.md](results/one-class.md).
+
+- **One-class Zigard 2 (`F33`, mixed, not shipped):** Replacing BCE with `OC-softmax` (`runs/2026-12-18-xlsr-head-oc-v4`) sharply improves leave-one-tool-out (LOTO) generalisation (`runs/2026-12-18-oc-v4-loto-all/loto.csv`): mean LOTO EER drops `4.00 / 5.65 / 6.12 → 2.20 / 3.04 / 3.56%`, and held-out `mlaad/Voxtral` drops `26.38 / 37.36 / 38.93 → 11.09 / 17.69 / 17.58%` (`seed = 1`: `6.0 / 11.5 / 10.3%`). On `test_unseen` (excl. `mlaad/OmniVoice`), however, it is worse than `v2` (`4.30 / 5.24 / 5.04` vs. `3.39 / 3.64 / 4.63%`, `clean` and `g711_mulaw` CIs above `0`).
+- **One-class Zigard 2 Open, 3-seed average (`F34`, positive; shipped as `v2c1` in `F35`):** Averaging 3 `OC-softmax` seeds trained with `--commercial-only` (`runs/2026-12-18-v2c-oc-ens3`) beats the 3-seed BCE average (`runs/2026-12-18-v2c-ens3`) on `test_unseen` (`5.92 / 6.27 / 8.02 → 4.56 / 4.51 / 5.67%`, paired `Δ = -1.36 / -1.76 / -2.36 pp`, all CIs below `0`) and on `mlaad/Voxtral` (`27.4 / 33.4 / 31.9 → 15.4 / 21.9 / 20.9%`). Single OC seeds are unstable (`seed = 1` worse than BCE everywhere despite lowest `val` EER), so the 3-seed ensemble is used.
+- **End-to-end XLS-R fine-tune (`F36`, in progress, not shipped):** Kaggle T4 × 2 fine-tune of XLS-R with the `OC-softmax` head on licence-clean data, warm-started from `v2c-oc` seed 0 (`runs/2026-12-19-xlsr-ft-s0`). **One seed, did not pass the ship test:** `test_unseen` (excl. `mlaad/OmniVoice`) `4.53 / 4.53 / 5.63 → 3.37 / 3.95 / 4.44%` (`Δ -1.17 [-2.10, -0.12] / -0.59 [-1.24, +0.21] / -1.19 [-2.18, +0.07]`); seen-tools `test` `3.08 / 5.10 / 5.22` vs. `4.83 / 5.68 / 5.62%` (not worse). Fails the pre-set ship gate because `g711_mulaw` and `opus_nb` CIs cross `0`. Seeds 1 and 2 are running on Kaggle (`zigard-xlsr-ft-s1`, `zigard-xlsr-ft-s2`).
+
 ---
 
 ## Known Failures, Caveats & Limitations

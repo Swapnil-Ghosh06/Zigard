@@ -1,6 +1,6 @@
-# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F35`)
+# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F36`)
 
-**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv) · [Zigard 2.1 Open (`F35`)](../../runs/2026-12-18-xlsr-head-v2c1-oc-ens3) · [`v2c1` bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c1) · [`v2c1` pseudo-calls](../../runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv)  
+**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv) · [Zigard 2.1 Open (`F35`)](../../runs/2026-12-18-xlsr-head-v2c1-oc-ens3) · [`v2c1` bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c1) · [`v2c1` pseudo-calls](../../runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv) · [`F36` XLS-R FT `seed=0`](../../runs/2026-12-19-xlsr-ft-s0) · [`F36` bootstrap CIs](../../runs/2026-12-19-bootstrap-ci-ft/table.md)  
 **Related reports:** [f21-results.md](f21-results.md) · [baselines.md](baselines.md) · [benchmark-external.md](benchmark-external.md) · **Model card:** [model-card.md](../model-card.md)
 
 ---
@@ -191,3 +191,27 @@ On `90` simulated `~60 s` `g711_mulaw` phone calls (`20` real across `kathbath` 
 | **`v2c1` (`Zigard 2.1 Open`)** | `0 / 2 / 18` | `kathbath`: `0/1/9` · `lahaja`: `0/1/9` | **`68 / 0 / 2`** | **`Voxtral`: `8` cloned, `0` unsure, `2` real** · other `6` tools: `60/60` |
 
 - Neither model flags any real `~60 s` call as `likely cloned` (`0/20`). `v2c1` returns `2/20` `unsure` (`10%`, matching the 90th-percentile validation `unsure` threshold) while raising `mlaad/Voxtral` call catches from `5/10` to `8/10`.
+
+---
+
+## 4. F36: End-to-End XLS-R Fine-Tune on Kaggle (**In Progress, Not Shipped**)
+
+> **Status: in progress, not shipped.** Numbers below are from **one seed, did not pass the ship test**. Do not cite as a shipped model result.
+
+- **Setup (`scripts/kaggle/xlsr_finetune.py`, `scripts/kaggle/build_xlsr_ft_bundle.py`):** Unfreezes the `facebook/wav2vec2-xls-r-300m` transformer and trains it end to end with the one-class (`OC-softmax`) head on licence-clean (commercial) `train`/`val` data on a free Kaggle T4 × 2. Warm start: `runs/2026-12-18-xlsr-head-v2c-oc-v4-seed0`.
+- **Pre-set ship gate:** Ship as `Zigard 2.2 Open` only if `test_unseen` paired Δ 95% CI vs. `v2c1` is strictly below `0` on all three presets (`clean`, `g711_mulaw`, `opus_nb`) AND seen-tools `test` is not worse (CI includes or is below `0`).
+- **Seed 0 (`runs/2026-12-19-xlsr-ft-s0`, `10` epochs, best epoch `6`, `val` EER `0.00%` — `val` no longer separates epochs):**
+
+*(One seed, did not pass the ship test — `runs/2026-12-19-bootstrap-ci-ft/table.md`, `test_unseen` excludes `mlaad/OmniVoice`:)*
+
+| Split | Preset | `v2c1` (Zigard 2.1 Open) EER % `[95% CI]` | `ft` seed 0 *(one seed, did not pass the ship test)* EER % `[95% CI]` | Δ vs. `v2c1` (pp) `[95% CI]` |
+|---|---|---|---|---|
+| `test` *(seen)* | `clean` | 4.83 `[0.21, 7.90]` | 3.08 `[0.20, 4.78]` | -1.75 `[-3.56, +0.08]` |
+| `test` *(seen)* | `g711_mulaw` | 5.68 `[0.27, 10.53]` | 5.10 `[0.20, 7.89]` | -0.58 `[-2.81, +0.03]` |
+| `test` *(seen)* | `opus_nb` | 5.62 `[0.48, 10.57]` | 5.22 `[0.50, 8.12]` | -0.40 `[-2.58, +0.23]` |
+| `test_unseen` *(excl. OmniVoice)* | `clean` | 4.53 `[3.48, 5.61]` | 3.37 `[2.67, 4.32]` | -1.17 `[-2.10, -0.12]` |
+| `test_unseen` *(excl. OmniVoice)* | `g711_mulaw` | 4.53 `[3.61, 5.52]` | 3.95 `[3.15, 4.80]` | -0.59 `[-1.24, +0.21]` |
+| `test_unseen` *(excl. OmniVoice)* | `opus_nb` | 5.63 `[4.46, 6.77]` | 4.44 `[3.63, 5.51]` | -1.19 `[-2.18, +0.07]` |
+
+- **Gate verdict:** Better point estimate on every preset (`test_unseen`: `4.53 / 4.53 / 5.63 → 3.37 / 3.95 / 4.44%`; seen-tools `test`: `4.83 / 5.68 / 5.62 → 3.08 / 5.10 / 5.22%`, not worse), **but fails the pre-set ship gate** because the `g711_mulaw` (`[-1.24, +0.21]`) and `opus_nb` (`[-2.18, +0.07]`) CIs cross `0`. Not shipped.
+- **Next:** Seed 0 is a single model compared against `v2c1`'s 3-seed average; seeds 1 and 2 (`zigard-xlsr-ft-s1`, `zigard-xlsr-ft-s2`) were pushed to Kaggle on 2026-12-19 (`19:40 IST`) to average all three before re-applying the same gate.

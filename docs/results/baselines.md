@@ -1,6 +1,6 @@
 # Trained-in-Domain Baselines & Score Fusion (`F30`–`F32`)
 
-**Runs:** [LFCC-LCNN (`F30`)](../../runs/2026-12-17-lfcc-lcnn-v4) · [LFCC-LCNN bootstrap CIs](../../runs/2026-12-17-bootstrap-ci-lcnn) · [Fine-tuned AASIST (`F31`)](../../runs/2026-12-18-aasist-ft-v4) ([`val`](../../runs/2026-12-18-aasist-ft-v4-val)) · [Baselines bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-baselines) · [Fusion equal (`F32`)](../../runs/2026-12-18-fusion-v2-aasist-equal) · [Fusion val (`F32`)](../../runs/2026-12-18-fusion-v2-aasist-val) · [Fusion bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-fusion)  
+**Runs:** [LFCC-LCNN (`F30`)](../../runs/2026-12-17-lfcc-lcnn-v4) · [LFCC-LCNN bootstrap CIs](../../runs/2026-12-17-bootstrap-ci-lcnn) · [Full LOTO (`F30`)](../../runs/2026-12-17-v2-v4-loto-all/loto.csv) · [Fine-tuned AASIST (`F31`)](../../runs/2026-12-18-aasist-ft-v4) ([`val`](../../runs/2026-12-18-aasist-ft-v4-val)) · [Baselines bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-baselines) · [Fusion equal (`F32`)](../../runs/2026-12-18-fusion-v2-aasist-equal) · [Fusion val (`F32`)](../../runs/2026-12-18-fusion-v2-aasist-val) · [Fusion bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-fusion)  
 **Related reports:** [f21-results.md](f21-results.md) · [benchmark-external.md](benchmark-external.md) · **Model card:** [model-card.md](../model-card.md)
 
 ---
@@ -104,3 +104,23 @@ Computed directly from each run's `scores.csv` (`clean / g711_mulaw / opus_nb` E
 | `mlaad/IndicF5` (`927`) | **0.76 / 1.07 / 1.39** | 1.30 / 1.83 / 2.27 | 9.41 / 14.78 / 16.72 | 9.82 / 14.78 / 19.09 | 1.51 / 2.26 / 3.35 | 1.08 / 1.51 / 2.16 |
 | `mlaad/VoxCPM2` (`939`) | 2.44 / 3.18 / 4.14 | 8.73 / 8.84 / 10.65 | 3.62 / 5.33 / 5.41 | 8.93 / 10.66 / 14.81 | 1.62 / 2.02 / 2.45 | **1.39 / 1.90 / 2.44** |
 | `mlaad/bark` (`891`) | 4.04 / **4.83** / 6.85 | 8.52 / 10.43 / 14.26 | 10.89 / 13.27 / 17.39 | 10.10 / 12.90 / 18.86 | 4.12 / 5.48 / 7.08 | **3.70 / 4.83 / 6.18** |
+
+---
+
+## 4. Full Leave-One-Tool-Out (LOTO) Table (`F30`, `runs/2026-12-17-v2-v4-loto-all/loto.csv`)
+
+Each of the `8` training tool families is held out in turn from `train` and `val` (`Zigard 2`, binary BCE `LayerWeightedHead`) and evaluated on its `test` split fakes against all `6,395` `test` reals (`clean / g711_mulaw / opus_nb` %):
+
+| Held-Out Family (`n_fake`) | EER (%) | `FPR@5%FNR` (%) |
+|---|---:|---:|
+| `chatterbox_mtl` (`64`) | 3.13 / 4.69 / 4.69 | 1.91 / 2.03 / 3.64 |
+| `indic_parler` (`118`) | 0.09 / 0.07 / 0.16 | 0.03 / 0.06 / 0.14 |
+| `mlaad/Indri-TTS-0.1` (`167`) | 0.01 / 0.02 / 0.49 | 0.00 / 0.00 / 0.00 |
+| `openvoice_v2` (`294`) | 1.36 / 1.67 / 2.72 | 0.06 / 0.14 / 0.53 |
+| `mlaad/Ringg Squirrel TTS v1.0` (`157`) | 0.57 / 0.64 / 0.64 | 0.00 / 0.00 / 0.03 |
+| `mlaad/Veena` (`166`) | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 |
+| `xtts_v2` (`383`) | 0.49 / 0.78 / 1.30 | 0.00 / 0.05 / 0.09 |
+| `mlaad/Voxtral` (`182`) | 26.38 / 37.36 / 38.93 | 59.09 / 82.46 / 84.83 |
+| **8-family mean** | 4.00 / 5.65 / 6.12 | 7.64 / 10.59 / 11.16 |
+
+- `7` of `8` held-out families stay at or below **`4.69%`** EER across all three presets; **`mlaad/Voxtral`** is the failure case (`26–39%` EER). See [one-class.md](one-class.md) for the `OC-softmax` LOTO comparison (`F33`).
