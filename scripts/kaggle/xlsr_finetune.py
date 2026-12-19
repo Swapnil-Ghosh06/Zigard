@@ -8,8 +8,8 @@ scripts/kaggle/build_xlsr_ft_bundle.py (zigard_src.tar + the warm-start heads). 
 Recipe: start from Zigard 2.1 Open's member head of seed SEED (OC-softmax, trained on frozen features), unfreeze the
 XLS-R transformer (CNN feature encoder stays frozen), train on commercially licensable train clips only (as Zigard 2
 Open), one phone preset picked at random per clip and epoch. Validation (commercial val, clean + G.711) runs before
-training too; the state with the lowest val loss is kept (val EER saturates at 0, as train_head found), so the result is
-never worse on validation than the warm start.
+training too; the fine-tuned epoch with the lowest val EER is kept, ties broken by val loss (EER saturates at 0). The warm start
+is logged but is no candidate: it was picked on this val set already. The ship gate on test_unseen is the guard.
 
 Outputs in /kaggle/working: scores.csv (split, preset, path, label, system, source, score; higher = more likely fake;
 same clips as the F31 AASIST run, so scripts/bootstrap_ci.py compares them directly), history.csv,
@@ -236,7 +236,9 @@ def main() -> None:
     history = [{"epoch": -1, "train_loss": None, "val_loss": vloss, "val_eer": float(np.mean(val)),
                 **{f"val_eer_{p}": v for p, v in zip(VAL_PRESETS, val)}, "epoch_s": 0}]
     print("warm start", history[-1], flush=True)
-    best = (vloss, snapshot(), -1)
+    # the warm-start head was itself picked by this val loss on this val set, so it is no candidate (it would win
+    # by selection bias; F36 seed 1 kept it). Best fine-tuned epoch: lowest val EER, ties (EER saturates at 0) by loss.
+    best = None
     ktr, ytr = tr.k.to_numpy(), torch.from_numpy(tr.label.to_numpy()).float()
     t_train = time.time()
     for epoch in range(1 if smoke else MAX_EPOCHS):
@@ -261,15 +263,15 @@ def main() -> None:
                         **{f"val_eer_{p}": v for p, v in zip(VAL_PRESETS, val)}, "epoch_s": round(time.time() - te)})
         print(history[-1], flush=True)
         pd.DataFrame(history).to_csv(OUT / "history.csv", index=False)
-        if vloss < best[0] - 1e-4:
-            best = (vloss, snapshot(), epoch)
+        if best is None or (float(np.mean(val)), vloss) < best[0]:
+            best = ((float(np.mean(val)), vloss), snapshot(), epoch)
         spent = time.time() - t_train
         if spent + spent / (epoch + 1) > BUDGET_H * 3600:
             print(f"stopping: the next epoch would pass the {BUDGET_H} h budget", flush=True)
             break
     net.load_state_dict(best[1])
-    best_eer = next(h["val_eer"] for h in history if h["epoch"] == best[2])
-    print(f"best epoch {best[2]} (val loss {best[0]:.4f}, val EER {100 * best_eer:.2f} %)", flush=True)
+    best_eer, best_loss = best[0]
+    print(f"best epoch {best[2]} (val EER {100 * best_eer:.2f} %, val loss {best_loss:.4f})", flush=True)
 
     frames = []
     for split, sub in tests.items():
@@ -281,9 +283,9 @@ def main() -> None:
     torch.save(head.state_dict(), run / "head.pt")
     cfg = json.loads((FT / "config.json").read_text())
     cfg.update(model="xlsr-ft", encoder="encoder", base_encoder=ENCODER, seed=SEED, warm_start=f"head_seed{SEED}.pt",
-               lr_encoder=LR_ENC, lr_head=LR_HEAD, batch_size=BATCH, best_epoch=best[2], best_val_loss=best[0], best_val_eer=best_eer)
+               lr_encoder=LR_ENC, lr_head=LR_HEAD, batch_size=BATCH, best_epoch=best[2], best_val_loss=best_loss, best_val_eer=best_eer)
     (run / "config.json").write_text(json.dumps(cfg, indent=2))
-    info.update(best_epoch=best[2], best_val_loss=best[0], best_val_eer=best_eer, warm_val_eer=history[0]["val_eer"],
+    info.update(best_epoch=best[2], best_val_loss=best_loss, best_val_eer=best_eer, warm_val_eer=history[0]["val_eer"],
                 epochs_run=len(history) - 1, total_s=round(time.time() - t0))
     (OUT / "run_info.json").write_text(json.dumps(info, indent=2))
     print("done", info, flush=True)
