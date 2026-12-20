@@ -30,6 +30,7 @@ MODELS: dict[str, tuple[str, Path]] = {
     "v1": ("Zigard 1", Path("runs/2026-12-02-xlsr-head-v1")),
     "v2c": ("Zigard 2 Open", Path("runs/2026-12-03-xlsr-head-v2c")),
     "v2c1": ("Zigard 2.1 Open", Path("runs/2026-12-18-xlsr-head-v2c1-oc-ens3")),
+    "v2c2": ("Zigard 2.2 Open", Path("runs/2026-12-20-xlsr-head-v2c2-oc-ens3")),
 }
 DEFAULT_MODEL = next(iter(MODELS))
 

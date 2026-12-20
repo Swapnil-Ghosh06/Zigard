@@ -32,7 +32,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v4"))
+    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v5"))  # v4 deleted 2026-12-20 (F38)
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"])
     ap.add_argument("--commercial-only", action="store_true", help="z-score stats only from commercially licensed val")
     ap.add_argument("--run-name", required=True)

@@ -29,7 +29,7 @@ CACHE_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v4"))
+    ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v5"))  # v4 deleted 2026-12-20 (F38)
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--runs-dir", type=Path, default=Path("runs"))

@@ -47,7 +47,7 @@ CACHE_PRESETS = ["clean", "g711_mulaw", "opus_nb"]  # what data/features/xlsr300
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v4"))
+    ap.add_argument("--out", type=Path, default=Path("data/features/xlsr300m_v5"))  # = hindi_v5 (F37); v4 deleted
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test", "test_unseen"])
     ap.add_argument("--presets", nargs="+", default=CACHE_PRESETS, choices=sorted(PRESETS))
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"], choices=sorted(PRESETS),
