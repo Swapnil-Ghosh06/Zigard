@@ -50,8 +50,8 @@ Before changing training, we measured Zigard 2 on out-of-distribution everyday r
 
 ## Commercial & Pilot Path
 
-1. **Near-term (`F22-aug` & `F16` backlog):** Augment training with browser recording effects (leading with noise suppression) and add commercially licensed Indian-English reals (`Svarah`, `CC BY 4.0`) paired with commercial English synthetic voices so Zigard 2 Open closes both the Voxtral/English gap and the commercial-licensing requirement.
-2. **Additional roadmap (`F14`, `F15`, `F20`):** Real PSTN/street background noise, top-layer `XLS-R` fine-tuning, and in-the-wild verification on public scam clips.
+1. **Project wrapped up (2026-12-20, research preview):** No further training is planned, and **Zigard 2.1 Open** (`v2c1`, GitHub pre-release `v0.2.0`) is the final release.
+2. **Parked items (not planned):** Browser-recording augmentation (`F22-aug`), Indian-English training (`F16`), stronger channel noise (`F14`), top-layer `XLS-R` fine-tuning (`F15`), in-the-wild clip checks (`F20`), mobile AMR codec support, new cloning tools, and any `F36` fine-tuning retry are parked.
 3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using Zigard 2 (`model=v2`, research) or Zigard 2 Open (`model=v2c`, commercial path).
 
 **Contact:** Swapnil Ghosh, creator of Zigard · [GitHub](https://github.com/Swapnil-Ghosh06) · [Pilot enquiries (GitHub Issues)](https://github.com/Swapnil-Ghosh06/Zigard/issues/new?title=Pilot%20enquiry)
