@@ -4,6 +4,7 @@
     uv run python scripts/plan_jobs.py --tool openvoice_v2 --n 2000
     uv run python scripts/plan_jobs.py --tool indic_parler --n 2000
     uv run python scripts/plan_jobs.py --tool indicf5_own --n 1000
+    uv run python scripts/plan_jobs.py --tool kokoro --n 800
 
 Reals = Kathbath reals of hindi_v2.csv (their v2 split) + the IndicVoices part (split from its speaker map).
 Texts = data/manifests/texts_hi.csv. Refuses to overwrite an existing jobs.csv (job ids name output files).
@@ -21,7 +22,8 @@ from zigard.data.generate import GEN_ROOT, plan_clone_jobs, plan_parler_jobs, pl
 
 CLONE_TOOLS = {"chatterbox_mtl", "indicf5_own"}
 VC_TOOLS = {"openvoice_v2"}
-PARLER_VOICES = ["Rohit", "Divya", "Aman", "Rani"]  # the model card's Hindi preset voices
+PRESET_VOICES = {"indic_parler": ["Rohit", "Divya", "Aman", "Rani"],  # the model card's Hindi preset voices
+                 "kokoro": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"]}  # Kokoro-82M VOICES.md, Hindi
 
 
 def load_reals(d: Path) -> pd.DataFrame:
@@ -34,7 +36,7 @@ def load_reals(d: Path) -> pd.DataFrame:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--tool", required=True, choices=sorted(CLONE_TOOLS | VC_TOOLS | {"indic_parler"}))
+    ap.add_argument("--tool", required=True, choices=sorted(CLONE_TOOLS | VC_TOOLS | set(PRESET_VOICES)))
     ap.add_argument("--n", type=int, required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--data-dir", type=Path, default=Path("data"))
@@ -44,8 +46,8 @@ def main() -> None:
         raise SystemExit(f"{out} exists; delete it (and its outputs) to re-plan")
 
     texts = pd.read_csv(args.data_dir / "manifests/texts_hi.csv", keep_default_na=False)
-    if args.tool == "indic_parler":
-        jobs = plan_parler_jobs(PARLER_VOICES, texts, args.n, seed=args.seed)
+    if args.tool in PRESET_VOICES:
+        jobs = plan_parler_jobs(PRESET_VOICES[args.tool], texts, args.n, seed=args.seed, tool=args.tool)
     elif args.tool in VC_TOOLS:
         jobs = plan_vc_jobs(load_reals(args.data_dir), args.tool, args.n, seed=args.seed)
     else:

@@ -122,8 +122,8 @@ def plan_vc_jobs(reals: pd.DataFrame, tool: str, n: int, per_speaker: int = 2, s
     return _job_frame(rows)
 
 
-def parler_speaker_split(voices: list[str], seed: int = 0) -> dict[str, str]:
-    """Pin Indic Parler-TTS preset voices (`indic_parler/<voice>`) to train/val/test, ~70/15/15, >= 1 each."""
+def parler_speaker_split(voices: list[str], seed: int = 0, tool: str = "indic_parler") -> dict[str, str]:
+    """Pin a preset-voice TTS's voices (`<tool>/<voice>`) to train/val/test, ~70/15/15, >= 1 each."""
     if len(voices) < 3:
         raise ValueError(f"need >= 3 voices for train/val/test, got {len(voices)}")
     order = list(sorted(voices))
@@ -133,14 +133,14 @@ def parler_speaker_split(voices: list[str], seed: int = 0) -> dict[str, str]:
     split_of = {v: "test" for v in order[:n_test]}
     split_of.update({v: "val" for v in order[n_test:n_test + n_val]})
     split_of.update({v: "train" for v in order[n_test + n_val:]})
-    return {f"indic_parler/{v}": s for v, s in split_of.items()}
+    return {f"{tool}/{v}": s for v, s in split_of.items()}
 
 
 def plan_parler_jobs(voices: list[str], texts: pd.DataFrame, n: int, seed: int = 0,
                      tool: str = "indic_parler") -> pd.DataFrame:
     """Description-conditioned TTS jobs: speaker = a pinned preset voice, text from the voice's split."""
     rng = np.random.default_rng(seed)
-    mapping = parler_speaker_split(voices, seed)
+    mapping = parler_speaker_split(voices, seed, tool)
     rows = []
     for split, k in _quotas(n, PARLER_SPLIT_FRACTIONS).items():
         speakers = sorted(s for s, sp in mapping.items() if sp == split)

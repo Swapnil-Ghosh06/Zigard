@@ -1,0 +1,11 @@
+[project]
+name = "zigard-gen-kokoro"
+version = "0.1.0"
+description = "Isolated env for Kokoro-82M (Apache 2.0) Hindi fake generation; kokoro pins its own torch/misaki"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "kokoro>=0.9.4",
+    "pandas>=2.2",
+    "soundfile>=0.12",
+    "torchaudio",  # zigard.data.audio (run_jobs imports it)
+]

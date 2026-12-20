@@ -82,6 +82,8 @@ def test_parler_jobs_pin_voices():
     assert (jobs.split == jobs.speaker.map(mapping)).all()
     assert (jobs.text.map(dict(zip(_texts(reals).text, reals.split))) == jobs.split).all()
     assert jobs.ref_path.eq("").all() and jobs.src_path.eq("").all()
+    other = plan_parler_jobs(voices, _texts(reals), n=40, seed=0, tool="kokoro")
+    assert other.speaker.str.startswith("kokoro/").all() and other.tool.eq("kokoro").all()
 
 
 def _job(tmp_path, i, tool="chatterbox_mtl"):
