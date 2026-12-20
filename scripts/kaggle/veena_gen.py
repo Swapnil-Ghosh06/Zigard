@@ -7,6 +7,14 @@ MODE "time": 5 clips on GPU 0, prints seconds per clip and the hours a full run 
 MODE "full": the jobs split in one shard per GPU, one process each.
 Output: /kaggle/working/zigard_gen_veena.tar laid out as data/gen/veena/... (extract at the repo root).
 Resume: attach an earlier version's output; its tar is unpacked first and finished jobs are skipped.
+A run where any GPU process fails still packs what it made, then exits 1 so Kaggle shows ERROR.
+
+Build and upload the bundle (from the repo root, after `plan_jobs.py --tool veena`):
+    mkdir -p data/kaggle/veena-bundle && tar -cf data/kaggle/veena-bundle/zigard_veena_bundle.tar \
+        $(git ls-files 'src/zigard/*.py') scripts/gen/veena/run.py data/gen/veena/jobs.csv
+    # dataset-metadata.json there: {"title": "zigard-veena-bundle", "id": "<user>/zigard-veena-bundle", "licenses": [{"name": "other"}]}
+    kaggle datasets create -p data/kaggle/veena-bundle        # first time; private by default
+    kaggle datasets version -p data/kaggle/veena-bundle -m "new jobs"   # later
 """
 
 import glob
@@ -14,6 +22,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import time
 from pathlib import Path
@@ -63,9 +72,18 @@ def done():
     return len(list(GEN.glob("*.wav")))
 
 
+def keep_failures(tag):
+    """Each generator call rewrites jobs.csv.failures.csv; keep every call's copy."""
+    f = GEN / "jobs.csv.failures.csv"
+    if f.exists():
+        f.rename(GEN / f"jobs.csv.failures.{tag}.csv")
+
+
 def time_it():
     run("data/gen/veena/jobs.csv", 0, 1)  # warm-up: the first run also downloads the weights
+    keep_failures("warmup")
     t1 = run("data/gen/veena/jobs.csv", 0, 1)
+    keep_failures("t1")
     t2 = run("data/gen/veena/jobs.csv", 0, 3)
     per = (t2 - t1) / 2
     left = len(pd.read_csv(GEN / "jobs.csv")) - done()
@@ -85,12 +103,14 @@ def full(gpus):
     while any(p.poll() is None for p in procs):
         time.sleep(300)
         print(time.strftime("%H:%M"), f"{done()}/{len(jobs)}", flush=True)
-    print("exit codes", [p.returncode for p in procs], flush=True)
+    codes = [p.returncode for p in procs]
+    print("exit codes", codes, flush=True)
+    return all(c == 0 for c in codes)
 
 
 def pack():
     with tarfile.open(W / "zigard_gen_veena.tar", "w") as t:
-        for p in sorted(GEN.glob("*.wav")) + sorted(GEN.glob("*.failures.csv")):
+        for p in sorted(GEN.glob("*.wav")) + sorted(GEN.glob("*failures*.csv")):
             t.add(p, arcname=str(p.relative_to(W)))
     print("zigard_gen_veena.tar:", done(), "clips", flush=True)
     shutil.rmtree(W / "data")
@@ -101,8 +121,14 @@ def main():
     gpus = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout)
     unpack()
     sh("pip install --quiet snac")
-    time_it() if MODE == "time" else full(gpus)
+    if MODE == "time":
+        time_it()
+        ok = True
+    else:
+        ok = full(gpus)
     pack()
+    if not ok:
+        sys.exit("a generator process failed: see logs/shard*.log in this run's output")
 
 
 if __name__ == "__main__":
