@@ -118,19 +118,20 @@ Record yourself in the browser and watch your voice turn into characters while y
 
 Real test clips: 6,395 across Kathbath, FLEURS, IndicVoices and unseen Lahaja. EER in %.
 
-| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) | Zigard 2.1 Open (`v2c1`) |
-|---|---|---:|---:|---:|---:|---:|
-| `test`: tools seen in training | clean | 10.06 | 6.07 | **0.07** | 6.27 | 4.83 |
-| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 | 5.68 |
-| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 | 5.62 |
-| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 | 4.53 |
-| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 | 4.53 |
-| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 | 5.63 |
+| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) | Zigard 2.1 Open (`v2c1`) | Zigard 2.2 Open (`v2c2`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `test`: tools seen in training | clean | 10.06 | 6.07 | **0.07** | 6.27 | 4.83 | 3.59 |
+| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 | 5.68 | 5.36 |
+| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 | 5.62 | 4.96 |
+| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 | 4.53 | 3.54 |
+| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 | 4.53 | 3.91 |
+| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 | 5.63 | 5.05 |
 
 - OmniVoice is left out of the fair `test_unseen` because Zigard 1 and Zigard 2 Preview trained on some of it.
 - Voxtral is in Zigard 2's training data, so its near-zero score there measures recognition. With Voxtral held out entirely, EER is **26–39 %**: a brand-new cloning tool can still slip through.
 - Zigard 2.1 Open (`v2c1`) is Zigard 2 Open's training data with a one-class loss (OC-softmax), three seeds averaged into one model.
-- Internal API IDs stay `v1`, `v2`, `v2c`, `v2c1` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`; `Zigard 2 Preview` for the F13 milestone). Planned upgrades: **Zigard 2.5**, then **Zigard 3**.
+- Zigard 2.2 Open (`v2c2`) adds speech from a fourth licence-clean tool (Kokoro-82M, Hindi voices) to Zigard 2.1 Open's recipe. Its `test` column includes Kokoro's held-out test voice.
+- Internal API IDs stay `v1`, `v2`, `v2c`, `v2c1`, `v2c2` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`, `Zigard 2.2 Open`; `Zigard 2 Preview` for the F13 milestone). Planned upgrades: **Zigard 2.5**, then **Zigard 3**.
 
 </details>
 
@@ -195,12 +196,12 @@ uv sync                 # exact Python 3.12 environment from uv.lock
 uv run pytest -q        # 253 tests, offline, about 20 s
 ```
 
-**Get the model:** download `zigard-2.1-open-v0.2.0.zip` from the [v0.2.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0) and unzip it in the repo folder (it creates `runs/2026-12-18-xlsr-head-v2c1-oc-ens3/`; the older Zigard 2 Open is in the [v0.1.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0)). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
+**Get the model:** download `zigard-2.2-open-v0.3.0.zip` from the [v0.3.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) and unzip it in the repo folder (it creates `runs/2026-12-20-xlsr-head-v2c2-oc-ens3/`; older models: Zigard 2.1 Open in [v0.2.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0), Zigard 2 Open in [v0.1.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0)). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
 
 **Check a recording from the command line**
 
 ```bash
-uv run python scripts/predict.py call.m4a --run runs/2026-12-18-xlsr-head-v2c1-oc-ens3   # Zigard 2.1 Open
+uv run python scripts/predict.py call.m4a --run runs/2026-12-20-xlsr-head-v2c2-oc-ens3   # Zigard 2.2 Open
 ```
 
 **From Python**
@@ -208,7 +209,7 @@ uv run python scripts/predict.py call.m4a --run runs/2026-12-18-xlsr-head-v2c1-o
 ```python
 from zigard.predict import Predictor
 
-p = Predictor.from_run("runs/2026-12-18-xlsr-head-v2c1-oc-ens3")   # Zigard 2.1 Open: load once, score many
+p = Predictor.from_run("runs/2026-12-20-xlsr-head-v2c2-oc-ens3")   # Zigard 2.2 Open: load once, score many
 res = p("call.wav")
 print(res.verdict, f"{res.percent:.1f}%")
 for start, end, score in res.windows:           # 4-second windows, in original-file seconds
@@ -266,7 +267,7 @@ uv run python scripts/realworld_check.py
 | Route | What it does |
 |---|---|
 | `GET /health` | Liveness check |
-| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2.1 Open` (`v2c1`), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
+| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2.2 Open` (`v2c2`), `Zigard 2.1 Open` (`v2c1`), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
 | `GET /samples` | Public test-split samples (`real`, `cloned`) with credits |
 | `GET`/`HEAD /samples/{id}` | Stream a sample's audio |
 | `POST /analyze` | Upload a recording (`file`, optional `model`): verdict, headline, reason, notes, 4-second timeline and the parts that sounded wrong |
@@ -326,7 +327,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 | IndicVoices (AI4Bharat) | Real Hindi | CC BY 4.0 | ✅ |
 | Lahaja (AI4Bharat) | Real Hindi, many accents (test only) | CC BY 4.0 | ✅ |
 | Svarah (AI4Bharat) | Real Indian English (test only) | CC BY 4.0 | ✅ |
-| Indic Parler-TTS · OpenVoice V2 · Chatterbox | Cloned voices we generated | Apache-2.0 · MIT · MIT | ✅ |
+| Indic Parler-TTS · OpenVoice V2 · Chatterbox · Kokoro-82M | Cloned and synthetic voices we generated | Apache-2.0 · MIT · MIT · Apache-2.0 | ✅ |
 | IndicSynth | Cloned Hindi voices | CC BY-NC 4.0 | ❌ |
 | MLAAD v9 (`fake/hi`) | Cloned Hindi voices, 9 tools | CC BY-NC 4.0 | ❌ |
 
