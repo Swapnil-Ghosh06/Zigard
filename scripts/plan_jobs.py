@@ -5,6 +5,7 @@
     uv run python scripts/plan_jobs.py --tool indic_parler --n 2000
     uv run python scripts/plan_jobs.py --tool indicf5_own --n 1000
     uv run python scripts/plan_jobs.py --tool kokoro --n 800
+    uv run python scripts/plan_jobs.py --tool veena --n 1000
 
 Reals = Kathbath reals of hindi_v2.csv (their v2 split) + the IndicVoices part (split from its speaker map).
 Texts = data/manifests/texts_hi.csv. Refuses to overwrite an existing jobs.csv (job ids name output files).
@@ -23,7 +24,8 @@ from zigard.data.generate import GEN_ROOT, plan_clone_jobs, plan_parler_jobs, pl
 CLONE_TOOLS = {"chatterbox_mtl", "indicf5_own"}
 VC_TOOLS = {"openvoice_v2"}
 PRESET_VOICES = {"indic_parler": ["Rohit", "Divya", "Aman", "Rani"],  # the model card's Hindi preset voices
-                 "kokoro": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"]}  # Kokoro-82M VOICES.md, Hindi
+                 "kokoro": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"],  # Kokoro-82M VOICES.md, Hindi
+                 "veena": ["kavya", "agastya", "maitri", "vinaya"]}  # Veena model card
 
 
 def load_reals(d: Path) -> pd.DataFrame:
