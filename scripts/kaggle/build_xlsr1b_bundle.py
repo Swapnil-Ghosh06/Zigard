@@ -8,6 +8,8 @@ Writes:
                          -> kaggle datasets create -p <out>/bundle        (later: kaggle datasets version -p ... -m ...)
   <out>/kernel-<group>/  xlsr1b_features.py with GROUP (and LIMIT) set, kernel-metadata.json (private, GPU, internet)
                          -> kaggle kernels push -p <out>/kernel-fit ; ... -p <out>/kernel-eval
+  <out>/kernel-train/    xlsr1b_train.py: imports both outputs, trains 3 seeds, averages (push after fit and eval finish)
+The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py for kernel-train.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
 
@@ -16,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import tarfile
 from pathlib import Path
 
@@ -60,6 +63,9 @@ def main() -> None:
     pd.DataFrame(rows).to_csv(b / "kokoro_rows.csv", index=False)
     with tarfile.open(b / "zigard_src.tar", "w") as t:
         t.add(REPO / "src/zigard", arcname="zigard", filter=lambda i: None if "__pycache__" in i.name else i)
+    shutil.copy(args.manifest, b / "hindi_v5.csv")
+    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py"]:  # top level: the CLI skips subfolders
+        shutil.copy(REPO / "scripts" / name, b / name)
     (b / "dataset-metadata.json").write_text(json.dumps(
         {"title": "zigard-xlsr1b-bundle", "id": BUNDLE, "licenses": [{"name": "other"}]}, indent=1))
 
@@ -76,6 +82,14 @@ def main() -> None:
              "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
              "enable_internet": True, "dataset_sources": AUDIO + [BUNDLE], "kernel_sources": [], "competition_sources": [],
              "machine_shape": "NvidiaTeslaT4"}, indent=1))
+    k = args.out / "kernel-train"
+    k.mkdir(parents=True, exist_ok=True)
+    shutil.copy(REPO / "scripts/kaggle/xlsr1b_train.py", k / "zigard-xlsr1b-train.py")
+    (k / "kernel-metadata.json").write_text(json.dumps(
+        {"id": f"{USER}/zigard-xlsr1b-train", "title": "zigard-xlsr1b-train", "code_file": "zigard-xlsr1b-train.py",
+         "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
+         "enable_internet": False, "dataset_sources": [BUNDLE], "competition_sources": [],
+         "kernel_sources": [f"{USER}/zigard-xlsr1b-fit", f"{USER}/zigard-xlsr1b-eval"]}, indent=1))
     print(f"{len(seen)} Kokoro clips, {len(rows)} rows -> {b}; kernels fit/eval (limit {args.limit})")
 
 
