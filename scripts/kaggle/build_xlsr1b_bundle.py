@@ -13,6 +13,7 @@ Writes:
                          -> kaggle kernels push -p <out>/kernel-fit ; ... -p <out>/kernel-eval
   <out>/kernel-train/    xlsr1b_train.py: imports both outputs, trains 3 seeds, averages (push after fit and eval finish)
   <out>/kernel-speed/    speed_check.py (F41): CPU speed of fp32/int8 and 24/12 layers, int8 EER (needs v2c2_head.pt)
+  <out>/kernel-seed-check/ distill_train.py with SEED_CHECK (F41): Mac heads on Kaggle features + seeds 3-8 plain/half
   <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
 The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
@@ -76,6 +77,9 @@ def main() -> None:
     v2c2 = REPO / "runs/2026-12-20-xlsr-head-v2c2-oc-ens3"  # Zigard 2.2 Open, for speed_check.py (F41)
     shutil.copy(v2c2 / "head.pt", b / "v2c2_head.pt")
     shutil.copy(v2c2 / "config.json", b / "v2c2_config.json")
+    for i in range(3):  # the Mac-trained members of Zigard 2.2, for zigard-seed-check (F41)
+        shutil.copy(REPO / f"runs/2026-12-20-xlsr-head-v2c-oc-v5kokoro-seed{i}/head.pt", b / f"mac_seed{i}_head.pt")
+    shutil.copy(REPO / "runs/2026-12-20-xlsr-head-v2c-oc-v5kokoro-seed0/config.json", b / "mac_seed_config.json")
     (b / "dataset-metadata.json").write_text(json.dumps(
         {"title": "zigard-xlsr1b-bundle", "id": BUNDLE, "licenses": [{"name": "other"}]}, indent=1))
 
@@ -113,6 +117,16 @@ def main() -> None:
          "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
          "enable_internet": False, "dataset_sources": [BUNDLE], "competition_sources": [],
          "kernel_sources": [f"{USER}/zigard-xlsr{t}" for t in ["1b-fit", "1b-train", "300m-fit", "300m-eval"]]}, indent=1))
+    k = args.out / "kernel-seed-check"
+    k.mkdir(parents=True, exist_ok=True)
+    src = (REPO / "scripts/kaggle/distill_train.py").read_text()
+    assert "SEED_CHECK = False" in src
+    (k / "zigard-seed-check.py").write_text(src.replace("SEED_CHECK = False", "SEED_CHECK = True"))
+    (k / "kernel-metadata.json").write_text(json.dumps(
+        {"id": f"{USER}/zigard-seed-check", "title": "zigard-seed-check", "code_file": "zigard-seed-check.py",
+         "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
+         "enable_internet": False, "dataset_sources": [BUNDLE], "competition_sources": [],
+         "kernel_sources": [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-xlsr300m-eval"]}, indent=1))
     k = args.out / "kernel-speed"
     k.mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO / "scripts/kaggle/speed_check.py", k / "zigard-speed.py")

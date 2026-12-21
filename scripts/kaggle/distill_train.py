@@ -8,6 +8,10 @@ Steps:
      plain (baseline on Kaggle's ffmpeg), distil (pull towards the teacher), half (layers 0..12 only),
      half-distil (both); average each arm's seeds.
 Output: /kaggle/working/runs/<date>-f41-<arm>-seed{0,1,2} and <date>-f41-<arm>-ens3: small, for bootstrap_ci.py.
+
+SEED_CHECK = True (kernel zigard-seed-check, set by build_xlsr1b_bundle.py): no teacher; scores the Mac-trained Zigard 2.2
+seed heads (bundle: mac_seed<i>_head.pt + mac_seed_config.json) on the Kaggle features, then trains seeds 3-8 of
+plain and half, to tell a feature difference from seed noise.
 """
 
 import os
@@ -22,6 +26,9 @@ PRESETS = ["clean", "g711_mulaw", "opus_nb"]
 SEEDS = [0, 1, 2]
 HALF = "12"  # hidden states 0..12 = CNN output + the first 12 of 24 transformer layers
 DISTILL = "1.0"
+SEED_CHECK = False
+if SEED_CHECK:
+    SEEDS = [3, 4, 5, 6, 7, 8]
 ARMS = {"plain": [], "distil": ["--distill-weight", DISTILL], "half": ["--layers", HALF],
         "half-distil": ["--layers", HALF, "--distill-weight", DISTILL]}
 
@@ -45,6 +52,12 @@ def repo() -> Path:
     (r / "scripts").mkdir()
     for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:
         shutil.copy(root / name, r / "scripts" / name)
+    for i in range(3):  # the Mac-trained Zigard 2.2 members, for SEED_CHECK
+        if (root / f"mac_seed{i}_head.pt").exists():
+            d = r / f"mac_seed{i}"
+            d.mkdir()
+            shutil.copy(root / f"mac_seed{i}_head.pt", d / "head.pt")
+            shutil.copy(root / "mac_seed_config.json", d / "config.json")
     tars = list(root.rglob("zigard_src.tar"))
     if tars:
         import tarfile
@@ -80,7 +93,7 @@ def teacher(r: Path) -> Path:
 
 def main() -> None:
     r = repo()
-    t = teacher(r)
+    t = None if SEED_CHECK else teacher(r)
     store = Path("/tmp/xlsr300m_v5")
     srcs = feature_dirs("xlsr300m")
     print("300M features:", srcs, "| /tmp free GB:", shutil.disk_usage("/tmp").free // 2**30, flush=True)
@@ -88,7 +101,14 @@ def main() -> None:
         sys.exit(f"need the zigard-xlsr300m-fit and -eval outputs attached, found {len(srcs)}")
     sh([sys.executable, "scripts/import_kaggle_features.py", *[a for s in srcs for a in ("--src", s)],
         "--manifest", MANIFEST, "--out", store, "--encoder", "facebook/wav2vec2-xls-r-300m"], r)
+    if SEED_CHECK:
+        for i in range(3):
+            sh([sys.executable, "scripts/score_cached.py", "--head", r / f"mac_seed{i}", "--manifest", MANIFEST,
+                "--features", store, "--splits", "test", "test_unseen", "--presets", *PRESETS,
+                "--run-name", f"f41-mac-seed{i}-on-kaggle", "--runs-dir", OUT / "runs"], r)
     for arm, extra in ARMS.items():
+        if SEED_CHECK and "--distill-weight" in extra:
+            continue
         runs = []
         for s in SEEDS:
             name = f"f41-{arm}-seed{s}"
