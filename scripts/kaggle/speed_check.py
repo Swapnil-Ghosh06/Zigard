@@ -75,12 +75,17 @@ def main() -> None:
     variants = {"fp32-24": fp32, "int8-24": int8, "fp32-12": half(fp32), "int8-12": half(int8)}
     wav = torch.randn(1, N) * 0.1
     speed = {}
+    from zigard.models.head import EnsembleHead, OCHead
+    # timing only: an untrained 3-member head of the half-size shape costs the same as a trained one
+    half_head = EnsembleHead([OCHead(13, 2048) for _ in range(3)]).eval()
     for name, enc in variants.items():
-        for _ in range(3):
-            head(enc.encode(wav))  # warm-up
-        t = time.perf_counter()
-        for _ in range(REPS):
-            head(enc.encode(wav))
+        h = half_head if name.endswith("-12") else head
+        with torch.no_grad():
+            for _ in range(3):
+                h(enc.encode(wav))  # warm-up
+            t = time.perf_counter()
+            for _ in range(REPS):
+                h(enc.encode(wav))
         speed[name] = (time.perf_counter() - t) / REPS
         print(f"{name}: {speed[name]:.3f} s per 4 s window", flush=True)
 
