@@ -98,11 +98,12 @@ class XLSRDetector(Detector):
 
 
 def run_encoder_name(run_dir: Path) -> str:
-    """The run's own fine-tuned encoder folder when its config names one (F36: "encoder": "encoder"), else the frozen XLS-R."""
+    """The run's own fine-tuned encoder folder (F36: "encoder": "encoder"), else the frozen encoder its config names
+    (F40: XLS-R 1B), else XLS-R 300M."""
     run_dir = Path(run_dir)
     cfg = json.loads((run_dir / "config.json").read_text())
     if cfg.get("model") != "xlsr-ft":
-        return DEFAULT_ENCODER
+        return cfg.get("encoder", DEFAULT_ENCODER)
     enc = run_dir / cfg["encoder"]
     if not enc.is_dir():  # never fall back to the frozen encoder: the head would score silently wrong
         raise FileNotFoundError(f"{enc} missing: this run's head was trained with its own fine-tuned encoder")

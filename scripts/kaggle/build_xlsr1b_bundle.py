@@ -1,0 +1,83 @@
+"""Pack the PRIVATE Kaggle dataset and kernel folders for F40 (frozen XLS-R 1B features, scripts/kaggle/xlsr1b_features.py).
+
+    uv run python scripts/kaggle/build_xlsr1b_bundle.py --out build/kaggle-xlsr1b [--limit 64]
+
+Writes:
+  <out>/bundle/          kokoro_clips.flac + kokoro_rows.csv (the 679 Kokoro clips hindi_v5 adds to hindi_v4, cropped
+                         exactly like build_aasist_bundle.py), zigard_src.tar, dataset-metadata.json
+                         -> kaggle datasets create -p <out>/bundle        (later: kaggle datasets version -p ... -m ...)
+  <out>/kernel-<group>/  xlsr1b_features.py with GROUP (and LIMIT) set, kernel-metadata.json (private, GPU, internet)
+                         -> kaggle kernels push -p <out>/kernel-fit ; ... -p <out>/kernel-eval
+The v4 audio stays in the existing private zigard-aasist-* datasets.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import tarfile
+from pathlib import Path
+
+import pandas as pd
+import soundfile as sf
+
+from zigard.data.dataset import ClipDataset
+from zigard.data.manifest import read_manifest
+from zigard.features.encode import load_with_retry
+
+REPO = Path(__file__).resolve().parents[2]
+USER = "swapnilgh0sh"
+N = 64000
+BUNDLE = f"{USER}/zigard-xlsr1b-bundle"
+AUDIO = [f"{USER}/zigard-aasist-bundle"] + [f"{USER}/zigard-aasist-clips-{i:02d}" for i in range(4)]
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--manifest", type=Path, default=Path("data/manifests/hindi_v5.csv"))
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--limit", type=int, default=0, help="clips per split in the kernels (speed test); 0 = all")
+    args = ap.parse_args()
+    b = args.out / "bundle"
+    b.mkdir(parents=True, exist_ok=True)
+
+    manifest = read_manifest(args.manifest)
+    kok = manifest[manifest.system == "kokoro"]
+    rows, seen = [], {}
+    with sf.SoundFile(b / "kokoro_clips.flac", "w", samplerate=16000, channels=1, subtype="PCM_16") as f:
+        for split in ["train", "val", "test", "test_unseen"]:
+            ds = ClipDataset(kok, split, channel="clean", clip_seconds=N / 16000, deterministic=True)
+            for i in range(len(ds)):
+                item, err = load_with_retry(ds, i)
+                if err is not None:
+                    raise SystemExit(f"{ds.df.path.iloc[i]}: {err}")  # 679 clips: fail loudly, never skip
+                row = ds.df.iloc[i]
+                if row.path not in seen:
+                    seen[row.path] = len(seen)
+                    f.write(item["wav"].numpy())
+                rows.append({**row[["split", "path", "label", "system", "source", "speaker"]].to_dict(), "k": seen[row.path]})
+    pd.DataFrame(rows).to_csv(b / "kokoro_rows.csv", index=False)
+    with tarfile.open(b / "zigard_src.tar", "w") as t:
+        t.add(REPO / "src/zigard", arcname="zigard", filter=lambda i: None if "__pycache__" in i.name else i)
+    (b / "dataset-metadata.json").write_text(json.dumps(
+        {"title": "zigard-xlsr1b-bundle", "id": BUNDLE, "licenses": [{"name": "other"}]}, indent=1))
+
+    code = (REPO / "scripts/kaggle/xlsr1b_features.py").read_text()
+    for group in ["fit", "eval"]:
+        k = args.out / f"kernel-{group}"
+        k.mkdir(parents=True, exist_ok=True)
+        src = re.sub(r'GROUP = os.environ.get\("ZIGARD_GROUP", "fit"\)', f'GROUP = "{group}"', code)
+        src = re.sub(r'LIMIT = int\(os.environ.get\("ZIGARD_LIMIT", 0\)\)', f"LIMIT = {args.limit}", src)
+        assert f'GROUP = "{group}"' in src and f"LIMIT = {args.limit}" in src, "kernel constants not found"
+        (k / f"zigard-xlsr1b-{group}.py").write_text(src)
+        (k / "kernel-metadata.json").write_text(json.dumps(
+            {"id": f"{USER}/zigard-xlsr1b-{group}", "title": f"zigard-xlsr1b-{group}", "code_file": f"zigard-xlsr1b-{group}.py",
+             "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
+             "enable_internet": True, "dataset_sources": AUDIO + [BUNDLE], "kernel_sources": [], "competition_sources": [],
+             "machine_shape": "NvidiaTeslaT4"}, indent=1))
+    print(f"{len(seen)} Kokoro clips, {len(rows)} rows -> {b}; kernels fit/eval (limit {args.limit})")
+
+
+if __name__ == "__main__":
+    main()

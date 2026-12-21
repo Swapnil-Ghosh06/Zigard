@@ -41,11 +41,12 @@ def main() -> None:
                     help="train and score on these cached presets (the cache must hold them for train/test splits)")
     ap.add_argument("--loss", choices=["bce", "ocsoftmax"], default="bce", help="ocsoftmax = one-class head")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
+    ap.add_argument("--encoder", default=DEFAULT_ENCODER, help="the frozen encoder the --features cache was built with")
     args = ap.parse_args()
 
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
-    store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
+    store = FeatureStore.open(args.features, args.encoder, args.manifest, clip_seconds=4.0)
     cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets), loss=args.loss)
     mask = pd.Series(True, index=manifest.index)
     if args.commercial_only:
@@ -58,7 +59,7 @@ def main() -> None:
     frame = score_features(head, store, manifest, cfg.presets)
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
-    save_run(run_dir, results, {"model": "xlsr-head", "encoder": DEFAULT_ENCODER, "manifest": str(args.manifest),
+    save_run(run_dir, results, {"model": "xlsr-head", "encoder": args.encoder, "manifest": str(args.manifest),
                                 **dataclasses.asdict(cfg), "commercial_only": args.commercial_only,
                                 "exclude_family": args.exclude_family, "n_train_val_masked": int((~mask).sum())},
              store_meta=store.meta, provenance=provenance)

@@ -89,6 +89,8 @@ def test_run_encoder_name_prefers_the_runs_own_encoder(tmp_path):
     assert run_encoder_name(tmp_path) == DEFAULT_ENCODER  # frozen-encoder runs (v1, v2, v2c, v2c1)
     (tmp_path / "config.json").write_text(json.dumps({"ensemble": 3}))
     assert run_encoder_name(tmp_path) == DEFAULT_ENCODER  # no encoder key
+    (tmp_path / "config.json").write_text(json.dumps({"model": "xlsr-head", "encoder": "facebook/wav2vec2-xls-r-1b"}))
+    assert run_encoder_name(tmp_path) == "facebook/wav2vec2-xls-r-1b"  # F40: a frozen head on another encoder
     (tmp_path / "config.json").write_text(json.dumps({"model": "xlsr-ft", "encoder": "encoder"}))
     with pytest.raises(FileNotFoundError):  # fine-tuned head without its encoder: never the frozen one
         run_encoder_name(tmp_path)
