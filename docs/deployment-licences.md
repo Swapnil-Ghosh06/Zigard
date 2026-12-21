@@ -2,9 +2,9 @@
 
 > **Hugging Face Space dropped (2026-12-19):** The planned public Hugging Face Space was **dropped** because it required a paid plan, and its code (`web/hf-space/`, `scripts/build_space.py`) was deleted in commit `c47ffe9`. This document is kept as the licence check for public GitHub releases and any future free public demo.
 
-> **Verdict:** **Deploy Zigard 2 Open / Zigard 2.1 Open: yes** (both for a free public demo/release and for commercial/pilot use, with required CC BY 4.0 and Apache-2.0 attribution and without redistributing raw `IndicVoices` audio); **Deploy Zigard 2: yes only for a strictly non-commercial research/portfolio demo / no for commercial use or anything connected to paid pilots or commercial advantage**, because `Zigard 2` trains on **IndicSynth** and **MLAAD v9** (`CC BY-NC 4.0`), and MLAAD's `NOTICE_NO_COMMERCIAL_USE.txt` explicitly prohibits *"any other use directed toward commercial advantage or monetary compensation"*.
+> **Verdict:** **Deploy Zigard 2.2 Open / Zigard 2.1 Open / Zigard 2 Open: yes** (both for a free public demo/release and for commercial/pilot use, with required CC BY 4.0 and Apache-2.0 attribution and without redistributing raw `IndicVoices` audio); **Deploy Zigard 2: yes only for a strictly non-commercial research/portfolio demo / no for commercial use or anything connected to paid pilots or commercial advantage**, because `Zigard 2` trains on **IndicSynth** and **MLAAD v9** (`CC BY-NC 4.0`), and MLAAD's `NOTICE_NO_COMMERCIAL_USE.txt` explicitly prohibits *"any other use directed toward commercial advantage or monetary compensation"*.
 >
-> **Recommendation for public distribution on Zigard's GitHub page:** Ship **Zigard 2.1 Open** (`v2c1`, pre-release `v0.2.0`) and **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c-v4`, pre-release `v0.1.0`) — the commercial-data models — so there is zero ambiguity around `CC BY-NC 4.0` non-commercial boundaries.
+> **Recommendation for public distribution on Zigard's GitHub page:** Ship **Zigard 2.2 Open** (`v2c2`, `runs/2026-12-20-xlsr-head-v2c2-oc-ens3`, pre-release `v0.3.0`) — the current licence-clean public model, alongside earlier **Zigard 2.1 Open** (`v2c1`, pre-release `v0.2.0`) and **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c-v4`, pre-release `v0.1.0`) — so there is zero ambiguity around `CC BY-NC 4.0` non-commercial boundaries. **Veena** (`maya-research/Veena`, `F39`) is not in any released Open model.
 
 ---
 
@@ -12,18 +12,19 @@
 
 Both heads are evaluated on `data/manifests/hindi_v4.csv` (`train` + `val` splits determine what weights learned; `test` / `test_unseen` are not trained on).
 
-### A. Zigard 2 Open (`runs/2026-12-03-xlsr-head-v2c-v4`)
+### A. Zigard 2.2 Open (`runs/2026-12-20-xlsr-head-v2c2-oc-ens3`), Zigard 2.1 Open & Zigard 2 Open (`runs/2026-12-03-xlsr-head-v2c-v4`)
 
-Built with `--commercial-only` (`n_train_val_masked = 9734`, excluding all **IndicSynth** and **MLAAD v9** clips). Weights are byte-identical to `runs/2026-12-03-xlsr-head-v2c`.
+Built with `--commercial-only` (`n_train_val_masked = 9734`, excluding all **IndicSynth** and **MLAAD v9** clips). **Zigard 2.2 Open** (`v2c2`, pre-release `v0.3.0`) trains on `hindi_v5` (`hindi_v4` + **679** `Kokoro-82M` Hindi clips). Earlier `v2c` weights are byte-identical to `runs/2026-12-03-xlsr-head-v2c`.
 
 | Dataset / Generator | Role in `train` + `val` | Licence (per [licences.md](licences.md) & [SOURCES.md](../data/SOURCES.md)) | Redistribution / Terms Notes |
 |---|---|---|---|
 | **Kathbath** (AI4Bharat, Hindi) | Real speech (`bonafide`) | **CC0** (card packaging) / **CC BY 4.0** (HF tag) | Commercial & public deployment OK with attribution |
 | **FLEURS** (Google, `hi_in`) | Real speech (`bonafide`) | **CC BY 4.0** | Commercial & public deployment OK with attribution |
-| **IndicVoices** (AI4Bharat, Hindi) | Real speech (`bonafide`) | **CC BY 4.0** (**no redistribution** of real audio) | Model weights OK; **do not** bundle/host raw `IndicVoices` audio clips in the Space repo |
+| **IndicVoices** (AI4Bharat, Hindi) | Real speech (`bonafide`) | **CC BY 4.0** (**no redistribution** of real audio) | Model weights OK; **do not** bundle/host raw `IndicVoices` audio clips in a public demo repo |
 | **Indic Parler-TTS** (AI4Bharat) | Self-generated fakes (`indic_parler`) | **Apache-2.0** | Commercial & public deployment OK with notice/attribution |
 | **Chatterbox Multilingual** (Resemble AI) | Self-generated fakes (`chatterbox_mtl`, PerTh kept) | **MIT** | Commercial & public deployment OK |
 | **OpenVoice V2** (MyShell AI) | Self-generated fakes (`openvoice_v2`, `wavmark` kept) | **MIT** | Commercial & public deployment OK |
+| **Kokoro-82M** (`hexgrad/Kokoro-82M`) | Self-generated fakes (**679** Hindi clips, **Zigard 2.2 Open** `v2c2` only) | **Apache-2.0** | Commercial & public deployment OK with notice/attribution |
 
 - **Free, public, non-commercial demo:** **Allowed** (with attribution).
 - **Commercial demo / product / pilot:** **Allowed** (with attribution; keep raw `IndicVoices` audio unredistributed).
@@ -61,7 +62,8 @@ Built on [`facebook/wav2vec2-xls-r-300m`](https://huggingface.co/facebook/wav2ve
 Trained on public speech datasets: Kathbath / IndicSUPERB (AI4Bharat, CC0 / CC BY 4.0),
 FLEURS `hi_in` (Google, CC BY 4.0), and IndicVoices (AI4Bharat, CC BY 4.0),
 with synthetic test/training voices from Indic Parler-TTS (AI4Bharat, Apache-2.0),
-Chatterbox Multilingual (Resemble AI, MIT), and OpenVoice V2 (MyShell AI, MIT).
+Chatterbox Multilingual (Resemble AI, MIT), OpenVoice V2 (MyShell AI, MIT),
+and Kokoro-82M (hexgrad/Kokoro-82M, Apache-2.0, in Zigard 2.2 Open).
 ```
 
 *(If deploying **Zigard 2** non-commercially instead of **Zigard 2 Open**, also add: `IndicSynth (CC BY-NC 4.0) and MLAAD v9 (Fraunhofer AISEC, CC BY-NC 4.0) — non-commercial research use only.`)*
@@ -74,7 +76,7 @@ Include a `## Acknowledgements & Licences` section containing the encoder + CC B
 - **Kathbath (Hindi):** *IndicSUPERB: A Speech Processing Universal Performance Benchmark for Indian languages* (`ai4bharat/Kathbath`), by AI4Bharat (Tahir Javed et al., <https://arxiv.org/abs/2208.11761>), released under CC0 (dataset card packaging) / [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Hugging Face tag), <https://huggingface.co/datasets/ai4bharat/Kathbath>.
 - **FLEURS (`hi_in`):** *FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech* (`google/fleurs`), by Google / FLEURS authors (Alexis Conneau et al., <https://arxiv.org/abs/2205.12446>), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), <https://huggingface.co/datasets/google/fleurs>.
 - **IndicVoices (Hindi):** *IndicVoices: Towards building an Inclusive Multilingual Speech Dataset for Indian Languages* (`ai4bharat/IndicVoices`), by AI4Bharat (Tahir Javed et al., <https://arxiv.org/abs/2403.01926>), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), <https://huggingface.co/datasets/ai4bharat/IndicVoices>. *(Model weights trained privately; raw IndicVoices audio is not redistributed in this Space.)*
-- **Self-generated synthetic speech tools:** *Indic Parler-TTS* (AI4Bharat, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), <https://huggingface.co/ai4bharat/indic-parler-tts>), *Chatterbox Multilingual* (Resemble AI, MIT, <https://huggingface.co/ResembleAI/chatterbox>), and *OpenVoice V2* (MyShell AI, MIT, <https://huggingface.co/myshell-ai/OpenVoiceV2>).
+- **Self-generated synthetic speech tools:** *Indic Parler-TTS* (AI4Bharat, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), <https://huggingface.co/ai4bharat/indic-parler-tts>), *Chatterbox Multilingual* (Resemble AI, MIT, <https://huggingface.co/ResembleAI/chatterbox>), *OpenVoice V2* (MyShell AI, MIT, <https://huggingface.co/myshell-ai/OpenVoiceV2>), and (for **Zigard 2.2 Open** `v2c2`) *Kokoro-82M* (`hexgrad/Kokoro-82M`, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), <https://huggingface.co/hexgrad/Kokoro-82M>).
 - **Sample audio rule for public demos:** Do **not** upload raw `IndicVoices` files (no redistribution). If a public demo includes clickable sample recordings, use **FLEURS `hi_in`** (`CC BY 4.0`) for a real Hindi voice and **Indic Parler-TTS** (`Apache-2.0`) for an AI voice, with a short credit under each.
 
 ---

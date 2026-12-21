@@ -1,6 +1,6 @@
 # Zigard — Cloned Voice Detection for Indian Phone Calls
 
-**Pilot summary for banks and call centres** · Current default model: **Zigard 2** (`v2`, `hindi_v4`, research prototype) · Commercial path: **Zigard 2 Open** (`v2c`)
+**Pilot summary for banks and call centres** · Current default model: **Zigard 2** (`v2`, `hindi_v4`, research prototype) · Current licence-clean public model: **Zigard 2.2 Open** (`v2c2`, pre-release `v0.3.0`)
 
 ---
 
@@ -14,7 +14,7 @@ Voice-cloning scams in India arrive over compressed telephone calls and everyday
 
 Zigard analyses an uploaded speech recording (`>= 1 s` speech, `<= 50 MB` / `10 min`) in `4-second` windows, standardising bit depth (`16-bit`) and bandwidth (`~6.7 kHz`) with a frozen `wav2vec2-xls-r-300m` encoder + `525k`-parameter weighted head trained across `clean`, `G.711 μ-law`, and `Opus NB`:
 
-- **Plain-language HTTP API (`src/zigard/service.py`, OpenAPI `/docs`):** Accepts optional `model=v2` (**Zigard 2**) or `model=v2c` (**Zigard 2 Open**), and returns an overall verdict (`Sounds like a real person`, `Can't tell for sure`, or `Sounds like a cloned voice`), a one-sentence explanation, up to 3 merged suspicious time ranges (`m:ss-m:ss`), and per-window levels (`real`, `unsure`, `cloned`, `silence`) — **no raw model scores**. Uploads live in a temporary directory deleted immediately after each request.
+- **Plain-language HTTP API (`src/zigard/service.py`, OpenAPI `/docs`):** Accepts optional `model=v2` (**Zigard 2**), `model=v2c2` (**Zigard 2.2 Open**), or earlier `v2c1`/`v2c` Open models, and returns an overall verdict (`Sounds like a real person`, `Can't tell for sure`, or `Sounds like a cloned voice`), a one-sentence explanation, up to 3 merged suspicious time ranges (`m:ss-m:ss`), and per-window levels (`real`, `unsure`, `cloned`, `silence`) — **no raw model scores**. Uploads live in a temporary directory deleted immediately after each request.
 - **Call strip web UI (`web/`):** Shows the recording's real waveform alongside where the audio sounded unusual, calibrated strictly against validation real Hindi calls (`g711_mulaw` `90th` / `99th` percentiles).
 
 ---
@@ -50,8 +50,8 @@ Before changing training, we measured Zigard 2 on out-of-distribution everyday r
 
 ## Commercial & Pilot Path
 
-1. **Project wrapped up (2026-12-20, research preview):** No further training is planned, and **Zigard 2.1 Open** (`v2c1`, GitHub pre-release `v0.2.0`) is the final release.
+1. **Current release (research preview):** **Zigard 2.2 Open** (`v2c2`, GitHub pre-release [`v0.3.0`](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0), released 2026-12-20) is the current licence-clean public model, adding `hexgrad/Kokoro-82M` (`Apache-2.0`, `679` Hindi clips in `hindi_v5`) to the commercial-data training set of `Zigard 2.1 Open` (`v2c1`). Research results in `docs/TASKS.md` / [one-class.md](../results/one-class.md) include non-commercial `MLAAD` and `IndicSynth` test clones and are not a commercial claim.
 2. **Parked items (not planned):** Browser-recording augmentation (`F22-aug`), Indian-English training (`F16`), stronger channel noise (`F14`), top-layer `XLS-R` fine-tuning (`F15`), in-the-wild clip checks (`F20`), mobile AMR codec support, new cloning tools, and any `F36` fine-tuning retry are parked.
-3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using Zigard 2 (`model=v2`, research) or Zigard 2 Open (`model=v2c`, commercial path).
+3. **Evaluation today:** Teams can test the HTTP service locally (`uv run uvicorn zigard.service:app --port 8000`, Swagger UI at `/docs`) in shadow/research mode using Zigard 2 (`model=v2`, research) or **Zigard 2.2 Open** (`model=v2c2`, commercial path).
 
 **Contact:** Swapnil Ghosh, creator of Zigard · [GitHub](https://github.com/Swapnil-Ghosh06) · [Pilot enquiries (GitHub Issues)](https://github.com/Swapnil-Ghosh06/Zigard/issues/new?title=Pilot%20enquiry)

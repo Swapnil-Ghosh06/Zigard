@@ -1,6 +1,6 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors; updated **2026-12-05** for A29 English baseline licences).  
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors; updated **2026-12-05** for A29 English baseline licences; updated **2026-12-21** for **Zigard 2.2 Open** `Kokoro-82M` and `F39` `Veena` note).  
 Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [F13 design spec](superpowers/specs/2026-12-02-zigard-f13-more-tools-and-voices-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
@@ -17,6 +17,8 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 | **Chatterbox Multilingual** (Resemble AI) | **MIT** | Permitted | Open on Hugging Face | Yes (`v2` generated fakes; PerTh watermark kept) | Yes (PerTh watermark kept) | [huggingface.co/ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) |
 | **Indic Parler-TTS** (AI4Bharat) | **Apache-2.0** | Permitted | Gated (`auto`) on Hugging Face | Yes (`v2` generated fakes) | Yes | [huggingface.co/ai4bharat/indic-parler-tts](https://huggingface.co/ai4bharat/indic-parler-tts) |
 | **OpenVoice V2** (MyShell AI) | **MIT** | Permitted | Open on Hugging Face | Yes (`v2` generated fakes; `wavmark` watermark kept) | Yes (`wavmark` watermark kept) | [huggingface.co/myshell-ai/OpenVoiceV2](https://huggingface.co/myshell-ai/OpenVoiceV2) |
+| **Kokoro-82M** (`hexgrad/Kokoro-82M`) | **Apache-2.0** | Permitted | Open on Hugging Face | No (not in `v2` / `v1`) | Yes in **Zigard 2.2 Open** (`v2c2`, `679` Hindi clips in `hindi_v5`) | [huggingface.co/hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
+| **Veena** (`maya-research/Veena`) | **Apache-2.0** | Permitted | Open on Hugging Face | MLAAD `790` clips only (non-commercial) | **No** (`F39` tested, not shipped; not in any released Open model) | [huggingface.co/maya-research/Veena](https://huggingface.co/maya-research/Veena) |
 | **IndicF5** (AI4Bharat) | **MIT** *(HF card YAML tag; no standalone `LICENSE` file; `Terms of Use` prohibits unauthorised cloning)* | Restricted by Terms of Use + unverified `IndicTTS`/`LIMMITS` upstream data; never trained on | Gated (`auto`) on Hugging Face | Test only (`indicf5_own` in `test_unseen`) | Excluded from training (`test_unseen` only) | [huggingface.co/ai4bharat/IndicF5](https://huggingface.co/ai4bharat/IndicF5) |
 
 ---
@@ -197,6 +199,23 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 
 ---
 
+## 12. Kokoro-82M (`hexgrad/Kokoro-82M`) — Zigard 2.2 Open (`F37` / `F38`)
+
+- **Role in Zigard:** 4th licence-clean fake-speech generation tool for **Zigard 2.2 Open** (`v2c2`, `hindi_v5`, **679** clips across 4 Hindi voices; `scripts/gen/kokoro/`).
+- **Licence:** **Apache-2.0** (commercial use permitted with notice/attribution).
+- **Official link:** <https://huggingface.co/hexgrad/Kokoro-82M>
+
+---
+
+## 13. Veena (`maya-research/Veena`) — Tested in `F39`, Not Shipped
+
+- **Role in Zigard:** Tested as a candidate 5th licence-clean fake-speech generation tool in `F39` (`703` clips kept `>= 4 s` from `1000` generated on Kaggle, 4 Hindi voices; `scripts/gen/veena/`). **Negative result, not shipped** — Veena is **not** in any released licence-clean model (`Zigard 2.2 Open` stays).
+- **Note on non-commercial `v2`:** **Veena** is already present in the full (non-commercial) `hindi_v4` data via **MLAAD** (`790` clips), which licence-clean training excludes.
+- **Licence:** **Apache-2.0** (model weights, 3.8B Llama + SNAC codec).
+- **Official link:** <https://huggingface.co/maya-research/Veena>
+
+---
+
 ## Rejected Candidates (F13)
 
 - **F5-TTS base, XTTS v2, MMS-TTS:** non-commercial licences.
@@ -283,9 +302,9 @@ Verified from primary Hugging Face cards, repository licence files, MLAAD `meta.
 
 ## Implications for Zigard (`v1`, `v2`, and Commercial Path `v2c`)
 
-- **Commercial sources:** **Kathbath**, **FLEURS**, **IndicVoices**, **Lahaja** (test only), and our own generated fakes (`Indic Parler-TTS`, `Chatterbox Multilingual`, `OpenVoice V2`; plus **Svarah** and **ASVspoof 2019 LA**, subject to attribution and standard review where applicable).
+- **Commercial sources:** **Kathbath**, **FLEURS**, **IndicVoices**, **Lahaja** (test only), and our own generated fakes (`Indic Parler-TTS`, `Chatterbox Multilingual`, `OpenVoice V2`, and `Kokoro-82M` for **Zigard 2.2 Open** `v2c2`; plus **Svarah** and **ASVspoof 2019 LA**, subject to attribution and standard review where applicable). **Veena** (`maya-research/Veena`, **Apache-2.0**) was tested in `F39` (`703` clips) but **not shipped** and is not in any released Open model.
 - **Non-commercial sources:** **IndicSynth** and **MLAAD** (CC BY-NC 4.0).
-- **Two current models (`Zigard 2` `v2` and `Zigard 2 Open` `v2c`):** **Zigard 2** (`v2`) trains on all data including MLAAD and IndicSynth (research only); **Zigard 2 Open** (`v2c`) trains solely on commercial-permitted sources (the product path).
+- **Current models (`Zigard 2` `v2` and Open tier `v2c` / `v2c1` / `v2c2`):** **Zigard 2** (`v2`) trains on all `hindi_v4` data including MLAAD and IndicSynth (research only); **Zigard 2.2 Open** (`v2c2`, current licence-clean public release `v0.3.0`) trains solely on commercial-permitted sources in `hindi_v5` (the product path, adding `hexgrad/Kokoro-82M` Hindi voices to `v2c` / `v2c1`).
 - **Watermark risk:** Both **Chatterbox Multilingual** (PerTh) and **OpenVoice V2** (wavmark) fakes carry watermarks, which we keep. LOTO checks show removing these watermarking tools from training does not collapse detection (`0.96%–2.38%` EER on `openvoice_v2`; `6.10%–6.40%` EER on `chatterbox_mtl`).
 - **v1 & skipped sources:** For v1 (**Zigard 1**), **FLEURS `hi_in`**, **Kathbath**, **IndicSynth**, and **MLAAD `fake/hi/`** were used; **HAV-DF** was skipped. Record every downloaded dataset, subset, and access date in `data/SOURCES.md` using [the data sources template](data-sources-template.md).
 - **Cross-check note on Kathbath:** The v1 design spec lists **Kathbath** as `CC0`; on [huggingface.co/datasets/ai4bharat/Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath), the Hugging Face metadata tag is `cc-by-4.0` while the dataset card text states that the IndicSUPERB data packaging is released under **CC0** (*"no rights reserved"*). Both permit commercial use, and attributing AI4Bharat satisfies either reading:

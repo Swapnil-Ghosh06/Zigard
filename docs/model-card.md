@@ -1,8 +1,8 @@
 # Zigard Model Card
 
-> **Status:** **Zigard 2** (`v2`, default run `runs/2026-12-03-xlsr-head-v2-v4`), trained on `data/manifests/hindi_v4.csv` across `clean`, `g711_mulaw`, and `opus_nb` (`PREPROCESS_VERSION = 2`) and calibrated on validation real Hindi calls (`g711_mulaw`). Research preview only; **non-commercial licence limits apply** to `v2` (`IndicSynth` and `MLAAD` are `CC BY-NC 4.0`). **Zigard 2.1 Open** (`v2c1`, `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`, GitHub pre-release `v0.2.0`) is the **current public model**, placed next to **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c`, pre-release `v0.1.0`); both train on the exact same commercially usable sources and represent the path for a commercial product.
+> **Status:** **Zigard 2** (`v2`, default run `runs/2026-12-03-xlsr-head-v2-v4`), trained on `data/manifests/hindi_v4.csv` across `clean`, `g711_mulaw`, and `opus_nb` (`PREPROCESS_VERSION = 2`) and calibrated on validation real Hindi calls (`g711_mulaw`). Research preview only; **non-commercial licence limits apply** to `v2` (`IndicSynth` and `MLAAD` are `CC BY-NC 4.0`). **Zigard 2.2 Open** (`v2c2`, `runs/2026-12-20-xlsr-head-v2c2-oc-ens3`, GitHub pre-release `v0.3.0`) is the **current licence-clean public model**, replacing **Zigard 2.1 Open** (`v2c1`, `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`, pre-release `v0.2.0`) and **Zigard 2 Open** (`v2c`, `runs/2026-12-03-xlsr-head-v2c`, pre-release `v0.1.0`). All Open models train only on commercially usable sources (`v2c2` adds `hexgrad/Kokoro-82M` Hindi voices on `hindi_v5`).
 >
-> **Product naming:** Display names use versioned tiers while keeping internal API IDs (`v1`, `v2`, `v2c`, `v2c1`) and run folders unchanged — **Zigard 1** (`v1`), **Zigard 2 Preview** (`v2` F13), **Zigard 2** (`v2` current internal default, F21), **Zigard 2 Open** (`v2c`, earlier commercial-data tier), and **Zigard 2.1 Open** (`v2c1`, final public commercial-data release, F35; project wrapped up 2026-12-20 with no more training).
+> **Product naming:** Display names use versioned tiers while keeping internal API IDs (`v1`, `v2`, `v2c`, `v2c1`, `v2c2`) and run folders unchanged — **Zigard 1** (`v1`), **Zigard 2 Preview** (`v2` F13), **Zigard 2** (`v2` current internal default, F21), **Zigard 2 Open** (`v2c`, earlier commercial-data tier), **Zigard 2.1 Open** (`v2c1`, F35, pre-release `v0.2.0`), and **Zigard 2.2 Open** (`v2c2`, current licence-clean public release, F37/F38, pre-release `v0.3.0`).
 >
 > **Developed by:** Swapnil Ghosh ([@Swapnil-Ghosh06](https://github.com/Swapnil-Ghosh06)). Data pipeline, generated cloned-voice data, training, calibration and evaluation were all run by the author on their own machine; the XLS-R backbone (Apache-2.0) is used frozen.
 
@@ -10,11 +10,11 @@
 
 ## Model Details
 
-- **Default & public models:** **Zigard 2** (`v2`: `runs/2026-12-03-xlsr-head-v2-v4`, internal default in code, frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`). Also served via `GET /models`: **Zigard 2.1 Open** (`v2c1`: `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`, **current public model**), **Zigard 2 Open** (`v2c`: `runs/2026-12-03-xlsr-head-v2c`, earlier public model), and **Zigard 1** (`v1`: `runs/2026-12-02-xlsr-head-v1`).
+- **Default & public models:** **Zigard 2** (`v2`: `runs/2026-12-03-xlsr-head-v2-v4`, internal default in code, frozen `facebook/wav2vec2-xls-r-300m` + `LayerWeightedHead`). Also served via `GET /models`: **Zigard 2.2 Open** (`v2c2`: `runs/2026-12-20-xlsr-head-v2c2-oc-ens3`, **current licence-clean public model**), **Zigard 2.1 Open** (`v2c1`: `runs/2026-12-18-xlsr-head-v2c1-oc-ens3`, earlier public model), **Zigard 2 Open** (`v2c`: `runs/2026-12-03-xlsr-head-v2c`, earlier public model), and **Zigard 1** (`v1`: `runs/2026-12-02-xlsr-head-v1`).
 - **Task:** Binary voice anti-spoofing / deepfake detection for Indian phone-call audio (`1` = cloned/synthetic, `0` = real `bonafide`; higher score = more likely cloned).
 - **Architecture:**
   - **Encoder (frozen):** `facebook/wav2vec2-xls-r-300m` (~300M parameters, Apache-2.0), keeping all **25** hidden states (CNN output + 24 Transformer layers), pooled over time as `mean || std` (`2048-D` per layer).
-  - **Trainable head (`LayerWeightedHead` / `EnsembleHead`):** For `v2` / `v2c`, `524,826` trainable parameters — softmax layer weights (`25`), `Linear(2048, 256)` + `ReLU` + `Dropout(0.2)` + `Linear(256, 1)`, plus training-set per-`(layer, dim)` standardization buffers (`102,400` values). **Zigard 2.1 Open** (`v2c1`) packs `3` one-class (`OC-softmax`, `128`-D cosine `OCHead`) seeds into one `EnsembleHead` whose per-seed z-score scaling is fixed on commercial validation features (`3,840` rows).
+  - **Trainable head (`LayerWeightedHead` / `EnsembleHead`):** For `v2` / `v2c`, `524,826` trainable parameters — softmax layer weights (`25`), `Linear(2048, 256)` + `ReLU` + `Dropout(0.2)` + `Linear(256, 1)`, plus training-set per-`(layer, dim)` standardization buffers (`102,400` values). **Zigard 2.1 Open** (`v2c1`) and **Zigard 2.2 Open** (`v2c2`) pack `3` one-class (`OC-softmax`, `128`-D cosine `OCHead`) seeds into one `EnsembleHead` whose per-seed z-score scaling is fixed on commercial validation features (`v2c1`: `3,840` rows on `hindi_v4`; `v2c2`: `hindi_v5` / `xlsr300m_v5` commercial val).
 - **Input preprocessing (`zigard.data.audio.load_clip`):** Mono `16 kHz` `float32`, quantised to 16-bit (`quantize_16bit`, `PREPROCESS_VERSION = 2`) before resampling, leading/trailing silence trimmed (`40 dB`), Kaiser band-limited (~`6.7 kHz`), peak-normalised to `0.95`. Training crops onset-aligned or random-offset **4 s** windows across `clean`, `g711_mulaw`, and `opus_nb` (`clips < 4.0 s` post-trim dropped from manifests).
 - **Inference & calibration (`zigard.predict`):** Whole calls (`>= 1 s` speech after trimming, up to 10 min in the HTTP service / 60 min in `zigard.predict`) are scored on non-overlapping 4 s speech windows using the maximum window logit. Thresholds in `calibration.json` are fit on validation real Hindi calls (`1,453` clips under `g711_mulaw`, 90th/99th percentiles) to produce three plain-language verdicts: `likely real`, `unsure`, or `likely cloned` (`zigard.service` exposes verdicts, explanations, and suspicious `m:ss-m:ss` ranges without raw scores).
 
@@ -24,10 +24,10 @@
 
 ### Intended Use
 - Research preview only: benchmarking, telephony testing (`clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`), and human-reviewed fraud triage prototypes on **Hindi** calls, including evaluation on **unseen cloning architectures**.
-- **Public & commercial-data path:** **Zigard 2.1 Open** (`v2c1`, current public model) and **Zigard 2 Open** (`v2c`), both of which exclude `CC BY-NC 4.0` datasets from training.
+- **Public & commercial-data path:** **Zigard 2.2 Open** (`v2c2`, current licence-clean public model), **Zigard 2.1 Open** (`v2c1`), and **Zigard 2 Open** (`v2c`), all of which exclude `CC BY-NC 4.0` datasets from training.
 
 ### Out-of-Scope / Prohibited Uses
-- **Commercial deployment of Zigard 2 (`v2`), Zigard 2 Preview (`v2` F13), or Zigard 1 (`v1`):** Prohibited under the `CC BY-NC 4.0` licences of **IndicSynth** and **MLAAD**. Only **Zigard 2.1 Open** (`v2c1`) and **Zigard 2 Open** (`v2c`) train solely on commercial-permitted data (`docs/licences.md`).
+- **Commercial deployment of Zigard 2 (`v2`), Zigard 2 Preview (`v2` F13), or Zigard 1 (`v1`):** Prohibited under the `CC BY-NC 4.0` licences of **IndicSynth** and **MLAAD**. Only **Zigard 2.2 Open** (`v2c2`), **Zigard 2.1 Open** (`v2c1`), and **Zigard 2 Open** (`v2c`) train solely on commercial-permitted data (`docs/licences.md`).
 - **Automated decision-making about people:** Do **not** use Zigard as the sole basis to block accounts, freeze funds, deny banking access, or accuse callers. Always require human verification or secondary verification (e.g., hanging up and calling back on a known number).
 - **Non-Hindi speech or unseen PSTN codecs without calibration:** Trained on Hindi only; Indian English yields ~18.2% `"can't tell"` on clean uploads. Mobile AMR-NB/AMR-WB codecs are not tested (`opencore-amr` unavailable in `ffmpeg`).
 
@@ -37,27 +37,28 @@
 
 `hindi_v4.csv` contains `36,232` rows across `3,748` speakers (`14,531` train: `8,605` real / `5,926` fake; `2,453` val: `1,453 / 1,000`; `7,926` test: `6,395 / 1,531`; `11,322` `test_unseen`: `6,395 / 4,927`). Evaluation mirrors the `6,395` test real clips against `4,125` fair `test_unseen` fake clips (excluding `mlaad/OmniVoice`, which was seen by earlier heads `v1` and `v2` F13) or `4,927` total `test_unseen` fake clips:
 
-| Dataset / Tool | Role | Used by Zigard 2 (`v2`) | Used by Zigard 2 Open (`v2c`) & Zigard 2.1 Open (`v2c1`) | Licence | Commercial OK |
-|---|---|---|---|---|---|
-| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | `CC0` / `CC BY 4.0` | Yes (with attribution) |
-| **FLEURS** (Google, `hi_in`) | Real (`bonafide`) | Yes | Yes | `CC BY 4.0` | Yes (with attribution) |
-| **IndicVoices** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | `CC BY 4.0` (no redistribution) | Yes (with attribution) |
-| **Lahaja** (AI4Bharat, Hindi) | Real (`bonafide`, `test` / `test_unseen` only) | Test only | Test only | `CC BY 4.0` / `MIT` *(see `licences.md`)* | Test only |
-| **Indic Parler-TTS** (AI4Bharat) | Self-generated fakes (`train`/`val`/`test`) | Yes | Yes | `Apache-2.0` | Yes |
-| **Chatterbox Multilingual** (Resemble AI) | Self-generated fakes (`train`/`val`/`test`, PerTh kept) | Yes | Yes | `MIT` | Yes |
-| **OpenVoice V2** (MyShell AI) | Self-generated fakes (`train`/`val`/`test`, `wavmark` kept) | Yes | Yes | `MIT` | Yes |
-| **IndicF5** (AI4Bharat, `indicf5_own`) | Self-generated fakes (`test_unseen` only) | Test only | Test only | *(see `licences.md`)* | Test only |
-| **IndicSynth** (Hindi) | Fakes (`xtts_v2` train/val/test; `freevc24` `test_unseen`) | Yes | **Excluded** | `CC BY-NC 4.0` | **No** |
-| **MLAAD v9** (`fake/hi/`) | Fakes (`Indri-TTS`, `Ringg Squirrel`, `Veena`, `Voxtral`, `xtts_v2` train/val/test; `OmniVoice`, `IndicF5`, `VoxCPM2`, `bark` `test_unseen`) | Yes | **Excluded** | `CC BY-NC 4.0` | **No** |
+| Dataset / Tool | Role | Used by Zigard 2 (`v2`) | Used by Zigard 2 Open (`v2c`) & Zigard 2.1 Open (`v2c1`) | Used by Zigard 2.2 Open (`v2c2`) | Licence | Commercial OK |
+|---|---|---|---|---|---|---|
+| **Kathbath** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | Yes | `CC0` / `CC BY 4.0` | Yes (with attribution) |
+| **FLEURS** (Google, `hi_in`) | Real (`bonafide`) | Yes | Yes | Yes | `CC BY 4.0` | Yes (with attribution) |
+| **IndicVoices** (AI4Bharat, Hindi) | Real (`bonafide`) | Yes | Yes | Yes | `CC BY 4.0` (no redistribution) | Yes (with attribution) |
+| **Lahaja** (AI4Bharat, Hindi) | Real (`bonafide`, `test` / `test_unseen` only) | Test only | Test only | Test only | `CC BY 4.0` / `MIT` *(see `licences.md`)* | Test only |
+| **Indic Parler-TTS** (AI4Bharat) | Self-generated fakes (`train`/`val`/`test`) | Yes | Yes | Yes | `Apache-2.0` | Yes |
+| **Chatterbox Multilingual** (Resemble AI) | Self-generated fakes (`train`/`val`/`test`, PerTh kept) | Yes | Yes | Yes | `MIT` | Yes |
+| **OpenVoice V2** (MyShell AI) | Self-generated fakes (`train`/`val`/`test`, `wavmark` kept) | Yes | Yes | Yes | `MIT` | Yes |
+| **Kokoro-82M** (`hexgrad/Kokoro-82M`, 4 Hindi voices) | Self-generated fakes (`679` clips in `hindi_v5`) | No | No | Yes | `Apache-2.0` | Yes |
+| **IndicF5** (AI4Bharat, `indicf5_own`) | Self-generated fakes (`test_unseen` only) | Test only | Test only | Test only | *(see `licences.md`)* | Test only |
+| **IndicSynth** (Hindi) | Fakes (`xtts_v2` train/val/test; `freevc24` `test_unseen`) | Yes | **Excluded** | **Excluded** | `CC BY-NC 4.0` | **No** |
+| **MLAAD v9** (`fake/hi/`) | Fakes (`Indri-TTS`, `Ringg Squirrel`, `Veena`, `Voxtral`, `xtts_v2` train/val/test; `OmniVoice`, `IndicF5`, `VoxCPM2`, `bark` `test_unseen`) | Yes | **Excluded** | **Excluded** | `CC BY-NC 4.0` | **No** |
 
-- **Speaker & system isolation:** No speaker appears in two splits; held-out `test_unseen` tools (`freevc24`, `indicf5_own`, `mlaad/IndicF5`, `mlaad/OmniVoice`, `mlaad/VoxCPM2`, `mlaad/bark`) never appear in `Zigard 2`, `Zigard 2 Open`, or `Zigard 2.1 Open` training. **Zigard 2.1 Open** (`v2c1`) trains on the exact same commercially usable data subset as **Zigard 2 Open** (`v2c`).
+- **Speaker & system isolation:** No speaker appears in two splits; held-out `test_unseen` tools (`freevc24`, `indicf5_own`, `mlaad/IndicF5`, `mlaad/OmniVoice`, `mlaad/VoxCPM2`, `mlaad/bark`) never appear in `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`, or `Zigard 2.2 Open` training. **Zigard 2.1 Open** (`v2c1`) trains on the exact same commercially usable data subset as **Zigard 2 Open** (`v2c`); **Zigard 2.2 Open** (`v2c2`) uses `hindi_v5` (`hindi_v4` + **679** `Kokoro-82M` Hindi clips, `test_unseen` unchanged). **Veena** (`maya-research/Veena`) is not in any released licence-clean model (`F39`).
 - **Svarah** (AI4Bharat, Indian English, `CC BY 4.0`) was used as a **test-only** real-world check in F22 (never in training).
 
 ---
 
-## Quantitative Evaluation: Zigard 2 (`v2`), Zigard 2.1 Open (`v2c1`) & Zigard 2 Open (`v2c`)
+## Quantitative Evaluation: Zigard 2 (`v2`), Zigard 2.2 Open (`v2c2`), Zigard 2.1 Open (`v2c1`) & Zigard 2 Open (`v2c`)
 
-Full comparison tables: [docs/results/f21-results.md](results/f21-results.md) · Baselines & fusion (`F30`–`F32`): [docs/results/baselines.md](results/baselines.md) · One-class & `v2c1` (`F33`–`F35`): [docs/results/one-class.md](results/one-class.md).
+Full comparison tables: [docs/results/f21-results.md](results/f21-results.md) · Baselines & fusion (`F30`–`F32`): [docs/results/baselines.md](results/baselines.md) · One-class, `v2c1`, `v2c2` & `F39` (`F33`–`F39`): [docs/results/one-class.md](results/one-class.md).
 
 ### 1. Fair 4-Head Comparison (`hindi_v4.csv`, `clean / g711_mulaw / opus_nb`)
 
@@ -76,13 +77,18 @@ Full comparison tables: [docs/results/f21-results.md](results/f21-results.md) ·
   - **Zigard 2 (`v2`):** **`0/20`** real calls flagged `likely cloned` (`0/20` `unsure`; worst real call `87.31%`), and **`70/70` (`100%`)** fake calls caught as `likely cloned` (`0` misses / `0` unsures across `mlaad/Voxtral` and all 6 held-out tools).
   - **Zigard 2 Open (`v2c`):** **`0/20`** real calls flagged `likely cloned` (`0/20` `unsure`; worst real call `88.91%`), and **`65/70`** fake calls caught (`mlaad/Voxtral`: `5` cloned, `3` unsure, `2` real; `60/60` on the other 6 tools).
 
-### 2. Zigard 2.1 Open (`v2c1`, Current Public Model) & Zigard 2 Open (`v2c`)
+### 2. Zigard 2.2 Open (`v2c2`, Current Public Model), Zigard 2.1 Open (`v2c1`) & Zigard 2 Open (`v2c`)
 
 - **Run directories:**
-  - **Zigard 2.1 Open (`v2c1`, current public model, pre-release `v0.2.0`):** `runs/2026-12-18-xlsr-head-v2c1-oc-ens3` (packs `3` `OC-softmax` seeds into one `EnsembleHead` with validation-fixed z-score scaling over `3,840` commercial `val` rows; `calibration.json` fitted on `1,453` `val` reals under `g711_mulaw`).
+  - **Zigard 2.2 Open (`v2c2`, current licence-clean public model, pre-release `v0.3.0`, 2026-12-20):** `runs/2026-12-20-xlsr-head-v2c2-oc-ens3` (packs `3` `OC-softmax` seeds trained on `hindi_v5` / `xlsr300m_v5` with `Kokoro-82M` as a 4th licence-clean tool; z-stats from commercial val; calibrated via the live path on `1,453` val reals under `g711_mulaw`, `runs/2026-12-20-v2c2-on-v5-val`).
+  - **Zigard 2.1 Open (`v2c1`, earlier public model, pre-release `v0.2.0`):** `runs/2026-12-18-xlsr-head-v2c1-oc-ens3` (packs `3` `OC-softmax` seeds into one `EnsembleHead` with validation-fixed z-score scaling over `3,840` commercial `val` rows; `calibration.json` fitted on `1,453` `val` reals under `g711_mulaw`).
   - **Zigard 2 Open (`v2c`, earlier public model, pre-release `v0.1.0`):** `runs/2026-12-03-xlsr-head-v2c` (`head.pt` SHA-256 `26278283ce2f...`, byte-identical to `runs/2026-12-03-xlsr-head-v2c-v4` because `--commercial-only` masks out all `9,734` non-commercial `IndicSynth` and `MLAAD` rows).
-- **Licence status & shared training data:** **Zigard 2.1 Open** (`v2c1`) uses the **exact same commercially usable training data** as **Zigard 2 Open** (`v2c`): `Kathbath`, `FLEURS`, `IndicVoices`, plus self-generated fakes from `Indic Parler-TTS`, `Chatterbox Multilingual`, and `OpenVoice V2`. Both are suitable as the foundation for commercial deployment, subject to upstream attribution requirements (`docs/licences.md`).
-- **Research preview — numbers are research results, not a commercial claim:** Every `Zigard 2.1 Open` and `Zigard 2 Open` number in this card (and in [english-baseline.md](results/english-baseline.md) and [one-class.md](results/one-class.md)) is measured on test sets that include **MLAAD** and **IndicSynth** clones (`CC BY-NC 4.0`). MLAAD forbids any commercial use, evaluation included, so these numbers must not be used in sales, pilot or other commercial material. A commercial performance claim needs a re-test on commercially usable test data only.
+- **Licence status & training data:** **Zigard 2.2 Open** (`v2c2`) trains on `Kathbath`, `FLEURS`, `IndicVoices`, plus self-generated fakes from `Indic Parler-TTS`, `Chatterbox Multilingual`, `OpenVoice V2`, and **679** `Kokoro-82M` (`Apache-2.0`, `hexgrad/Kokoro-82M`) Hindi clips. **Zigard 2.1 Open** (`v2c1`) and **Zigard 2 Open** (`v2c`) use the same sources without `Kokoro-82M`. All three are suitable as the foundation for commercial deployment, subject to upstream attribution requirements (`docs/licences.md`).
+- **Research preview — numbers are research results, not a commercial claim:** Every `Zigard 2.2 Open`, `Zigard 2.1 Open`, and `Zigard 2 Open` number in this card (and in [english-baseline.md](results/english-baseline.md) and [one-class.md](results/one-class.md)) is measured on test sets that include **MLAAD** and **IndicSynth** clones (`CC BY-NC 4.0`). MLAAD forbids any commercial use, evaluation included, so these numbers must not be used in sales, pilot or other commercial material. A commercial performance claim needs a re-test on commercially usable test data only.
+- **Zigard 2.2 Open (`v2c2`) vs. Zigard 2.1 Open (`v2c1`) (`F37` / `F38`, `runs/2026-12-20-bootstrap-ci-v2c2`, `runs/2026-12-20-v2c2-pseudo-calls`):**
+  - `test_unseen` *(excl. `mlaad/OmniVoice`, `clean / g711_mulaw / opus_nb`, identical clips)*: `4.53 / 4.53 / 5.63` → **`3.54 / 3.91 / 5.05 %`** (`Δ −1.00 / −0.63 / −0.58 pp`). Author approved shipping under the "no metric gets worse" rule; the stricter F36 gate misses on Opus (`CI −1.36 to +0.12`).
+  - `test` *(seen tools)*: `4.83 / 5.68 / 5.62` → `3.59 / 5.36 / 4.96`.
+  - `90` `g711_mulaw` pseudo calls: fakes caught **`69/70`** vs. `68/70` (`Voxtral` `9/10` vs. `8/10`); real calls **`20/20` likely real** vs. `18 + 2 unsure`.
 - **Zigard 2.1 Open (`v2c1`) vs. Zigard 2 Open (`v2c`) (`runs/2026-12-18-bootstrap-ci-v2c1`, `runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv`):**
   - `test_unseen` *(excl. `mlaad/OmniVoice`, `clean / g711_mulaw / opus_nb`)*: EER improves from **`6.01% / 6.74% / 8.68%`** (`v2c`, `FPR@5%FNR` `8.44% / 10.57% / 18.50%`) to **`4.53% / 4.53% / 5.63%`** (`v2c1`, `95% CIs` `[3.48, 5.61] / [3.61, 5.52] / [4.46, 6.77]`, paired `Δ = -1.47 / -2.21 / -3.05 pp`, all CIs strictly below `0`; `FPR@5%FNR` **`4.07% / 4.02% / 6.43%`**).
   - `test` *(seen commercial tools, `clean / g711_mulaw / opus_nb`)*: **`4.83% / 5.68% / 5.62%`** EER (`v2c1`, `FPR@5%FNR` `4.71% / 8.48% / 7.62%`) vs. `6.27% / 7.25% / 7.25%` (`v2c`).
@@ -134,7 +140,7 @@ Full tables: [docs/results/one-class.md](results/one-class.md).
 2. **Known regression on `indicf5_own`:** Adding `mlaad/Voxtral` to training raised held-out `indicf5_own` EER from `5.67%–6.82%` (**Zigard 2 Preview**) to **`7.94%–8.63%`** (**Zigard 2**; `7.5%–10.2%` across 3 seeds), though all `10/10` `indicf5_own` `~60 s` pseudo-calls were still caught.
 3. **Browser noise suppression & Indian English:** Browser-style noise suppression nearly doubles false `"cloned"` answers on real Hindi clips (**4.1%** vs. **2.2%** baseline), and Indian English comes back `"can't tell"` **18.2%** of the time on clean uploads (**14.0%** on one-minute calls) because the model has no English training data (`F16` and `F22-aug` are parked, not planned).
 4. **Small call-level sample size:** `0/20` false alarms on `~60 s` Hindi pseudo-calls still allows a true call-level false-alarm rate up to **~14%** (95% statistical upper bound).
-5. **Non-commercial licence boundary on Zigard 2:** `IndicSynth` and `MLAAD` restrict **Zigard 2** (`v2`), **Zigard 2 Preview**, and **Zigard 1** (`v1`) to non-commercial research (`CC BY-NC 4.0`). Commercial deployments must use or build upon **Zigard 2.1 Open** (`v2c1`) or **Zigard 2 Open** (`v2c`). Mobile AMR-NB/WB codecs remain untested.
+5. **Non-commercial licence boundary on Zigard 2:** `IndicSynth` and `MLAAD` restrict **Zigard 2** (`v2`), **Zigard 2 Preview**, and **Zigard 1** (`v1`) to non-commercial research (`CC BY-NC 4.0`). Commercial deployments must use or build upon **Zigard 2.2 Open** (`v2c2`), **Zigard 2.1 Open** (`v2c1`), or **Zigard 2 Open** (`v2c`). Mobile AMR-NB/WB codecs remain untested.
 
 ---
 

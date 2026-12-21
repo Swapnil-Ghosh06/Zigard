@@ -1,6 +1,6 @@
-# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F36`)
+# One-Class Loss (`OC-Softmax`) Experiments (`F33`–`F39`)
 
-**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv) · [Zigard 2.1 Open (`F35`)](../../runs/2026-12-18-xlsr-head-v2c1-oc-ens3) · [`v2c1` bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c1) · [`v2c1` pseudo-calls](../../runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv) · [`v2c1` on Kaggle audio (`F36`)](../../runs/2026-12-19-v2c1-kaggle) · [`F36` 3-seed avg](../../runs/2026-12-20-xlsr-ft-avg3) · [`F36` bootstrap CIs](../../runs/2026-12-20-bootstrap-ci-ft-avg3/table.md)  
+**Runs:** [OC Zigard 2 (`F33`)](../../runs/2026-12-18-xlsr-head-oc-v4) · [OC LOTO](../../runs/2026-12-18-oc-v4-loto-all/loto.csv) · [OC Voxtral LOTO `seed=1`](../../runs/2026-12-18-oc-v4-loto-voxtral-s1/loto.csv) · [OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-oc) · [BCE `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-ens3) · [OC `v2c` 3-seed avg (`F34`)](../../runs/2026-12-18-v2c-oc-ens3) · [`v2c` OC bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c-oc) · [Single-seed comparison CSV](../../runs/2026-12-18-v2c-oc-compare.csv) · [Zigard 2.1 Open (`F35`)](../../runs/2026-12-18-xlsr-head-v2c1-oc-ens3) · [`v2c1` bootstrap CIs](../../runs/2026-12-18-bootstrap-ci-v2c1) · [`v2c1` pseudo-calls](../../runs/2026-12-18-v2c1-pseudo-calls/verdicts.csv) · [`v2c1` on Kaggle audio (`F36`)](../../runs/2026-12-19-v2c1-kaggle) · [`F36` 3-seed avg](../../runs/2026-12-20-xlsr-ft-avg3) · [`F36` bootstrap CIs](../../runs/2026-12-20-bootstrap-ci-ft-avg3/table.md) · [`F37` Kokoro 3-seed avg](../../runs/2026-12-20-v2c-oc-v5kokoro-ens3) · [`F37` Kokoro bootstrap CIs](../../runs/2026-12-20-bootstrap-ci-kokoro) · [Zigard 2.2 Open (`F38`)](../../runs/2026-12-20-xlsr-head-v2c2-oc-ens3) · [`v2c2` bootstrap CIs](../../runs/2026-12-20-bootstrap-ci-v2c2) · [`v2c2` pseudo-calls](../../runs/2026-12-20-v2c2-pseudo-calls) · [`F39` Veena 3-seed avg](../../runs/2026-12-20-v2c-oc-v6veena-ens3) · [`F39` Veena bootstrap CIs](../../runs/2026-12-20-bootstrap-ci-veena)  
 **Related reports:** [f21-results.md](f21-results.md) · [baselines.md](baselines.md) · [benchmark-external.md](benchmark-external.md) · **Model card:** [model-card.md](../model-card.md)
 
 ---
@@ -218,3 +218,44 @@ On `90` simulated `~60 s` `g711_mulaw` phone calls (`20` real across `kathbath` 
   - Both `s1` and `s2` are **significantly worse** than `v2c1-kaggle` on `g711_mulaw`. (Note: the val-loss selection rule kept `s1`'s warm start once — selection bias — and was fixed before the final `s1` run.)
 - **Seen-tools `test` improves for every seed:** `ft-avg3` `2.74 / 4.70 / 4.83%` vs. `v2c1-kaggle` `4.83 / 5.75 / 5.68%` (`ft-s0` `3.08 / 5.10 / 5.22`, `ft-s1` `2.21 / 3.58 / 3.99`, `ft-s2` `2.48 / 4.11 / 4.06`).
 - **Verdict — NOT shipped; Zigard 2.1 Open stays:** Although the 3-seed average (`runs/2026-12-20-xlsr-ft-avg3`) lowers point-estimate EER on all three `test_unseen` presets (`3.37 / 3.97 / 4.34%` vs. `4.53 / 4.43 / 5.72%`), the `g711_mulaw` 95% CI crosses `0` (`[-1.18, +0.38]`) and **2 of 3 seeds are worse on `g711_mulaw`**. End-to-end fine-tuning fits the training tools better without reliably generalising to new ones, and validation (seen tools, saturated near `0%`) cannot tell the good seed from the bad ones. **Source:** `runs/2026-12-20-bootstrap-ci-ft-avg3`.
+
+---
+
+## 5. F37 / F38: Kokoro-82M Added — Shipped as Zigard 2.2 Open (`v2c2`, Release `v0.3.0`)
+
+> **Status: done 2026-12-20, positive; shipped as GitHub pre-release `v0.3.0`.** Research preview only; numbers below are copied from `docs/TASKS.md` rows `F37` and `F38` (test sets include non-commercial `MLAAD` and `IndicSynth` clones, so these are research results, not a commercial claim).
+
+### F37: Kokoro-82M as a 4th Licence-Clean Training Tool
+
+- **Tool & data:** `hexgrad/Kokoro-82M` (**Apache-2.0**, 4 Hindi voices; `scripts/gen/kokoro/`, `plan_jobs.py --tool kokoro`). `hindi_v5` = `hindi_v4` + **679** Kokoro clips (`test_unseen` unchanged); feature cache `data/features/xlsr300m_v5` (reused `v4`, encoded only new clips).
+- **Result vs. Zigard 2.1 Open's 3-seed average on identical clips (`clean / g711_mulaw / opus_nb`):**
+  - `test_unseen` (OmniVoice out): `4.56 / 4.51 / 5.67` → **`3.54 / 3.91 / 5.05 %`** (`Δ −1.03 [−1.58, −0.52] / −0.61 [−1.06, −0.09] / −0.62 [−1.36, +0.14] pp`).
+  - Seen-tools `test`: `4.90 / 5.68 / 5.68` → `3.59 / 5.36 / 4.96` (not worse).
+  - **Seeds became stable:** `4.0-4.3 / 4.3-4.4 / 5.2-5.6 %` (vs. Zigard 2.1 Open's bad `seed 1`: `7.61 / 6.45 / 8.02`).
+  - Opus CI touches `0`, so the strict F36 gate (all three CIs below `0`) is not met; no preset is worse.
+- **Runs:** `runs/2026-12-20-xlsr-head-v2c-oc-v5kokoro-seed{0,1,2}`, `runs/2026-12-20-v2c-oc-v5kokoro-ens3`, `runs/2026-12-20-bootstrap-ci-kokoro`.
+
+### F38: Packaged & Released as Zigard 2.2 Open (`v2c2`, `v0.3.0`)
+
+- **Model & calibration:** `runs/2026-12-20-xlsr-head-v2c2-oc-ens3`, built with `scripts/build_ensemble.py` on `hindi_v5` / `xlsr300m_v5` (z-stats from commercial val), calibrated via the live path on `1,453` val reals (`G.711`; `runs/2026-12-20-v2c2-on-v5-val`). Added to service (`v2c2`), `README`, and `LICENSE`. Published 2026-12-20 as GitHub pre-release [`v0.3.0`](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) (`build/release/zigard-2.2-open-v0.3.0.zip`, `build/release/RELEASE_NOTES_v0.3.0.md`). Old cache `data/features/xlsr300m_v4` deleted (`v5` contains it; scripts now default to `v5`).
+- **Comparison vs. released `v2c1` on identical clips (`runs/2026-12-20-bootstrap-ci-v2c2`):**
+  - Author approved shipping under the "no metric gets worse" rule (the stricter F36 gate misses on Opus, `CI −1.36 to +0.12`).
+  - `test_unseen` (OmniVoice out): `4.53 / 4.53 / 5.63` → **`3.54 / 3.91 / 5.05 %`** (`Δ −1.00 / −0.63 / −0.58 pp`).
+  - Seen `test`: `4.83 / 5.68 / 5.62` → `3.59 / 5.36 / 4.96`.
+- **90 G.711 pseudo calls (`runs/2026-12-20-v2c2-pseudo-calls`):**
+  - Fakes caught: **`69/70`** vs. `68/70` (`Voxtral`: `9/10` vs. `8/10`).
+  - Real calls: **`20/20` likely real** vs. `18 + 2 unsure`.
+
+---
+
+## 6. F39: Veena as a 5th Licence-Clean Tool (**Negative, Not Shipped**)
+
+> **Status: done 2026-12-20, negative, not shipped. Zigard 2.2 Open stays.** Veena is **not** in any released licence-clean model.
+
+- **Tool & data:** `maya-research/Veena` (**Apache-2.0**, 3.8B Llama + SNAC codec, 4 Hindi voices; `scripts/gen/veena/`, `plan_jobs.py --tool veena`). `1000` clips generated on Kaggle (private kernel `zigard-veena-gen`, T4 × 2, `~3.5 h`, `0` failed), **703** kept `>= 4 s`. `hindi_v6` = `hindi_v5` + Veena (`test_unseen` unchanged).
+- **Result vs. Kokoro's 3-seed average and shipped `v2c2` on identical clips (`clean / g711_mulaw / opus_nb`):**
+  - `test_unseen` (OmniVoice out): `3.54 / 3.91 / 5.05` → **`4.19 / 4.66 / 5.67 %`** (`Δ +0.66 [−0.01, +1.20] / +0.75 [+0.12, +1.31] / +0.63 [−0.06, +1.38] pp`).
+  - Seen `test`: `3.38 / 5.02 / 4.84` → `4.84 / 6.17 / 6.31`.
+  - **Seeds unstable again:** `3.76-6.74 / 4.27-7.66 / 4.82-8.05 %`.
+- **Note:** Veena is already a family in the full (non-commercial) data via **MLAAD** (`790` clips), which licence-clean training excludes, so this tested our own licence-clean Veena clips. Not every licence-clean tool helps; cause not investigated (only 2 training voices; Veena clips score far from the boundary).
+- **Cleanup & runs:** Feature cache `v6` deleted (rebuild: `cache_features.py --reuse xlsr300m_v5`, `~4 min`); clips kept in `data/gen/veena`. Runs: `runs/2026-12-20-xlsr-head-v2c-oc-v6veena-seed{0,1,2}`, `runs/2026-12-20-v2c-oc-v6veena-ens3`, `runs/2026-12-20-bootstrap-ci-veena`.
