@@ -45,6 +45,9 @@ def main() -> None:
     ap.add_argument("--layers", type=int, help="F41: use hidden states 0..N only (half-size encoder test)")
     ap.add_argument("--teacher", type=Path, help="F41: CSV split,preset,path,score of a teacher on the train split")
     ap.add_argument("--distill-weight", type=float, default=0.0, help="F41: weight of the pull towards --teacher")
+    ap.add_argument("--min-epochs", type=int, default=HeadConfig.min_epochs,
+                    help="F42: pick the best epoch (and count early stopping) only from this epoch on")
+    ap.add_argument("--swa-from", type=int, help="F42: no early stopping; average the weights of epochs N..end")
     args = ap.parse_args()
     if (args.distill_weight > 0) != (args.teacher is not None):
         ap.error("--teacher and --distill-weight > 0 go together")
@@ -53,7 +56,8 @@ def main() -> None:
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, args.encoder, args.manifest, clip_seconds=4.0)
     cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets), loss=args.loss,
-                     layers=args.layers, distill_weight=args.distill_weight)
+                     layers=args.layers, distill_weight=args.distill_weight,
+                     min_epochs=args.min_epochs, swa_from=args.swa_from)
     mask = pd.Series(True, index=manifest.index)
     if args.commercial_only:
         mask &= commercial_mask(manifest)

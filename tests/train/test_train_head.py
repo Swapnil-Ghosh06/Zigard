@@ -162,3 +162,23 @@ def test_distillation_follows_the_teacher(tmp_path):
     assert good.val_eer.min() < bad.val_eer.min()  # a teacher that is backwards drags the student down
     with pytest.raises(ValueError):
         train_head(store, manifest, base, teacher=_teacher(manifest, PRESETS).iloc[1:])  # a train clip without a teacher score
+
+
+def test_min_epochs_delays_the_pick_and_the_stop(tmp_path):
+    store, manifest = _setup(tmp_path)
+    cfg = HeadConfig(epochs=12, presets=PRESETS, val_presets=PRESETS, hidden=16, patience=1, min_epochs=8)
+    _, hist = train_head(store, manifest, cfg)
+    assert len(hist) >= 9  # patience 1 can only start counting after epoch 8
+
+
+def test_swa_averages_the_late_epochs(tmp_path):
+    import pytest
+    import torch
+    store, manifest = _setup(tmp_path)
+    cfg = HeadConfig(epochs=4, presets=PRESETS, val_presets=PRESETS, hidden=16, patience=1, swa_from=2)
+    head, hist = train_head(store, manifest, cfg)
+    assert len(hist) == 4  # no early stopping
+    last, _ = train_head(store, manifest, HeadConfig(**{**cfg.__dict__, "swa_from": 3}))  # mean of 1 epoch = last
+    assert not torch.equal(head.layer_logits, last.layer_logits)
+    with pytest.raises(ValueError):
+        train_head(store, manifest, HeadConfig(**{**cfg.__dict__, "swa_from": 4}))

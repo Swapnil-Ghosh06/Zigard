@@ -27,11 +27,17 @@ SEEDS = [0, 1, 2]
 HALF = "12"  # hidden states 0..12 = CNN output + the first 12 of 24 transformer layers
 DISTILL = "1.0"
 SEED_CHECK = False
+F42 = False  # zigard-f42: stable training (minimum epochs, weight averaging), plain and half, 9 seeds each
 PIN_TORCH = None  # zigard-torch-check: e.g. "2.15.0", the Mac's version; retrains plain seeds 0-2 with it
 if SEED_CHECK:
     SEEDS = [3, 4, 5, 6, 7, 8]
 if PIN_TORCH:
     SEEDS = [0, 1, 2]
+if F42:
+    SEEDS = list(range(9))
+    ARMS_F42 = {"min10": ["--min-epochs", "10"], "swa": ["--epochs", "20", "--swa-from", "8"],
+                "half-min10": ["--layers", HALF, "--min-epochs", "10"],
+                "half-swa": ["--layers", HALF, "--epochs", "20", "--swa-from", "8"]}
 ARMS = {"plain": [], "distil": ["--distill-weight", DISTILL], "half": ["--layers", HALF],
         "half-distil": ["--layers", HALF, "--distill-weight", DISTILL]}
 
@@ -102,7 +108,7 @@ def main() -> None:
         # Kaggle's torchvision pins its own torch and breaks transformers' import; Zigard does not use it
         sh([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchvision"], r)
         sh([sys.executable, "-c", "import torch, torchaudio, transformers; print('torch', torch.__version__, torchaudio.__version__)"], r)
-    t = None if SEED_CHECK else teacher(r)
+    t = None if SEED_CHECK or F42 else teacher(r)
     store = Path("/tmp/xlsr300m_v5")
     srcs = feature_dirs("xlsr300m")
     print("300M features:", srcs, "| /tmp free GB:", shutil.disk_usage("/tmp").free // 2**30, flush=True)
@@ -115,17 +121,18 @@ def main() -> None:
             sh([sys.executable, "scripts/score_cached.py", "--head", r / f"mac_seed{i}", "--manifest", MANIFEST,
                 "--features", store, "--splits", "test", "test_unseen", "--presets", *PRESETS,
                 "--run-name", f"f41-mac-seed{i}-on-kaggle", "--runs-dir", OUT / "runs"], r)
-    for arm, extra in ARMS.items():
+    tag = "f42" if F42 else "f41"
+    for arm, extra in (ARMS_F42 if F42 else ARMS).items():
         if SEED_CHECK and "--distill-weight" in extra or PIN_TORCH and arm != "plain":
             continue
         runs = []
         for s in SEEDS:
-            name = f"f41-{arm}-seed{s}"
+            name = f"{tag}-{arm}-seed{s}"
             sh([sys.executable, "scripts/train_head.py", "--features", store, "--manifest", MANIFEST,
                 "--loss", "ocsoftmax", "--commercial-only", "--seed", s, "--run-name", name, "--runs-dir", OUT / "runs",
                 *extra, *(["--teacher", t] if "--distill-weight" in extra else [])], r)
             runs.append(next((OUT / "runs").glob(f"*-{name}")))
-        ens = OUT / "runs" / (runs[0].name.split("-f41")[0] + f"-f41-{arm}-ens3")
+        ens = OUT / "runs" / (runs[0].name.split(f"-{tag}")[0] + f"-{tag}-{arm}-avg{len(runs)}")
         sh([sys.executable, "scripts/average_runs.py", "--runs", *runs, "--out", ens], r)
     print("done:", sorted(p.name for p in (OUT / "runs").iterdir()), flush=True)
 

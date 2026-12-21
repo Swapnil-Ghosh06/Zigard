@@ -14,6 +14,7 @@ Writes:
   <out>/kernel-train/    xlsr1b_train.py: imports both outputs, trains 3 seeds, averages (push after fit and eval finish)
   <out>/kernel-speed/    speed_check.py (F41): CPU speed of fp32/int8 and 24/12 layers, int8 EER (needs v2c2_head.pt)
   <out>/kernel-seed-check/ distill_train.py with SEED_CHECK (F41): Mac heads on Kaggle features + seeds 3-8 plain/half
+  <out>/kernel-f42/       the same with F42 = True: min-epochs / SWA arms, plain and half, 9 seeds each
   <out>/kernel-torch-check/ the same with PIN_TORCH = "2.15.0" (the Mac's torch): plain seeds 0-2
   <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
 The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
@@ -120,10 +121,11 @@ def main() -> None:
          "kernel_sources": [f"{USER}/zigard-xlsr{t}" for t in ["1b-fit", "1b-train", "300m-fit", "300m-eval"]]}, indent=1))
     src = (REPO / "scripts/kaggle/distill_train.py").read_text()
     assert "SEED_CHECK = False" in src
-    assert "PIN_TORCH = None" in src
+    assert "PIN_TORCH = None" in src and "F42 = False" in src
     for name, code, net in [("seed-check", src.replace("SEED_CHECK = False", "SEED_CHECK = True"), False),
                             ("torch-check", src.replace("SEED_CHECK = False", "SEED_CHECK = True")
-                             .replace("PIN_TORCH = None", 'PIN_TORCH = "2.15.0"'), True)]:
+                             .replace("PIN_TORCH = None", 'PIN_TORCH = "2.15.0"'), True),
+                            ("f42", src.replace("F42 = False", "F42 = True"), False)]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)
         (k / f"zigard-{name}.py").write_text(code)

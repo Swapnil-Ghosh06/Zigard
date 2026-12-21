@@ -31,6 +31,8 @@ class HeadConfig:
     loss: str = "bce"  # or "ocsoftmax" (one-class head)
     layers: int | None = None  # F41: use hidden states 0..layers only (a half-size encoder); None = all
     distill_weight: float = 0.0  # F41: weight of the MSE pull towards a teacher's z-scored train scores
+    min_epochs: int = 1  # F42: the best epoch is picked (and early stopping counted) only from this many epochs on
+    swa_from: int | None = None  # F42: no early stopping; the head = mean weights of epochs swa_from..epochs-1
 
 
 def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
@@ -140,7 +142,10 @@ def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
     pos_weight = torch.tensor((train_y == 0).sum() / max(1, (train_y == 1).sum()), dtype=torch.float32)
     loss_fn = OCSoftmaxLoss() if cfg.loss == "ocsoftmax" else nn.BCEWithLogitsLoss(pos_weight=pos_weight)
 
+    if cfg.swa_from is not None and not 0 <= cfg.swa_from < cfg.epochs:
+        raise ValueError(f"swa_from {cfg.swa_from} must be in [0, epochs={cfg.epochs})")
     history, best, best_loss, stale = [], None, float("inf"), 0
+    swa_sum, n_swa = None, 0
     for epoch in range(cfg.epochs):
         rng = np.random.default_rng([cfg.seed, epoch])
         preset_of = rng.integers(0, n_presets, size=n)
@@ -164,6 +169,14 @@ def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
         val_loss = _val_loss(scores, val_y, loss_fn)
         history.append(dict(epoch=epoch, train_loss=float(np.mean(losses)), val_loss=val_loss,
                             val_eer=_val_eer(scores, val_y)))
+        if cfg.swa_from is not None:
+            if epoch >= cfg.swa_from:
+                sd = head.state_dict()
+                swa_sum = {k: v.clone() for k, v in sd.items()} if swa_sum is None else {k: swa_sum[k] + sd[k] for k in sd}
+                n_swa += 1
+            continue
+        if epoch + 1 < cfg.min_epochs:
+            continue
         # stop on val loss: on a saturated val set EER ties at 0 while the loss still improves
         if best is None or val_loss < best_loss - 1e-4:
             best, best_loss, stale = copy.deepcopy(head.state_dict()), val_loss, 0
@@ -171,6 +184,8 @@ def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
             stale += 1
             if stale >= cfg.patience:
                 break
+    if swa_sum is not None:
+        best = {k: v / n_swa for k, v in swa_sum.items()}
     head.load_state_dict(best)
     return head.eval(), pd.DataFrame(history, columns=["epoch", "train_loss", "val_loss", "val_eer"])
 
