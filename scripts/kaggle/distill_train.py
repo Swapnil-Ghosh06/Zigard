@@ -27,8 +27,11 @@ SEEDS = [0, 1, 2]
 HALF = "12"  # hidden states 0..12 = CNN output + the first 12 of 24 transformer layers
 DISTILL = "1.0"
 SEED_CHECK = False
+PIN_TORCH = None  # zigard-torch-check: e.g. "2.15.0", the Mac's version; retrains plain seeds 0-2 with it
 if SEED_CHECK:
     SEEDS = [3, 4, 5, 6, 7, 8]
+if PIN_TORCH:
+    SEEDS = [0, 1, 2]
 ARMS = {"plain": [], "distil": ["--distill-weight", DISTILL], "half": ["--layers", HALF],
         "half-distil": ["--layers", HALF, "--distill-weight", DISTILL]}
 
@@ -93,6 +96,10 @@ def teacher(r: Path) -> Path:
 
 def main() -> None:
     r = repo()
+    if PIN_TORCH:  # Kaggle's own environment, not the project's: the scripts below run in this interpreter
+        sh([sys.executable, "-m", "pip", "install", "-q", f"torch=={PIN_TORCH}", "--index-url",
+            "https://download.pytorch.org/whl/cpu"], r)
+        sh([sys.executable, "-c", "import torch; print('torch', torch.__version__)"], r)
     t = None if SEED_CHECK else teacher(r)
     store = Path("/tmp/xlsr300m_v5")
     srcs = feature_dirs("xlsr300m")
@@ -107,7 +114,7 @@ def main() -> None:
                 "--features", store, "--splits", "test", "test_unseen", "--presets", *PRESETS,
                 "--run-name", f"f41-mac-seed{i}-on-kaggle", "--runs-dir", OUT / "runs"], r)
     for arm, extra in ARMS.items():
-        if SEED_CHECK and "--distill-weight" in extra:
+        if SEED_CHECK and "--distill-weight" in extra or PIN_TORCH and arm != "plain":
             continue
         runs = []
         for s in SEEDS:
