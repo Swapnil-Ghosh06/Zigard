@@ -28,6 +28,7 @@ class LayerWeightedHead(nn.Module):
         self.feat_std.copy_(std.clamp_min(1e-5))
 
     def normalized(self, feats: torch.Tensor) -> torch.Tensor:
+        feats = feats[..., :self.feat_mean.shape[0], :]  # F41: a half-size head reads only the encoder's first layers
         return (feats - self.feat_mean) / self.feat_std
 
     def layer_weights(self) -> torch.Tensor:

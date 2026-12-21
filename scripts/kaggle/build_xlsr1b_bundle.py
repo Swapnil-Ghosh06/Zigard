@@ -1,6 +1,9 @@
 """Pack the PRIVATE Kaggle dataset and kernel folders for F40 (frozen XLS-R 1B features, scripts/kaggle/xlsr1b_features.py).
 
-    uv run python scripts/kaggle/build_xlsr1b_bundle.py --out build/kaggle-xlsr1b [--limit 64]
+    uv run python scripts/kaggle/build_xlsr1b_bundle.py --out build/kaggle-xlsr1b [--limit 64] [--encoder 300m]
+
+--encoder 300m (F41) writes feature kernels zigard-xlsr300m-{fit,eval} (<out>/kernel-300m-<group>/) with the same code
+and the Zigard 2.2 encoder, so the distillation student and its baseline use Kaggle's ffmpeg like the 1B teacher.
 
 Writes:
   <out>/bundle/          kokoro_clips.flac + kokoro_rows.csv (the 679 Kokoro clips hindi_v5 adds to hindi_v4, cropped
@@ -9,7 +12,8 @@ Writes:
   <out>/kernel-<group>/  xlsr1b_features.py with GROUP (and LIMIT) set, kernel-metadata.json (private, GPU, internet)
                          -> kaggle kernels push -p <out>/kernel-fit ; ... -p <out>/kernel-eval
   <out>/kernel-train/    xlsr1b_train.py: imports both outputs, trains 3 seeds, averages (push after fit and eval finish)
-The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py for kernel-train.
+  <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
+The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
 
@@ -33,6 +37,7 @@ REPO = Path(__file__).resolve().parents[2]
 USER = "swapnilgh0sh"
 N = 64000
 BUNDLE = f"{USER}/zigard-xlsr1b-bundle"
+ENCODERS = {"1b": ("facebook/wav2vec2-xls-r-1b", (49, 2560)), "300m": ("facebook/wav2vec2-xls-r-300m", (25, 2048))}
 AUDIO = [f"{USER}/zigard-aasist-bundle"] + [f"{USER}/zigard-aasist-clips-{i:02d}" for i in range(4)]
 
 
@@ -41,6 +46,7 @@ def main() -> None:
     ap.add_argument("--manifest", type=Path, default=Path("data/manifests/hindi_v5.csv"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--limit", type=int, default=0, help="clips per split in the kernels (speed test); 0 = all")
+    ap.add_argument("--encoder", choices=sorted(ENCODERS), default="1b")
     args = ap.parse_args()
     b = args.out / "bundle"
     b.mkdir(parents=True, exist_ok=True)
@@ -64,21 +70,26 @@ def main() -> None:
     with tarfile.open(b / "zigard_src.tar", "w") as t:
         t.add(REPO / "src/zigard", arcname="zigard", filter=lambda i: None if "__pycache__" in i.name else i)
     shutil.copy(args.manifest, b / "hindi_v5.csv")
-    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py"]:  # top level: the CLI skips subfolders
+    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:  # top level: the CLI skips subfolders
         shutil.copy(REPO / "scripts" / name, b / name)
     (b / "dataset-metadata.json").write_text(json.dumps(
         {"title": "zigard-xlsr1b-bundle", "id": BUNDLE, "licenses": [{"name": "other"}]}, indent=1))
 
     code = (REPO / "scripts/kaggle/xlsr1b_features.py").read_text()
     for group in ["fit", "eval"]:
-        k = args.out / f"kernel-{group}"
+        tag = args.encoder
+        encoder, shape = ENCODERS[tag]
+        k = args.out / (f"kernel-{group}" if tag == "1b" else f"kernel-{tag}-{group}")
         k.mkdir(parents=True, exist_ok=True)
         src = re.sub(r'GROUP = os.environ.get\("ZIGARD_GROUP", "fit"\)', f'GROUP = "{group}"', code)
         src = re.sub(r'LIMIT = int\(os.environ.get\("ZIGARD_LIMIT", 0\)\)', f"LIMIT = {args.limit}", src)
-        assert f'GROUP = "{group}"' in src and f"LIMIT = {args.limit}" in src, "kernel constants not found"
-        (k / f"zigard-xlsr1b-{group}.py").write_text(src)
+        src = src.replace('ENCODER = "facebook/wav2vec2-xls-r-1b"', f'ENCODER = "{encoder}"')
+        src = src.replace("FEAT_SHAPE = (49, 2560)", f"FEAT_SHAPE = {shape}")
+        assert f'GROUP = "{group}"' in src and f"LIMIT = {args.limit}" in src and f'ENCODER = "{encoder}"' in src \
+            and f"FEAT_SHAPE = {shape}" in src, "kernel constants not found"
+        (k / f"zigard-xlsr{tag}-{group}.py").write_text(src)
         (k / "kernel-metadata.json").write_text(json.dumps(
-            {"id": f"{USER}/zigard-xlsr1b-{group}", "title": f"zigard-xlsr1b-{group}", "code_file": f"zigard-xlsr1b-{group}.py",
+            {"id": f"{USER}/zigard-xlsr{tag}-{group}", "title": f"zigard-xlsr{tag}-{group}", "code_file": f"zigard-xlsr{tag}-{group}.py",
              "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
              "enable_internet": True, "dataset_sources": AUDIO + [BUNDLE], "kernel_sources": [], "competition_sources": [],
              "machine_shape": "NvidiaTeslaT4"}, indent=1))
@@ -90,6 +101,14 @@ def main() -> None:
          "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
          "enable_internet": False, "dataset_sources": [BUNDLE], "competition_sources": [],
          "kernel_sources": [f"{USER}/zigard-xlsr1b-fit", f"{USER}/zigard-xlsr1b-eval"]}, indent=1))
+    k = args.out / "kernel-distill"
+    k.mkdir(parents=True, exist_ok=True)
+    shutil.copy(REPO / "scripts/kaggle/distill_train.py", k / "zigard-distill.py")
+    (k / "kernel-metadata.json").write_text(json.dumps(
+        {"id": f"{USER}/zigard-distill", "title": "zigard-distill", "code_file": "zigard-distill.py",
+         "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
+         "enable_internet": False, "dataset_sources": [BUNDLE], "competition_sources": [],
+         "kernel_sources": [f"{USER}/zigard-xlsr{t}" for t in ["1b-fit", "1b-train", "300m-fit", "300m-eval"]]}, indent=1))
     print(f"{len(seen)} Kokoro clips, {len(rows)} rows -> {b}; kernels fit/eval (limit {args.limit})")
 
 

@@ -19,8 +19,7 @@ import pandas as pd
 from zigard.data.manifest import read_manifest
 from zigard.eval.harness import write_eval_run
 from zigard.features.cache import FeatureStore
-from zigard.models.head import load_head
-from zigard.models.ssl import DEFAULT_ENCODER
+from zigard.models.head import load_head, run_encoder_name
 from zigard.provenance import run_provenance
 from zigard.train.train_head import score_features
 
@@ -38,7 +37,7 @@ def main() -> None:
 
     provenance = run_provenance()
     manifest = read_manifest(args.manifest)
-    store = FeatureStore.open(args.features, DEFAULT_ENCODER, args.manifest, clip_seconds=4.0)
+    store = FeatureStore.open(args.features, run_encoder_name(args.head), args.manifest, clip_seconds=4.0)
     head = load_head(args.head)
     frames = []
     for split in args.splits:  # val is cached for fewer presets: score each split on what it has

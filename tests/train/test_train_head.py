@@ -134,3 +134,31 @@ def test_score_features_one_preset_at_a_time_matches_stacked_scoring(tmp_path):
         got = frame[frame.preset == preset]
         assert got.path.tolist() == sub.path.tolist()
         np.testing.assert_allclose(got.score.to_numpy(), want[p], rtol=1e-6)
+
+
+def test_layers_option_trains_on_the_first_layers_and_scores_with_them(tmp_path):
+    from zigard.train.train_head import score_features
+    store, manifest = _setup(tmp_path)
+    cfg = HeadConfig(epochs=2, presets=PRESETS, val_presets=PRESETS, hidden=16, layers=3)
+    head, _ = train_head(store, manifest, cfg)
+    assert head.layer_logits.numel() == 4  # hidden states 0..3 of the toy 6
+    frame = score_features(head, store, manifest, PRESETS, splits=("val",))  # the cache still holds all 6
+    assert len(frame) == 2 * 200 and frame.score.notna().all()
+
+
+def _teacher(manifest, presets, flip=False):
+    sub = manifest[manifest.split == "train"]
+    rows = [dict(split="train", preset=p, path=r.path, score=float(r.label != flip) * 2 - 1) for p in presets
+            for r in sub.itertuples()]
+    return pd.DataFrame(rows)
+
+
+def test_distillation_follows_the_teacher(tmp_path):
+    import pytest
+    store, manifest = _setup(tmp_path, shift=0.3)  # weak signal: the teacher's pull shows
+    base = HeadConfig(epochs=5, presets=PRESETS, val_presets=PRESETS, hidden=16, distill_weight=5.0)
+    _, good = train_head(store, manifest, base, teacher=_teacher(manifest, PRESETS))
+    _, bad = train_head(store, manifest, base, teacher=_teacher(manifest, PRESETS, flip=True))
+    assert good.val_eer.min() < bad.val_eer.min()  # a teacher that is backwards drags the student down
+    with pytest.raises(ValueError):
+        train_head(store, manifest, base, teacher=_teacher(manifest, PRESETS).iloc[1:])  # a train clip without a teacher score

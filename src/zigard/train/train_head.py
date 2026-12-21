@@ -29,6 +29,8 @@ class HeadConfig:
     presets: list[str] = field(default_factory=lambda: sorted(PRESETS))
     val_presets: list[str] = field(default_factory=lambda: ["clean", "g711_mulaw"])
     loss: str = "bce"  # or "ocsoftmax" (one-class head)
+    layers: int | None = None  # F41: use hidden states 0..layers only (a half-size encoder); None = all
+    distill_weight: float = 0.0  # F41: weight of the MSE pull towards a teacher's z-scored train scores
 
 
 def load_split(store: FeatureStore, manifest: pd.DataFrame, split: str,
@@ -97,18 +99,44 @@ def _val_loss(scores: list[torch.Tensor], labels: np.ndarray, loss_fn: nn.Module
         return float(np.mean([loss_fn(s, y).item() for s in scores]))
 
 
+def _teacher_targets(teacher: pd.DataFrame, manifest: pd.DataFrame, keep: np.ndarray,
+                     presets: list[str]) -> np.ndarray:
+    """-> [P, N] teacher scores for the kept train clips, z-scored per preset; every clip needs a score."""
+    paths = manifest[manifest.split == "train"].path.to_numpy()[keep]
+    out = []
+    for preset in presets:
+        t = teacher[(teacher.split == "train") & (teacher.preset == preset)].set_index("path").score
+        t = t.reindex(paths).to_numpy(dtype=np.float64)
+        if np.isnan(t).any():
+            raise ValueError(f"teacher has no score for {int(np.isnan(t).sum())} train clips in {preset}")
+        out.append((t - t.mean()) / t.std())
+    return np.stack(out).astype(np.float32)
+
+
 def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
-               train_mask: pd.Series | None = None) -> tuple[LayerWeightedHead, pd.DataFrame]:
-    """`train_mask` (bool per manifest row) leaves False rows out of train and val."""
+               train_mask: pd.Series | None = None,
+               teacher: pd.DataFrame | None = None) -> tuple[LayerWeightedHead, pd.DataFrame]:
+    """`train_mask` (bool per manifest row) leaves False rows out of train and val.
+    `teacher` (split, preset, path, score) is needed when `cfg.distill_weight` > 0."""
     torch.manual_seed(cfg.seed)
-    train_x, train_y, _ = load_split(store, manifest, "train", cfg.presets, mask=train_mask)
+    train_x, train_y, keep = load_split(store, manifest, "train", cfg.presets, mask=train_mask)
     val_x, val_y, _ = load_split(store, manifest, "val", cfg.val_presets, mask=train_mask)
+    if cfg.layers is not None:
+        train_x, val_x = train_x[:, :, :cfg.layers + 1], val_x[:, :, :cfg.layers + 1]
+    target = None
+    if cfg.distill_weight > 0:
+        if teacher is None:
+            raise ValueError("distill_weight > 0 needs teacher scores")
+        target = torch.from_numpy(_teacher_targets(teacher, manifest, keep, cfg.presets))
     n_presets, n, n_layers, feat_dim = train_x.shape
     if cfg.loss not in ("bce", "ocsoftmax"):
         raise ValueError(f"unknown loss {cfg.loss!r}")
     head = (OCHead if cfg.loss == "ocsoftmax" else LayerWeightedHead)(n_layers, feat_dim, cfg.hidden, cfg.dropout)
     head.set_normalization(*_feature_stats(train_x))
-    opt = torch.optim.AdamW(head.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
+    # the student's score scale differs from the teacher's z-scores: a learned affine (not saved) maps one to the other
+    affine = nn.Parameter(torch.tensor([1.0, 0.0]))
+    opt = torch.optim.AdamW([{"params": head.parameters()}, {"params": [affine], "weight_decay": 0.0}],
+                            lr=cfg.lr, weight_decay=cfg.weight_decay)
     pos_weight = torch.tensor((train_y == 0).sum() / max(1, (train_y == 1).sum()), dtype=torch.float32)
     loss_fn = OCSoftmaxLoss() if cfg.loss == "ocsoftmax" else nn.BCEWithLogitsLoss(pos_weight=pos_weight)
 
@@ -123,7 +151,11 @@ def train_head(store: FeatureStore, manifest: pd.DataFrame, cfg: HeadConfig,
             b = perm[i:i + cfg.batch_size]
             x = torch.from_numpy(train_x[preset_of[b], b].astype(np.float32))
             y = torch.from_numpy(train_y[b].astype(np.float32))
-            loss = loss_fn(head(x), y)
+            s = head(x)
+            loss = loss_fn(s, y)
+            if target is not None:
+                t = target[preset_of[b], b]
+                loss = loss + cfg.distill_weight * nn.functional.mse_loss(affine[0] * s + affine[1], t)
             opt.zero_grad()
             loss.backward()
             opt.step()

@@ -42,18 +42,25 @@ def main() -> None:
     ap.add_argument("--loss", choices=["bce", "ocsoftmax"], default="bce", help="ocsoftmax = one-class head")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
     ap.add_argument("--encoder", default=DEFAULT_ENCODER, help="the frozen encoder the --features cache was built with")
+    ap.add_argument("--layers", type=int, help="F41: use hidden states 0..N only (half-size encoder test)")
+    ap.add_argument("--teacher", type=Path, help="F41: CSV split,preset,path,score of a teacher on the train split")
+    ap.add_argument("--distill-weight", type=float, default=0.0, help="F41: weight of the pull towards --teacher")
     args = ap.parse_args()
+    if (args.distill_weight > 0) != (args.teacher is not None):
+        ap.error("--teacher and --distill-weight > 0 go together")
 
     provenance = run_provenance()  # taken at start: the code that actually runs
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.features, args.encoder, args.manifest, clip_seconds=4.0)
-    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets), loss=args.loss)
+    cfg = HeadConfig(epochs=args.epochs, seed=args.seed, presets=sorted(args.presets), loss=args.loss,
+                     layers=args.layers, distill_weight=args.distill_weight)
     mask = pd.Series(True, index=manifest.index)
     if args.commercial_only:
         mask &= commercial_mask(manifest)
     if args.exclude_family:
         mask &= family_mask(manifest, args.exclude_family)
-    head, history = train_head(store, manifest, cfg, train_mask=mask)
+    teacher = pd.read_csv(args.teacher) if args.teacher else None
+    head, history = train_head(store, manifest, cfg, train_mask=mask, teacher=teacher)
     print(history.to_string(index=False))
 
     frame = score_features(head, store, manifest, cfg.presets)
@@ -61,7 +68,8 @@ def main() -> None:
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": args.encoder, "manifest": str(args.manifest),
                                 **dataclasses.asdict(cfg), "commercial_only": args.commercial_only,
-                                "exclude_family": args.exclude_family, "n_train_val_masked": int((~mask).sum())},
+                                "exclude_family": args.exclude_family, "n_train_val_masked": int((~mask).sum()),
+                                "teacher": str(args.teacher) if args.teacher else None},
              store_meta=store.meta, provenance=provenance)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)
     frame[["split", "preset", "path", "label", "system", "score"]].to_csv(run_dir / "scores.csv", index=False)

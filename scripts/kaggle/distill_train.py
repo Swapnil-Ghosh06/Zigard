@@ -1,0 +1,105 @@
+"""Zigard F41 on Kaggle (CPU): can the 300M product model get better (distillation) or faster (half-size)?
+
+Inputs (attached): kernel outputs zigard-xlsr1b-fit (1B train-split features), zigard-xlsr1b-train (the three 1B
+seed heads), zigard-xlsr300m-fit + -eval (300M features, same Kaggle ffmpeg) and the PRIVATE zigard-xlsr1b-bundle.
+Steps:
+  1. teacher: score the train split with each 1B seed head (scripts/score_cached.py), z-average (average_runs.py)
+  2. import the 300M features; train three one-class --commercial-only seeds of each arm (scripts/train_head.py):
+     plain (baseline on Kaggle's ffmpeg), distil (pull towards the teacher), half (layers 0..12 only),
+     half-distil (both); average each arm's seeds.
+Output: /kaggle/working/runs/<date>-f41-<arm>-seed{0,1,2} and <date>-f41-<arm>-ens3: small, for bootstrap_ci.py.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
+MANIFEST = "data/manifests/hindi_v5.csv"
+PRESETS = ["clean", "g711_mulaw", "opus_nb"]
+SEEDS = [0, 1, 2]
+HALF = "12"  # hidden states 0..12 = CNN output + the first 12 of 24 transformer layers
+DISTILL = "1.0"
+ARMS = {"plain": [], "distil": ["--distill-weight", DISTILL], "half": ["--layers", HALF],
+        "half-distil": ["--layers", HALF, "--distill-weight", DISTILL]}
+
+
+def sh(cmd: list, cwd: Path) -> None:
+    print("$", " ".join(map(str, cmd)), flush=True)
+    subprocess.run(list(map(str, cmd)), cwd=cwd, check=True,
+                   env={**os.environ, "PYTHONPATH": str(cwd / "src"), "PYTHONUNBUFFERED": "1"})
+
+
+def repo() -> Path:
+    """A repo-shaped copy of the bundle: src/zigard, scripts/, data/manifests/hindi_v5.csv (scripts use relative paths)."""
+    hits = [p for p in IN.rglob("hindi_v5.csv") if "xlsr1b" in str(p)]
+    if not hits:
+        sys.exit("hindi_v5.csv not found: attach the zigard-xlsr1b-bundle dataset")
+    root = hits[0].parent
+    r = Path("/tmp/repo")
+    shutil.rmtree(r, ignore_errors=True)
+    (r / "data/manifests").mkdir(parents=True)
+    shutil.copy(root / "hindi_v5.csv", r / MANIFEST)
+    (r / "scripts").mkdir()
+    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:
+        shutil.copy(root / name, r / "scripts" / name)
+    tars = list(root.rglob("zigard_src.tar"))
+    if tars:
+        import tarfile
+        with tarfile.open(tars[0]) as t:
+            t.extractall(r / "src")
+    else:  # Kaggle unpacked the tar
+        shutil.copytree(next(root.rglob("zigard/channel/simulator.py")).parents[1], r / "src/zigard")
+    return r
+
+
+def feature_dirs(tag: str) -> list[Path]:
+    return sorted({p.parent for p in IN.rglob("rows.csv") if tag in str(p) and list(p.parent.glob("feats_*.npy"))})
+
+
+def teacher(r: Path) -> Path:
+    store = Path("/tmp/xlsr1b_fit")
+    srcs = feature_dirs("xlsr1b-fit")
+    heads = sorted({p.parent for p in IN.rglob("head.pt") if "xlsr1b-head-v2c-oc-v5-seed" in p.parent.name})
+    print("1B features:", srcs, "| 1B heads:", [h.name for h in heads], flush=True)
+    if len(srcs) != 1 or len(heads) != 3:
+        sys.exit("need the zigard-xlsr1b-fit output and the three seed heads of zigard-xlsr1b-train attached")
+    sh([sys.executable, "scripts/import_kaggle_features.py", "--src", srcs[0], "--manifest", MANIFEST, "--out", store,
+        "--encoder", "facebook/wav2vec2-xls-r-1b"], r)
+    runs = []
+    for h in heads:
+        sh([sys.executable, "scripts/score_cached.py", "--head", h, "--manifest", MANIFEST, "--features", store,
+            "--splits", "train", "--presets", *PRESETS, "--run-name", f"teacher-{h.name[-5:]}", "--runs-dir", "/tmp/t"], r)
+        runs.append(next(Path("/tmp/t").glob(f"*-teacher-{h.name[-5:]}")))
+    sh([sys.executable, "scripts/average_runs.py", "--runs", *runs, "--out", OUT / "teacher"], r)
+    shutil.rmtree(store)  # ~10 GB, not needed again
+    return OUT / "teacher/scores.csv"
+
+
+def main() -> None:
+    r = repo()
+    t = teacher(r)
+    store = Path("/tmp/xlsr300m_v5")
+    srcs = feature_dirs("xlsr300m")
+    print("300M features:", srcs, "| /tmp free GB:", shutil.disk_usage("/tmp").free // 2**30, flush=True)
+    if len(srcs) != 2:
+        sys.exit(f"need the zigard-xlsr300m-fit and -eval outputs attached, found {len(srcs)}")
+    sh([sys.executable, "scripts/import_kaggle_features.py", *[a for s in srcs for a in ("--src", s)],
+        "--manifest", MANIFEST, "--out", store, "--encoder", "facebook/wav2vec2-xls-r-300m"], r)
+    for arm, extra in ARMS.items():
+        runs = []
+        for s in SEEDS:
+            name = f"f41-{arm}-seed{s}"
+            sh([sys.executable, "scripts/train_head.py", "--features", store, "--manifest", MANIFEST,
+                "--loss", "ocsoftmax", "--commercial-only", "--seed", s, "--run-name", name, "--runs-dir", OUT / "runs",
+                *extra, *(["--teacher", t] if "--distill-weight" in extra else [])], r)
+            runs.append(next((OUT / "runs").glob(f"*-{name}")))
+        ens = OUT / "runs" / (runs[0].name.split("-f41")[0] + f"-f41-{arm}-ens3")
+        sh([sys.executable, "scripts/average_runs.py", "--runs", *runs, "--out", ens], r)
+    print("done:", sorted(p.name for p in (OUT / "runs").iterdir()), flush=True)
+
+
+if __name__ == "__main__":
+    main()
