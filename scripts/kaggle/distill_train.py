@@ -99,7 +99,9 @@ def main() -> None:
     if PIN_TORCH:  # Kaggle's own environment, not the project's: the scripts below run in this interpreter
         sh([sys.executable, "-m", "pip", "install", "-q", f"torch=={PIN_TORCH}", "--index-url",
             "https://download.pytorch.org/whl/cpu"], r)
-        sh([sys.executable, "-c", "import torch; print('torch', torch.__version__)"], r)
+        # Kaggle's torchvision/torchaudio pin its own torch and break transformers' import; Zigard needs neither
+        sh([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchvision", "torchaudio"], r)
+        sh([sys.executable, "-c", "import torch, transformers; print('torch', torch.__version__)"], r)
     t = None if SEED_CHECK else teacher(r)
     store = Path("/tmp/xlsr300m_v5")
     srcs = feature_dirs("xlsr300m")
@@ -108,7 +110,7 @@ def main() -> None:
         sys.exit(f"need the zigard-xlsr300m-fit and -eval outputs attached, found {len(srcs)}")
     sh([sys.executable, "scripts/import_kaggle_features.py", *[a for s in srcs for a in ("--src", s)],
         "--manifest", MANIFEST, "--out", store, "--encoder", "facebook/wav2vec2-xls-r-300m"], r)
-    if SEED_CHECK:
+    if SEED_CHECK and not PIN_TORCH:  # done once by zigard-seed-check
         for i in range(3):
             sh([sys.executable, "scripts/score_cached.py", "--head", r / f"mac_seed{i}", "--manifest", MANIFEST,
                 "--features", store, "--splits", "test", "test_unseen", "--presets", *PRESETS,
