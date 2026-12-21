@@ -82,6 +82,11 @@ class FeatureStore:
             path.parent.mkdir(parents=True, exist_ok=True)
             failures.to_csv(path, index=False)
 
+    def read_idx(self, split: str, preset: str) -> np.ndarray:
+        """Only the idx array: npz members load lazily, so the features stay on disk."""
+        with np.load(self._path(split, preset)) as z:
+            return z["idx"]
+
     def read(self, split: str, preset: str) -> tuple[np.ndarray, np.ndarray]:
         with np.load(self._path(split, preset)) as z:
             return z["feats"], z["idx"]

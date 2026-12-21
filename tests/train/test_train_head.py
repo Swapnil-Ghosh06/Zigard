@@ -114,3 +114,23 @@ def test_ocsoftmax_head_separable_and_reloads(tmp_path):
     torch.save(head.state_dict(), tmp_path / "head.pt")
     (tmp_path / "config.json").write_text(json.dumps({"hidden": 16, "loss": "ocsoftmax"}))
     assert isinstance(load_head(tmp_path), OCHead)
+
+
+def test_score_features_one_preset_at_a_time_matches_stacked_scoring(tmp_path):
+    import torch
+
+    from zigard.train.train_head import load_split, score_features
+    store, manifest = _setup(tmp_path)
+    feats, idx = store.read("val", "g711_mulaw")
+    rows = np.delete(np.arange(len(idx)), 2)
+    store.write("val", "g711_mulaw", feats[rows], idx[rows])  # clip 2 missing in one preset: dropped from both
+    head, _ = train_head(store, manifest, HeadConfig(epochs=2, presets=PRESETS, val_presets=PRESETS, hidden=16))
+    frame = score_features(head.eval(), store, manifest, PRESETS, splits=("val",))
+    x, _, keep = load_split(store, manifest, "val", PRESETS)  # the old way: every preset stacked at once
+    with torch.no_grad():
+        want = [head(torch.from_numpy(x[p].astype(np.float32))).numpy() for p in range(len(PRESETS))]
+    sub = manifest[manifest.split == "val"].reset_index(drop=True).iloc[keep]
+    for p, preset in enumerate(PRESETS):
+        got = frame[frame.preset == preset]
+        assert got.path.tolist() == sub.path.tolist()
+        np.testing.assert_allclose(got.score.to_numpy(), want[p], rtol=1e-6)

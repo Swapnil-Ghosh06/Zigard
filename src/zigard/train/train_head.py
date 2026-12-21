@@ -148,11 +148,15 @@ def score_features(head: LayerWeightedHead, store: FeatureStore, manifest: pd.Da
     """Scored clips frame (like harness.score_clips) computed from cached features."""
     frames = []
     for split in splits:
-        x, _, keep = load_split(store, manifest, split, presets)
+        keep = store.read_idx(split, presets[0])
+        for preset in presets[1:]:
+            keep = np.intersect1d(keep, store.read_idx(split, preset))  # clips cached in every preset, as load_split
         sub = manifest[manifest.split == split].reset_index(drop=True).iloc[keep].reset_index(drop=True)
-        with torch.no_grad():
-            for p, preset in enumerate(presets):
-                scores = torch.cat([head(torch.from_numpy(x[p, i:i + 512].astype(np.float32)))
-                                    for i in range(0, x.shape[1], 512)]).numpy()
-                frames.append(sub.assign(preset=preset, score=scores))
+        for preset in presets:  # one preset in memory at a time (F40: 3 presets of 1B features ran a 30 GB machine out)
+            x, _, k = load_split(store, manifest, split, [preset])
+            x = x[0][np.isin(k, keep)]
+            with torch.no_grad():
+                scores = torch.cat([head(torch.from_numpy(x[i:i + 512].astype(np.float32)))
+                                    for i in range(0, len(x), 512)]).numpy()
+            frames.append(sub.assign(preset=preset, score=scores))
     return pd.concat(frames, ignore_index=True)
