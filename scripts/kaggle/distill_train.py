@@ -97,11 +97,11 @@ def teacher(r: Path) -> Path:
 def main() -> None:
     r = repo()
     if PIN_TORCH:  # Kaggle's own environment, not the project's: the scripts below run in this interpreter
-        sh([sys.executable, "-m", "pip", "install", "-q", f"torch=={PIN_TORCH}", "--index-url",
-            "https://download.pytorch.org/whl/cpu"], r)
-        # Kaggle's torchvision/torchaudio pin its own torch and break transformers' import; Zigard needs neither
-        sh([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchvision", "torchaudio"], r)
-        sh([sys.executable, "-c", "import torch, transformers; print('torch', torch.__version__)"], r)
+        sh([sys.executable, "-m", "pip", "install", "-q", f"torch=={PIN_TORCH}", "torchaudio==2.11.1", "--index-url",
+            "https://download.pytorch.org/whl/cpu"], r)  # torchaudio as in the Mac's uv.lock
+        # Kaggle's torchvision pins its own torch and breaks transformers' import; Zigard does not use it
+        sh([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchvision"], r)
+        sh([sys.executable, "-c", "import torch, torchaudio, transformers; print('torch', torch.__version__, torchaudio.__version__)"], r)
     t = None if SEED_CHECK else teacher(r)
     store = Path("/tmp/xlsr300m_v5")
     srcs = feature_dirs("xlsr300m")
