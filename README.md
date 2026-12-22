@@ -67,7 +67,7 @@ Zigard is built for that gap:
 </tr>
 </table>
 
-<sub>Screen recordings of Home, How it works, Check a recording and Try your voice, in light and dark, on desktop and phone: [`.github/readme/recordings/`](.github/readme/recordings/). The Try your voice recordings play a public sample (IndicVoices, CC BY 4.0) into the recorder in place of a live microphone.</sub>
+<sub>Screen recordings of Home, How it works, Check a recording and Try your voice, in light and dark, on desktop and phone: [`.github/readme/recordings/`](.github/readme/recordings/). The Try your voice recordings play a public sample (IndicVoices, CC BY 4.0) into the recorder in place of a live microphone. The Check a recording clips were made earlier with Zigard 2, shown there as "v2 (current)".</sub>
 
 > [!NOTE]
 > This is the Zigard website in [`web/`](web/): six pre-rendered pages (Home, How it works, Results, For banks, Check a recording, Try your voice) with GSAP + Lenis motion, light and dark themes, and English and Hindi. Every page scores 100 for accessibility and 96 or more for performance in Lighthouse, on desktop and phone. Every answer shown comes from the real Zigard service.
