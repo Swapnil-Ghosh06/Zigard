@@ -9,29 +9,35 @@
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-121212?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![uv](https://img.shields.io/badge/uv-managed-121212?style=flat-square&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
-[![Tests](https://img.shields.io/badge/tests-250%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-257%20passing-12804B?style=flat-square&logo=pytest&logoColor=white)](#-tests)
 [![Model](https://img.shields.io/badge/model-XLS--R%20300M%20%2B%20small%20head-121212?style=flat-square)](docs/model-card.md)
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
 [![Licence: all rights reserved](https://img.shields.io/badge/licence-all%20rights%20reserved-121212?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/badge/release-Zigard%202.2%20Open-121212?style=flat-square)](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0)
 [![Status](https://img.shields.io/badge/status-research%20preview-D4157C?style=flat-square)](#-limits)
 
-**Zigard listens to a phone call and tells you, in plain words, whether the voice sounds real or cloned, and where.**<br />
+**Zigard listens to a phone call and says, in plain words, whether the voice sounds real or cloned, and which parts sounded wrong.**<br />
 A **research preview**, built first for **Hindi** calls (Indian English too), for **phone-line audio**, trained on **public data only**.
 
-[See it](#-see-it) · [Results](#-results) · [How it works](#-how-it-works) · [Quick start](#-quick-start) · [API](#-http-api) · [Tests](#-tests) · [Data](#-data-and-licences) · [Limits](#-limits)
+[See it](#-see-it) · [How it works](#-how-it-works) · [Models](#-models) · [Quick start](#-quick-start) · [Results](#-results) · [API](#-http-api) · [Tests](#-tests) · [Data](#-data-and-licences) · [Limits](#-limits)
 
 </div>
 
 <br />
 
-## Why Zigard :
+## Why Zigard
 
 Voice-cloning scams in India arrive as **Hindi** speech over **8 kHz phone lines** and WhatsApp voice notes, a very different sound from the clean studio English that many public detectors are built around.
 
-Zigard is built for that gap.
+Zigard is built for that gap:
+
+- **Hindi first**, with Indian English measured separately.
+- **Phone audio by design.** Training and testing run through simulated phone lines, not only clean recordings.
+- **Plain answers.** *Sounds real*, *can't tell* or *sounds cloned*, with the 4-second parts that sounded wrong.
+- **Open about its misses.** The weak spots and the experiments that failed are written down here too.
 
 > [!IMPORTANT]
-> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The only models in public use are **Zigard 2.1 Open** and the earlier **Zigard 2 Open**. Research measurements, with their limits, are under [Results](#-results) and [Limits](#-limits); they are not a performance or commercial claim.
+> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The current public model is **Zigard 2.2 Open**; Zigard 2.1 Open and Zigard 2 Open are earlier releases. Research measurements, with their limits, are under [Results](#-results) and [Limits](#-limits); they are not a performance or commercial claim.
 
 <br />
 
@@ -104,58 +110,6 @@ Record yourself in the browser and watch your voice turn into characters while y
 
 <br />
 
-## ✦ Results
-
-<div align="center">
-<img src=".github/readme/results.svg" width="100%" alt="Error rate on cloning tools never seen in training, over a G.711 phone line: v1 12.85%, v2 (F13) 4.70%, v2c 6.74%, v2 current 3.64%. On 90 one-minute phone calls, v2 caught 70 of 70 cloned calls and flagged 0 of 20 real calls." />
-</div>
-
-**EER** (equal error rate) is where missed clones and false alarms are equal; lower is better. Reports: [first results](docs/results/first-results.md) · [v1](docs/results/v1-results.md) · [F13](docs/results/f13-results.md) · [F21](docs/results/f21-results.md).
-
-<details>
-<summary><b>Four models, one test set (F21, <code>hindi_v4</code>)</b></summary>
-<br />
-
-Real test clips: 6,395 across Kathbath, FLEURS, IndicVoices and unseen Lahaja. EER in %.
-
-| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) | Zigard 2.1 Open (`v2c1`) | Zigard 2.2 Open (`v2c2`) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `test`: tools seen in training | clean | 10.06 | 6.07 | **0.07** | 6.27 | 4.83 | 3.59 |
-| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 | 5.68 | 5.36 |
-| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 | 5.62 | 4.96 |
-| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 | 4.53 | 3.54 |
-| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 | 4.53 | 3.91 |
-| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 | 5.63 | 5.05 |
-
-- OmniVoice is left out of the fair `test_unseen` because Zigard 1 and Zigard 2 Preview trained on some of it.
-- Voxtral is in Zigard 2's training data, so its near-zero score there measures recognition. With Voxtral held out entirely, EER is **26–39 %**: a brand-new cloning tool can still slip through.
-- Zigard 2.1 Open (`v2c1`) is Zigard 2 Open's training data with a one-class loss (OC-softmax), three seeds averaged into one model.
-- Zigard 2.2 Open (`v2c2`) adds speech from a fourth licence-clean tool (Kokoro-82M, Hindi voices) to Zigard 2.1 Open's recipe. Its `test` column includes Kokoro's held-out test voice.
-- Internal API IDs stay `v1`, `v2`, `v2c`, `v2c1`, `v2c2` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`, `Zigard 2.2 Open`; `Zigard 2 Preview` for the F13 milestone). Planned upgrades: **Zigard 2.5**, then **Zigard 3**.
-
-</details>
-
-<details>
-<summary><b id="real-world-recordings-f22">Real-world recordings (F22)</b></summary>
-<br />
-
-How often a **real** person comes back as "cloned" or "can't tell" (**Zigard 2**). 800 Hindi test clips run through everyday recording conditions, plus 400 real Indian-English clips (Svarah, never trained on).
-
-| Recording | Called cloned | Can't tell |
-|---|---:|---:|
-| Hindi, uploaded as is | 2.2 % | 6.5 % |
-| Hindi, phone voice memo (AAC) | 1.5 % | 8.1 % |
-| Hindi, **noise suppression** | **4.1 %** | 10.0 % |
-| Hindi, browser recorder (EQ + NS + AGC + MP3) | 3.6 % | 9.6 % |
-| Indian English, uploaded as is | 3.5 % | **18.2 %** |
-| Indian English, one-minute calls | 2.0 % | 14.0 % |
-
-Noise suppression roughly doubles false "cloned" answers, and English is "can't tell" about one time in five. Both are on the roadmap.
-
-</details>
-
-<br />
-
 ## ✦ How it works
 
 <div align="center">
@@ -167,6 +121,17 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 3. **Listen in 4-second pieces.** Speech is cut into non-overlapping 4 s windows. Windows that are mostly silence are skipped.
 4. **Frozen backbone, small head.** [`facebook/wav2vec2-xls-r-300m`](https://huggingface.co/facebook/wav2vec2-xls-r-300m) stays frozen. A small head (**524,826 trained weights**) learns a weighted mix of all 25 layers.
 5. **Plain answer.** The call's score is its most suspicious window, calibrated against real calls of the same length: *sounds real*, *can't tell*, or *sounds cloned*. No raw scores are shown, only the 4-second parts that sounded wrong.
+
+### Which voices go where
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/splits-dark.svg" />
+  <img src=".github/readme/splits-light.svg" width="100%" alt="Which voices go where. Training uses 8,605 real clips and cloned voices from four licence-clean tools; the internal Zigard 2 also uses five research-only tools. One test uses the same tools with new speakers. A second test uses VoxCPM2, FreeVC24, IndicF5 and Bark, which no model trained on." />
+</picture>
+</div>
+
+<br />
 
 <details>
 <summary><b>Shortcut checks</b>: making sure it isn't cheating</summary>
@@ -186,6 +151,19 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 
 <br />
 
+## ✦ Models
+
+| Model | Status | What it is | Get it |
+|---|---|---|---|
+| **Zigard 2.2 Open** (`v2c2`) | **Current public release** | 2.1's recipe plus voices from a fourth licence-clean tool, Kokoro-82M | [v0.3.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) |
+| Zigard 2.1 Open (`v2c1`) | Earlier release | One-class training, three runs combined into one model | [v0.2.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0) |
+| Zigard 2 Open (`v2c`) | Earlier release | The first model trained only on licence-clean data | [v0.1.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0) |
+| Zigard 2 (`v2`) | Internal research, not released | Also trained on non-commercial data | – |
+
+"Licence-clean" means every *training* source allows commercial use. It does not change the [licence of Zigard itself](#licence): the released models are free for personal, non-commercial testing on your own computer.
+
+<br />
+
 ## ✦ Quick start
 
 **Needs:** Python 3.12 via [uv](https://docs.astral.sh/uv/), `ffmpeg` on your `PATH` (`brew install ffmpeg`), Node 20+ for the web app, and a Hugging Face login for the gated AI4Bharat datasets.
@@ -193,10 +171,10 @@ Noise suppression roughly doubles false "cloned" answers, and English is "can't 
 ```bash
 git clone https://github.com/Swapnil-Ghosh06/Zigard.git && cd Zigard
 uv sync                 # exact Python 3.12 environment from uv.lock
-uv run pytest -q        # 253 tests, offline, about 20 s
+uv run pytest -q        # 257 tests, offline, under a minute
 ```
 
-**Get the model:** download `zigard-2.2-open-v0.3.0.zip` from the [v0.3.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) and unzip it in the repo folder (it creates `runs/2026-12-20-xlsr-head-v2c2-oc-ens3/`; older models: Zigard 2.1 Open in [v0.2.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0), Zigard 2 Open in [v0.1.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0)). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
+**Get the model:** download `zigard-2.2-open-v0.3.0.zip` from the [v0.3.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) and unzip it in the repo folder (it creates `runs/2026-12-20-xlsr-head-v2c2-oc-ens3/`). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
 
 **Check a recording from the command line**
 
@@ -228,8 +206,10 @@ cd web && npm install && npm run dev            # http://localhost:5173
 The web app calls the API at `VITE_API_BASE` (default `http://localhost:8000`). To try the production build with `npm run build && npm run preview` (port 4173), start the API with `ZIGARD_CORS_ORIGINS=http://localhost:4173` so it accepts that origin.
 
 <details>
-<summary><b>Rebuild everything from public data</b></summary>
+<summary><b>Rebuild Zigard 2 and Zigard 2 Open from public data</b></summary>
 <br />
+
+The later releases add generated voices (`scripts/gen/`), one-class training (`--loss ocsoftmax`) and a three-run ensemble (`scripts/build_ensemble.py`).
 
 ```bash
 # 1. Fetch public corpora (real Hindi + cloned Hindi)
@@ -255,6 +235,94 @@ uv run python scripts/fair_compare.py --manifest data/manifests/hindi_v4.csv
 uv run python scripts/pseudo_calls.py --manifest data/manifests/hindi_v4.csv
 uv run python scripts/realworld_check.py
 ```
+
+</details>
+
+<br />
+
+## ✦ Results
+
+These are research measurements on fixed test sets, not a promise about any real call. **EER** (equal error rate) is where missed clones and false alarms are equal; lower is better.
+
+### The public releases
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/releases-dark.svg" />
+  <img src=".github/readme/releases-light.svg" width="100%" alt="Research measurement: equal error rate on cloning tools none of the public models trained on. Clean audio: Zigard 2 Open 6.01%, 2.1 Open 4.53%, 2.2 Open 3.54%. G.711 phone line: 6.74%, 4.53%, 3.91%. Opus narrowband: 8.68%, 5.63%, 5.05%. Lines show 95% confidence intervals." />
+</picture>
+</div>
+
+The step from 2.1 to 2.2 on Opus could still be chance: the confidence interval of the difference includes zero.
+
+### The internal research model
+
+The chart below is about **Zigard 2** (`v2`), which is not released. It also shows its earlier versions and, for comparison, Zigard 2 Open (`v2c`).
+
+<div align="center">
+<img src=".github/readme/results.svg" width="100%" alt="Error rate on cloning tools never seen in training, over a G.711 phone line: v1 12.85%, v2 (F13) 4.70%, v2c 6.74%, v2 current 3.64%. On 90 one-minute phone calls, v2 caught 70 of 70 cloned calls and flagged 0 of 20 real calls." />
+</div>
+
+Full reports: [first results](docs/results/first-results.md) · [v1](docs/results/v1-results.md) · [F13](docs/results/f13-results.md) · [F21](docs/results/f21-results.md) · [one-class and 2.1 / 2.2](docs/results/one-class.md) · [baselines](docs/results/baselines.md) · [faster and better](docs/results/faster-better.md).
+
+<details>
+<summary><b>Every model, both tests</b></summary>
+<br />
+
+Real test clips: 6,395 across Kathbath, FLEURS, IndicVoices and unseen Lahaja. EER in %.
+
+| Split | Phone line | Zigard 1 (`v1`) | Zigard 2 Preview (`v2` F13) | **Zigard 2 (`v2`)** | Zigard 2 Open (`v2c`) | Zigard 2.1 Open (`v2c1`) | Zigard 2.2 Open (`v2c2`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `test`: tools Zigard 2 trained on, new speakers | clean | 10.06 | 6.07 | **0.07** | 6.27 | 4.83 | 3.59 |
+| | G.711 μ-law | 10.71 | 6.79 | **0.14** | 7.25 | 5.68 | 5.36 |
+| | Opus narrowband | 10.83 | 6.66 | **0.39** | 7.25 | 5.62 | 4.96 |
+| `test_unseen`: tools never seen (excl. OmniVoice) | clean | 11.81 | 3.91 | **3.39** | 6.01 | 4.53 | 3.54 |
+| | G.711 μ-law | 12.85 | 4.70 | **3.64** | 6.74 | 4.53 | 3.91 |
+| | Opus narrowband | 13.60 | 5.82 | **4.63** | 8.68 | 5.63 | 5.05 |
+
+- **The `test` rows are not "known tools" for the Open models.** Zigard 2.2 Open trained on 4 of the 9 tool families there (577 of the 1,632 cloned clips); the other five come from non-commercial data it never used. Zigard 2 trained on all of them except Kokoro.
+- OmniVoice is left out of the fair `test_unseen` because Zigard 1 and Zigard 2 Preview trained on some of it.
+- Voxtral is in Zigard 2's training data, so its near-zero score there measures recognition. With Voxtral held out entirely, EER is **26–39 %**: a brand-new cloning tool can still slip through.
+- Zigard 2.1 Open (`v2c1`) is Zigard 2 Open's training data with a one-class loss (OC-softmax), three seeds averaged into one model.
+- Zigard 2.2 Open (`v2c2`) adds speech from a fourth licence-clean tool (Kokoro-82M, Hindi voices) to Zigard 2.1 Open's recipe. Its `test` column includes Kokoro's held-out test voice.
+- Internal API IDs stay `v1`, `v2`, `v2c`, `v2c1`, `v2c2` (`Zigard 1`, `Zigard 2`, `Zigard 2 Open`, `Zigard 2.1 Open`, `Zigard 2.2 Open`; `Zigard 2 Preview` for the F13 milestone).
+
+</details>
+
+<details>
+<summary><b id="real-world-recordings-f22">Real-world recordings (F22)</b></summary>
+<br />
+
+How often a **real** person comes back as "cloned" or "can't tell" (**Zigard 2**). 800 Hindi test clips run through everyday recording conditions, plus 400 real Indian-English clips (Svarah, never trained on).
+
+| Recording | Called cloned | Can't tell |
+|---|---:|---:|
+| Hindi, uploaded as is | 2.2 % | 6.5 % |
+| Hindi, phone voice memo (AAC) | 1.5 % | 8.1 % |
+| Hindi, **noise suppression** | **4.1 %** | 10.0 % |
+| Hindi, browser recorder (EQ + NS + AGC + MP3) | 3.6 % | 9.6 % |
+| Indian English, uploaded as is | 3.5 % | **18.2 %** |
+| Indian English, one-minute calls | 2.0 % | 14.0 % |
+
+Noise suppression roughly doubles false "cloned" answers, and English is "can't tell" about one time in five. Both are known limits.
+
+</details>
+
+<details>
+<summary><b>What we tried that did not ship</b></summary>
+<br />
+
+A new model is released only if no headline measurement gets worse. These did not make it:
+
+| Experiment | What happened | Report |
+|---|---|---|
+| Combining scores with a second detector (AASIST) | Worse than Zigard 2 alone | [baselines](docs/results/baselines.md) |
+| Fine-tuning the whole XLS-R model | Unstable between training runs | [one-class](docs/results/one-class.md) |
+| Adding a fifth cloning tool (Veena) | Worse: more tools is not always better | [one-class](docs/results/one-class.md) |
+| A bigger backbone (XLS-R 1B) | Fewer errors on unseen tools, but about 3x the computation, too heavy for our live-call goal | [faster and better](docs/results/faster-better.md) |
+| Half-size backbone with averaged weights | Faster, and better on one test but worse on the other | [faster and better](docs/results/faster-better.md) |
+
+The same test sets have been used across many of these rounds, so small differences deserve caution.
 
 </details>
 
@@ -292,20 +360,20 @@ Limits: up to 50 MB and 10 minutes, at least 1 s of speech. Errors come back as 
 ## ✦ Tests
 
 <div align="center">
-<img src=".github/readme/tests.svg" width="100%" alt="uv run pytest -q: 234 passed in 10.51 seconds across 26 test files" />
+<img src=".github/readme/tests.svg" width="100%" alt="uv run pytest -q: 257 passed in 11.30 seconds across 30 test files" />
 </div>
 
 Everything is test-first. The suite runs **offline** with synthetic audio and stub encoders: no GPU, no downloads.
 
 | Package | Tests | What they check |
 |---|---:|---|
-| `tests/data/` | 92 | 16-bit rounding, silence trim and offsets, band-limit, manifests, **no speaker in two splits**, held-out tools only in `test_unseen`, licence masks |
-| `tests/` (core) | 41 | `predict` windowing and calibration (SHA-256 checked), every API route and error, provenance, smoke test |
-| `tests/eval/` | 34 | EER and FPR@5%FNR, per-tool breakdowns, duration-only control, call joins, leave-one-tool-out, fair comparison |
+| `tests/data/` | 94 | 16-bit rounding, silence trim and offsets, band-limit, manifests, **no speaker in two splits**, held-out tools only in `test_unseen`, licence masks |
+| `tests/` (core) | 45 | `predict` windowing and calibration (SHA-256 checked), every API route and error, provenance, smoke test |
+| `tests/eval/` | 36 | EER and FPR@5%FNR, per-tool breakdowns, duration-only control, call joins, leave-one-tool-out, fair comparison |
 | `tests/channel/` | 25 | Six deterministic phone presets, preset fingerprints, everyday recording conditions |
 | `tests/features/` | 23 | Batched XLS-R features, `float16` cache, per-clip failure isolation, cache provenance |
-| `tests/models/` | 11 | Head shapes and standardisation buffers, AASIST baseline wrapper |
-| `tests/train/` | 8 | Reproducible training, early stopping on validation loss |
+| `tests/models/` | 20 | Head shapes and standardisation buffers, three-run ensemble, AASIST and other baseline wrappers |
+| `tests/train/` | 14 | Reproducible training, early stopping, one-class loss, weight averaging, half-size training |
 
 ```bash
 uv run pytest -q                                          # everything
@@ -332,17 +400,18 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 | MLAAD v9 (`fake/hi`) | Cloned Hindi voices, 9 tools | CC BY-NC 4.0 | ❌ |
 
 > [!IMPORTANT]
-> **Zigard 2** (`v2`) trains on IndicSynth and MLAAD (non-commercial), so it is for research. **Zigard 2 Open** (`v2c`) trains only on sources that allow commercial use; it is the path for a product.
+> **Zigard 2** (`v2`) trains on IndicSynth and MLAAD (non-commercial), so it is for research. The **Open** models (2, 2.1 and 2.2) train only on sources that allow commercial use.
 >
-> **Zigard 2 Open's test numbers are research results, not a sales claim.** Its *training* data allows commercial use, but every test set above includes clones from MLAAD and IndicSynth (CC BY-NC 4.0), and MLAAD forbids any commercial use, evaluation included. Don't quote these numbers in commercial material; a commercial claim needs a re-test on commercially usable data only ([licences](docs/licences.md)).
+> **The Open models' test numbers are research results, not a sales claim.** Their *training* data allows commercial use, but every test set above includes clones from MLAAD and IndicSynth (CC BY-NC 4.0), and MLAAD forbids any commercial use, evaluation included. Don't quote these numbers in commercial material; a commercial claim needs a re-test on commercially usable data only ([licences](docs/licences.md)).
 
 <br />
 
 ## ✦ Limits
 
 - **Brand-new cloning tools** can slip through. A tool held out of training entirely (Voxtral) still scores 26–39 % EER.
-- **Hindi first.** On Indian English, Zigard 2 still tells real from cloned well (4.7 % EER over phone audio, against 15 cloning tools it never saw, including ElevenLabs, Cartesia and Gemini), but its Hindi threshold misses most English clones on single clips, and real English recordings come back "can't tell" about 18 % of the time. Full-call answers caught 150 of 150 English clone calls. English training data is next (F16). [Details](docs/results/english-baseline.md).
-- **Noise suppression** in browsers and apps doubles false "cloned" answers (4.1 % vs 2.2 %). Training with those conditions is next.
+- **Hindi first.** On Indian English, Zigard 2 still tells real from cloned well (4.7 % EER over phone audio, against 15 cloning tools it never saw, including ElevenLabs, Cartesia and Gemini), but its Hindi threshold misses most English clones on single clips, and real English recordings come back "can't tell" about 18 % of the time. Full-call answers caught 150 of 150 English clone calls. No English training is planned for now. [Details](docs/results/english-baseline.md).
+- **Noise suppression** in browsers and apps doubles false "cloned" answers (4.1 % vs 2.2 %).
+- **Reused test sets.** Many experiments were compared on the same clips, which makes small gains look more certain than they are.
 - **Small call-level sample.** 0 false alarms in 20 real calls still allows up to about 14 %.
 - **It's a check, not proof.** Don't use it as the only basis for blocking an account or accusing someone.
 
@@ -355,10 +424,10 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 ```text
 Zigard/
 ├── src/zigard/        service.py · predict.py · data/ · channel/ · features/ · models/ · eval/ · train/
-├── tests/             234 offline tests in 26 files
+├── tests/             257 offline tests in 30 files
 ├── scripts/           fetch, generate, build manifests, cache, train, calibrate, evaluate
 ├── web/               the website: React + TypeScript + Vite, six pre-rendered pages
-├── notebooks/         listening, error analysis and false-alarm notebooks
+├── notebooks/         listening, error analysis, false alarms and training-run spread
 └── docs/              model card, licences, results, pitch, design specs and plans
 ```
 
@@ -370,9 +439,9 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 
 ## Licence
 
-© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open and Zigard 2.1 Open models on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
+© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open, Zigard 2.1 Open and Zigard 2.2 Open models on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
 
-Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only **Zigard 2.1 Open** (`v2c1`) and **Zigard 2 Open** (`v2c`) are used in public.
+Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbone (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only the Open models (**Zigard 2.2 Open**, 2.1 Open and 2 Open) are public.
 
 ## Built on open source
 

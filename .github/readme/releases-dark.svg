@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Research measurement. Equal error rate on cloning tools no model trained on, with 95% confidence intervals. Clean audio: Zigard 2 Open 6.01%, Zigard 2.1 Open 4.53%, Zigard 2.2 Open 3.54%. Phone line (G.711): Zigard 2 Open 6.74%, Zigard 2.1 Open 4.53%, Zigard 2.2 Open 3.91%. Compressed (Opus narrowband): Zigard 2 Open 8.68%, Zigard 2.1 Open 5.63%, Zigard 2.2 Open 5.05%.">
+<rect width="1200" height="380" rx="24" fill="#0F1110"/>
+<text x="60" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#E8E8E3">The three public releases, on cloning tools none of them trained on</text>
+<text x="60" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">Research measurement · equal error rate, lower is better · dot = estimate, line = 95 % confidence interval</text>
+<text x="220" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#E8E8E3">Clean audio</text>
+<line x1="220.0" y1="152" x2="220.0" y2="308" stroke="#2C322F"/>
+<text x="220.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">0 %</text>
+<line x1="345.0" y1="152" x2="345.0" y2="308" stroke="#2C322F"/>
+<text x="345.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">5 %</text>
+<line x1="470.0" y1="152" x2="470.0" y2="308" stroke="#2C322F"/>
+<text x="470.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">10 %</text>
+<text x="60" y="191" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">Zigard 2 Open</text>
+<line x1="342.2" y1="186" x2="396.2" y2="186" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="370.2" cy="186" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="370.2" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">6.01</text>
+<text x="60" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">Zigard 2.1 Open</text>
+<line x1="307.0" y1="236" x2="360.2" y2="236" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="333.2" cy="236" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="333.2" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">4.53</text>
+<text x="60" y="291" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#E8E8E3">Zigard 2.2 Open</text>
+<line x1="288.2" y1="286" x2="326.5" y2="286" stroke="#F0449A" stroke-width="2" stroke-linecap="round"/>
+<circle cx="308.5" cy="286" r="7" fill="#F0449A" stroke="#0F1110" stroke-width="2"/>
+<text x="308.5" y="273" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#E8E8E3">3.54</text>
+<text x="545" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#E8E8E3">Phone line (G.711)</text>
+<line x1="545.0" y1="152" x2="545.0" y2="308" stroke="#2C322F"/>
+<text x="545.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">0 %</text>
+<line x1="670.0" y1="152" x2="670.0" y2="308" stroke="#2C322F"/>
+<text x="670.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">5 %</text>
+<line x1="795.0" y1="152" x2="795.0" y2="308" stroke="#2C322F"/>
+<text x="795.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">10 %</text>
+<line x1="683.2" y1="186" x2="740.2" y2="186" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="713.5" cy="186" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="713.5" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">6.74</text>
+<line x1="635.2" y1="236" x2="683.0" y2="236" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="658.2" cy="236" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="658.2" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">4.53</text>
+<line x1="623.5" y1="286" x2="664.8" y2="286" stroke="#F0449A" stroke-width="2" stroke-linecap="round"/>
+<circle cx="642.8" cy="286" r="7" fill="#F0449A" stroke="#0F1110" stroke-width="2"/>
+<text x="642.8" y="273" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#E8E8E3">3.91</text>
+<text x="870" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#E8E8E3">Compressed (Opus narrowband)</text>
+<line x1="870.0" y1="152" x2="870.0" y2="308" stroke="#2C322F"/>
+<text x="870.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">0 %</text>
+<line x1="995.0" y1="152" x2="995.0" y2="308" stroke="#2C322F"/>
+<text x="995.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">5 %</text>
+<line x1="1120.0" y1="152" x2="1120.0" y2="308" stroke="#2C322F"/>
+<text x="1120.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">10 %</text>
+<line x1="1047.8" y1="186" x2="1123.8" y2="186" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="1087.0" cy="186" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="1087.0" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">8.68</text>
+<line x1="981.5" y1="236" x2="1039.2" y2="236" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
+<circle cx="1010.8" cy="236" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
+<text x="1010.8" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">5.63</text>
+<line x1="973.0" y1="286" x2="1019.8" y2="286" stroke="#F0449A" stroke-width="2" stroke-linecap="round"/>
+<circle cx="996.2" cy="286" r="7" fill="#F0449A" stroke="#0F1110" stroke-width="2"/>
+<text x="996.2" y="273" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#E8E8E3">5.05</text>
+<text x="60" y="358" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#A3A7A1">Same clips for every model: 6,395 real and 4,125 cloned (VoxCPM2, FreeVC24, IndicF5, Bark; OmniVoice left out).</text>
+</svg>

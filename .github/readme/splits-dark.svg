@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="466" viewBox="0 0 1200 466" role="img" aria-label="Which voices go where. Training: 8,605 real clips. Licence-clean tools: Indic Parler-TTS, OpenVoice V2, Chatterbox, Kokoro-82M. Research only (non-commercial data): XTTS v2, Voxtral, Indri-TTS, Ringg Squirrel, Veena. The Open models use only the first group. Test: same tools, new speakers: 6,395 real and 1,632 cloned clips. Licence-clean tools: Indic Parler-TTS, OpenVoice V2, Chatterbox, Kokoro-82M. Research only (non-commercial data): XTTS v2, Voxtral, Indri-TTS, Ringg Squirrel, Veena. The second group is new to the Open models. Test: tools never trained on: the same 6,395 real, 4,125 cloned clips. New to every model: VoxCPM2, FreeVC24, IndicF5, Bark. The closest test to a brand-new tool.">
+<rect width="1200" height="466" rx="24" fill="#0F1110"/>
+<text x="60" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#E8E8E3">Which voices go where</text>
+<text x="60" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">No speaker appears in both training and test. Some cloning tools are kept out of training completely.</text>
+<rect x="60" y="108" width="346" height="298" rx="16" fill="#1C201E" stroke="#2C322F"/>
+<text x="80" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#E8E8E3">Training</text>
+<text x="80" y="163" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">8,605 real clips</text>
+<text x="80" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#A3A7A1">Licence-clean tools</text>
+<rect x="80" y="208" width="154" height="26" rx="13" fill="#0F1110"/>
+<circle cx="93" cy="221" r="4" fill="#3FD08A"/>
+<text x="103" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Indic Parler-TTS</text>
+<rect x="240" y="208" width="125" height="26" rx="13" fill="#0F1110"/>
+<circle cx="253" cy="221" r="4" fill="#3FD08A"/>
+<text x="263" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">OpenVoice V2</text>
+<rect x="80" y="240" width="110" height="26" rx="13" fill="#0F1110"/>
+<circle cx="93" cy="253" r="4" fill="#3FD08A"/>
+<text x="103" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Chatterbox</text>
+<rect x="196" y="240" width="110" height="26" rx="13" fill="#0F1110"/>
+<circle cx="209" cy="253" r="4" fill="#3FD08A"/>
+<text x="219" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Kokoro-82M</text>
+<text x="80" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#A3A7A1">Research only (non-commercial data)</text>
+<rect x="80" y="302" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="93" cy="315" r="4" fill="#7D817C"/>
+<text x="103" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">XTTS v2</text>
+<rect x="174" y="302" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="187" cy="315" r="4" fill="#7D817C"/>
+<text x="197" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Voxtral</text>
+<rect x="268" y="302" width="103" height="26" rx="13" fill="#0F1110"/>
+<circle cx="281" cy="315" r="4" fill="#7D817C"/>
+<text x="291" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Indri-TTS</text>
+<rect x="80" y="334" width="140" height="26" rx="13" fill="#0F1110"/>
+<circle cx="93" cy="347" r="4" fill="#7D817C"/>
+<text x="103" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Ringg Squirrel</text>
+<rect x="226" y="334" width="73" height="26" rx="13" fill="#0F1110"/>
+<circle cx="239" cy="347" r="4" fill="#7D817C"/>
+<text x="249" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Veena</text>
+<text x="80" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#E8E8E3">The Open models use only the first group.</text>
+<rect x="427" y="108" width="346" height="298" rx="16" fill="#1C201E" stroke="#2C322F"/>
+<text x="447" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#E8E8E3">Test: same tools, new speakers</text>
+<text x="447" y="163" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">6,395 real and 1,632 cloned clips</text>
+<text x="447" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#A3A7A1">Licence-clean tools</text>
+<rect x="447" y="208" width="154" height="26" rx="13" fill="#0F1110"/>
+<circle cx="460" cy="221" r="4" fill="#3FD08A"/>
+<text x="470" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Indic Parler-TTS</text>
+<rect x="607" y="208" width="125" height="26" rx="13" fill="#0F1110"/>
+<circle cx="620" cy="221" r="4" fill="#3FD08A"/>
+<text x="630" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">OpenVoice V2</text>
+<rect x="447" y="240" width="110" height="26" rx="13" fill="#0F1110"/>
+<circle cx="460" cy="253" r="4" fill="#3FD08A"/>
+<text x="470" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Chatterbox</text>
+<rect x="563" y="240" width="110" height="26" rx="13" fill="#0F1110"/>
+<circle cx="576" cy="253" r="4" fill="#3FD08A"/>
+<text x="586" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Kokoro-82M</text>
+<text x="447" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#A3A7A1">Research only (non-commercial data)</text>
+<rect x="447" y="302" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="460" cy="315" r="4" fill="#7D817C"/>
+<text x="470" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">XTTS v2</text>
+<rect x="541" y="302" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="554" cy="315" r="4" fill="#7D817C"/>
+<text x="564" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Voxtral</text>
+<rect x="635" y="302" width="103" height="26" rx="13" fill="#0F1110"/>
+<circle cx="648" cy="315" r="4" fill="#7D817C"/>
+<text x="658" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Indri-TTS</text>
+<rect x="447" y="334" width="140" height="26" rx="13" fill="#0F1110"/>
+<circle cx="460" cy="347" r="4" fill="#7D817C"/>
+<text x="470" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Ringg Squirrel</text>
+<rect x="593" y="334" width="73" height="26" rx="13" fill="#0F1110"/>
+<circle cx="606" cy="347" r="4" fill="#7D817C"/>
+<text x="616" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Veena</text>
+<text x="447" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#E8E8E3">The second group is new to the Open models.</text>
+<rect x="794" y="108" width="346" height="298" rx="16" fill="#1C201E" stroke="#2C322F"/>
+<text x="814" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#E8E8E3">Test: tools never trained on</text>
+<text x="814" y="163" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">the same 6,395 real, 4,125 cloned clips</text>
+<text x="814" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#A3A7A1">New to every model</text>
+<rect x="814" y="208" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="827" cy="221" r="4" fill="#F0449A"/>
+<text x="837" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">VoxCPM2</text>
+<rect x="908" y="208" width="95" height="26" rx="13" fill="#0F1110"/>
+<circle cx="921" cy="221" r="4" fill="#F0449A"/>
+<text x="931" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">FreeVC24</text>
+<rect x="1009" y="208" width="88" height="26" rx="13" fill="#0F1110"/>
+<circle cx="1022" cy="221" r="4" fill="#F0449A"/>
+<text x="1032" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">IndicF5</text>
+<rect x="814" y="240" width="66" height="26" rx="13" fill="#0F1110"/>
+<circle cx="827" cy="253" r="4" fill="#F0449A"/>
+<text x="837" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#E8E8E3">Bark</text>
+<text x="814" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#E8E8E3">The closest test to a brand-new tool.</text>
+<text x="60" y="438" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#A3A7A1">Kokoro-82M joined with Zigard 2.2 Open. A separate validation set (1,453 real and 1,105 cloned clips) sets when training stops and the thresholds.</text>
+</svg>

@@ -17,6 +17,15 @@ The 300M encoder stays the product model; 1B is only a possible second check.
 
 - Speed: half-size + 8-bit weights is 2.2x faster than 2.2 on 4 CPU cores (F41).
 
+**Correction (2026-12-22): "seen tools" is the wrong name for the Open models.** They train on 4 of the 9 tool families in `test` (577 of 1,632 fakes: OpenVoice, Indic Parler, Kokoro, Chatterbox). The other 1,055 fakes (XTTS v2, Voxtral, Indri, Veena, Ringg) are new to them too. EER on `test`, clean / G.711 / Opus:
+
+| Fakes in `test` | 2.2 Open | SWA, 9 seeds | Half-size + SWA, 9 seeds |
+|---|---|---|---|
+| Tools it trained on (577) | 0.04 / 0.13 / 0.32 % | 0.00 / 0.02 / 0.18 % | 0.00 / 0.00 / 0.13 % |
+| Tools it never trained on (1,055) | 4.55 / 6.73 / 6.16 % | 5.30 / 7.21 / 7.49 % | 5.41 / 7.96 / 8.24 % |
+
+So the F42 models are not worse on known tools. They are better on one group of new tools (`test_unseen`) and worse on another. That makes the unseen gain less general than it looked, and is a reason to keep the release rule as it is. The rule in step 2 is unchanged. Report this split for F43 too.
+
 ## Steps, in order
 
 1. **F43: one last training round for the seen-tools gap.**
