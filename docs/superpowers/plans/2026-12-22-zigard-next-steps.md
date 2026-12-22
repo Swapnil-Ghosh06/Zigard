@@ -25,9 +25,11 @@ The 300M encoder stays the product model; 1B is only a possible second check.
    - Kaggle CPU, on the cached features, so it uses no GPU quota.
    - Compare with 2.2 and the F42 averages using `scripts/bootstrap_ci.py --exclude-unseen mlaad/OmniVoice`.
    - Stop after this round whatever the result. Every extra round picked on the same test sets makes the numbers less trustworthy.
-2. **Release decision (the author's).**
-   - If a model passes "no metric gets worse", propose it as Zigard 2.3 Open.
-   - If none does, the author chooses: keep 2.2, or accept worse seen-tools results for speed and better unseen results.
+2. **Release decision** (the author handed this to Claude on 2026-12-22; the rule was fixed before any F43 result).
+   - Candidates: the 9-seed average of each F43 arm. The free `swa` + `half-swa` average is reported too.
+   - A candidate passes if none of its six EERs (seen and unseen, clean / G.711 / Opus) is higher than 2.2's.
+   - If one passes, propose it as Zigard 2.3 Open; if several pass, prefer half-size for speed, then the lower mean unseen EER.
+   - If none passes, keep 2.2.
 3. **If 2.3 goes ahead:** check 8-bit weights on the chosen head (all presets, seen and unseen), calibrate thresholds, run the pseudo-calls, then package. Publishing needs the author's OK.
 4. **Paper:** update it if 2.3 ships, then the author's Overleaf and arXiv steps.
 5. **After that, only if the author wants more:** fresh cloning tools as a new held-out test, then more training tools. Adding tools does not always help (Kokoro did, Veena did not).

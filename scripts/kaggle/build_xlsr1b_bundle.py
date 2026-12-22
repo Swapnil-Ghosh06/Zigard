@@ -121,11 +121,11 @@ def main() -> None:
          "kernel_sources": [f"{USER}/zigard-xlsr{t}" for t in ["1b-fit", "1b-train", "300m-fit", "300m-eval"]]}, indent=1))
     src = (REPO / "scripts/kaggle/distill_train.py").read_text()
     assert "SEED_CHECK = False" in src
-    assert "PIN_TORCH = None" in src and "F42 = False" in src
+    assert "PIN_TORCH = None" in src and "ROUND = None" in src
     for name, code, net in [("seed-check", src.replace("SEED_CHECK = False", "SEED_CHECK = True"), False),
                             ("torch-check", src.replace("SEED_CHECK = False", "SEED_CHECK = True")
                              .replace("PIN_TORCH = None", 'PIN_TORCH = "2.15.0"'), True),
-                            ("f42", src.replace("F42 = False", "F42 = True"), False)]:
+                            *[(r, src.replace("ROUND = None", f'ROUND = "{r}"'), False) for r in ["f42", "f43"]]]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)
         (k / f"zigard-{name}.py").write_text(code)
