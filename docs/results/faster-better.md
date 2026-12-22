@@ -13,7 +13,7 @@ After releasing **Zigard 2.2 Open** (`v2c2`), we tested whether we could catch m
 - **Faster 300M (`F41`, speed):** Dynamic 8-bit weights (`int8`) cut CPU time per 4 s window from `1.61 s` to `1.13 s` (`1.4×` faster) with no measurable loss on a 1,200-clip sample. Keeping only the first half of the encoder (`12` of `24` transformer layers) cut it to `0.99 s` (`1.6×` faster). Combining both cut it to **`0.75 s` (`2.2×` faster)**.
 - **Distillation from 1B (`F41`, negative):** Training the 300M head to match the 1B teacher's training scores improved the seen test slightly on point estimates, but **did not help on unseen tools** (every unseen-tool CI crossed `0`). The teacher's scores on its own training clips are overconfident.
 - **Why Kaggle runs differed from the Mac (`F41`, seed variation):** The first Kaggle plain baseline looked ~1 pp worse than Zigard 2.2 Open. Checking features, torch versions, and 9 random seeds showed **no pipeline bug**: single-head training is very sensitive to random seeds, and the gap came from seed variation.
-- **More stable training (`F42`, not released):** Averaging the weights of late epochs (**SWA**, epochs `8`–`19`) reduced seed-to-seed spread and improved average per-seed error on every metric. Simply enforcing a minimum of 10 epochs (`min10`) did not help. **Half-size + SWA** lowered unseen-tool error vs. Zigard 2.2 Open (`3.18 / 3.54 / 4.22 %` vs. `3.54 / 3.91 / 5.05 %`), **but was worse on the seen test** (`4.35 / 5.94 / 5.94 %` vs. `3.42 / 5.02 / 4.84 %`), failing the "no metric gets worse" release rule.
+- **More stable training (`F42`, not released):** Averaging the weights of late epochs (**SWA**, epochs `8`–`19`) improved average per-seed error on every metric, and made full-size seeds agree more (at half size the spread barely changed). Simply enforcing a minimum of 10 epochs (`min10`) did not help. **Half-size + SWA** lowered unseen-tool error vs. Zigard 2.2 Open (`3.18 / 3.54 / 4.22 %` vs. `3.54 / 3.91 / 5.05 %`), **but was worse on the seen test** (`4.35 / 5.94 / 5.94 %` vs. `3.42 / 5.02 / 4.84 %`), failing the "no metric gets worse" release rule.
 
 ---
 
@@ -133,7 +133,7 @@ On Kaggle 300M features (`hindi_v5`, Kaggle's `ffmpeg`), 3 seeds each were train
 The initial 3-seed Kaggle `kplain` run was ~1 pp worse than `mac300m` on `test_unseen`. Three diagnostic checks (`docs/TASKS.md`, row `F41`) ruled out a pipeline bug and pointed to **random-seed variation**:
 
 1. **Features match:** Same `train`/`val` clips (`11,345` / `2,025`) and config. Over `~550` clips, Kaggle vs. Mac features differed by median `0.15 %` (`clean`), `0.3 %` (`g711_mulaw`), and `3 %` (`opus_nb`), with none badly off (`zigard-feature-diff`).
-2. **Heads transfer cleanly:** The Mac-trained Zigard 2.2 Open seed heads scored virtually identically on Kaggle features (`test_unseen` `3.92`→`3.72` / `3.92`→`3.97` / `4.75`→`5.11 %`).
+2. **Heads transfer cleanly:** The three Mac-trained Zigard 2.2 Open seed heads scored nearly the same on Kaggle features: `test_unseen` ranges across the heads (`metrics.csv`, incl. `mlaad/OmniVoice`) were `3.66`–`3.92` / `4.04`–`4.14` / `4.81`–`5.26 %` on Mac features and `3.72`–`3.92` / `3.92`–`3.97` / `4.75`–`5.11 %` on Kaggle features.
 3. **Training is chaotic across seeds:** Across **9** Kaggle `plain` seeds, `test_unseen` `clean` EER spanned **`3.43`–`6.38 %`** (`metrics.csv`, incl. `mlaad/OmniVoice`). Retraining seeds `0`–`2` on Kaggle with the Mac's `torch 2.15` (`zigard-torch-check`) reproduced seed `0` exactly (early-stopping at epoch `1` either way) but sent seeds `1`–`2` elsewhere (`seen clean` `3.55 %` and `1.90 %`).
 
 ### 9-Seed Averages vs. Shipped Zigard 2.2 Open
@@ -204,7 +204,7 @@ From each run's `metrics.csv` (`language == "all"`, plotted one dot per seed in 
   - `plain`: `4.85 / 5.73 / 5.79 %` → `swa`: **`4.04 / 5.45 / 5.42 %`** (`min10`: `4.96 / 6.21 / 6.18 %`).
   - `half`: `4.95 / 6.13 / 6.09 %` → `half-swa`: **`4.49 / 5.87 / 5.83 %`** (`half-min10`: `5.12 / 6.23 / 6.20 %`).
 
-SWA reduced seed spread and improved per-seed means on every preset for both full-size and half-size encoders. Simply requiring at least 10 epochs (`min10`) did not help.
+SWA improved per-seed means on every preset for both full-size and half-size encoders. It reduced seed spread on every split and preset at full size, but at half size only on three of six (`test_unseen` `g711_mulaw` rose `0.34` → `0.44`, `opus_nb` `0.36` → `0.39`, and `test` `clean` was flat, `0.77` → `0.78`). Simply requiring at least 10 epochs (`min10`) did not help.
 
 ### 9-Seed Averages vs. Shipped Zigard 2.2 Open (`v2c2`)
 
@@ -262,7 +262,7 @@ SWA reduced seed spread and improved per-seed means on every preset for both ful
 
 ## 6. Limits
 
-- **High seed-to-seed variation:** One-class head training varies strongly across random seeds (e.g., `plain` `test_unseen` `clean` spans `3.43`–`6.38 %` across 9 seeds), and validation (which contains only seen tools and is saturated near `0 %`) cannot reliably distinguish good unseen-tool seeds from weak ones. SWA reduces that spread but does not eliminate it.
+- **High seed-to-seed variation:** One-class head training varies strongly across random seeds (e.g., `plain` `test_unseen` `clean` spans `3.43`–`6.38 %` across 9 seeds), and validation (which contains only seen tools and is saturated near `0 %`) cannot reliably distinguish good unseen-tool seeds from weak ones. SWA reduces that spread at full size but does not eliminate it, and does not reduce it consistently at half size.
 - **Repeated reuse of the same test sets:** Every experiment round (`F21` through `F42`) has been compared against the same `test` and `test_unseen` splits. Selecting recipes or stopping points over many rounds on the same test sets makes those numbers progressively less trustworthy as unbiased estimates of future unseen-tool performance.
 - **Wide confidence intervals on seen `test`:** Because seen-tool `test` errors are dominated by a small number of harder speaker/tool groups, its 95% CIs are wide (e.g. `[0.01, 6.97] %` for `halfswa` on `clean`), so differences of ~0.5–1.5 pp there often cross `0` and could be chance.
 - **Non-commercial test clones:** Like all earlier reports, these tables include `MLAAD` and `IndicSynth` test clones (`CC BY-NC 4.0`). They are research results only and cannot be used as commercial performance claims.
