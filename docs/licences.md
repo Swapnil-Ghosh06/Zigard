@@ -1,6 +1,6 @@
 # Dataset Licences
 
-Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors; updated **2026-12-05** for A29 English baseline licences; updated **2026-12-21** for **Zigard 2.2 Open** `Kokoro-82M` and `F39` `Veena` note).  
+Verified from official dataset pages and primary documentation on **2026-12-01** (updated **2026-12-02** for FLEURS and F13 sources; updated **2026-12-04** to settle IndicF5 and Lahaja, add CC BY 4.0 attribution text, and document F27 external detectors; updated **2026-12-05** for A29 English baseline licences; updated **2026-12-21** for **Zigard 2.2 Open** `Kokoro-82M` and `F39` `Veena` note; updated **2026-12-22** for `facebook/wav2vec2-xls-r-1b` research-only entry).  
 Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md), [F13 design spec](superpowers/specs/2026-12-02-zigard-f13-more-tools-and-voices-design.md), [data sources template](data-sources-template.md).
 
 ## Summary
@@ -19,6 +19,7 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 | **OpenVoice V2** (MyShell AI) | **MIT** | Permitted | Open on Hugging Face | Yes (`v2` generated fakes; `wavmark` watermark kept) | Yes (`wavmark` watermark kept) | [huggingface.co/myshell-ai/OpenVoiceV2](https://huggingface.co/myshell-ai/OpenVoiceV2) |
 | **Kokoro-82M** (`hexgrad/Kokoro-82M`) | **Apache-2.0** | Permitted | Open on Hugging Face | No (not in `v2` / `v1`) | Yes in **Zigard 2.2 Open** (`v2c2`, `679` Hindi clips in `hindi_v5`) | [huggingface.co/hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
 | **Veena** (`maya-research/Veena`) | **Apache-2.0** | Permitted | Open on Hugging Face | MLAAD `790` clips only (non-commercial) | **No** (`F39` tested, not shipped; not in any released Open model) | [huggingface.co/maya-research/Veena](https://huggingface.co/maya-research/Veena) |
+| **Wav2Vec2-XLS-R-1B** (`facebook/wav2vec2-xls-r-1b`) | **Apache-2.0** | Permitted (with notice/attribution) | Open on Hugging Face | No (research only: `F40` encoder, `F41` teacher) | **No** (not in any released model) | [huggingface.co/facebook/wav2vec2-xls-r-1b](https://huggingface.co/facebook/wav2vec2-xls-r-1b) |
 | **IndicF5** (AI4Bharat) | **MIT** *(HF card YAML tag; no standalone `LICENSE` file; `Terms of Use` prohibits unauthorised cloning)* | Restricted by Terms of Use + unverified `IndicTTS`/`LIMMITS` upstream data; never trained on | Gated (`auto`) on Hugging Face | Test only (`indicf5_own` in `test_unseen`) | Excluded from training (`test_unseen` only) | [huggingface.co/ai4bharat/IndicF5](https://huggingface.co/ai4bharat/IndicF5) |
 
 ---
@@ -213,6 +214,14 @@ Cross-references: [v1 design spec](superpowers/specs/2026-11-30-zigard-voice-clo
 - **Note on non-commercial `v2`:** **Veena** is already present in the full (non-commercial) `hindi_v4` data via **MLAAD** (`790` clips), which licence-clean training excludes.
 - **Licence:** **Apache-2.0** (model weights, 3.8B Llama + SNAC codec).
 - **Official link:** <https://huggingface.co/maya-research/Veena>
+
+---
+
+## 14. Wav2Vec2-XLS-R-1B (`facebook/wav2vec2-xls-r-1b`) — Research Only (`F40` / `F41`, Not Released)
+
+- **Role in Zigard:** Frozen encoder tested in `F40` and used as the distillation teacher in `F41` (all feature extraction and training ran privately on Kaggle). **Not released** — not included in any released Zigard model.
+- **Confirmed licence:** **Apache-2.0** (verified **2026-12-22** from the official Hugging Face model card YAML `license: apache-2.0` at <https://huggingface.co/facebook/wav2vec2-xls-r-1b/raw/main/README.md>).
+- **Official link:** <https://huggingface.co/facebook/wav2vec2-xls-r-1b>
 
 ---
 
