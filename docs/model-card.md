@@ -4,7 +4,7 @@
 >
 > **Product naming:** Display names use versioned tiers while keeping internal API IDs (`v1`, `v2`, `v2c`, `v2c1`, `v2c2`) and run folders unchanged — **Zigard 1** (`v1`), **Zigard 2 Preview** (`v2` F13), **Zigard 2** (`v2` current internal default, F21), **Zigard 2 Open** (`v2c`, earlier commercial-data tier), **Zigard 2.1 Open** (`v2c1`, F35, pre-release `v0.2.0`), and **Zigard 2.2 Open** (`v2c2`, current licence-clean public release, F37/F38, pre-release `v0.3.0`).
 >
-> **Developed by:** Swapnil Ghosh ([@Swapnil-Ghosh06](https://github.com/Swapnil-Ghosh06)). Data pipeline, generated cloned-voice data, training, calibration and evaluation were all run by the author on their own machine; the XLS-R backbone (Apache-2.0) is used frozen.
+> **Developed by:** Swapnil Ghosh ([@Swapnil-Ghosh06](https://github.com/Swapnil-Ghosh06)). Data curation, pipeline, calibration, evaluation, and several training runs (including the released `Zigard 2.2 Open` heads) were run on the author's own machine; some voice generation and research/baseline experiments (such as `F31`, `F36`, `F39`, and `F40`–`F42`, none of which are part of the released model) ran on private Kaggle notebooks. The `facebook/wav2vec2-xls-r-300m` backbone (Apache-2.0) is used frozen.
 
 ---
 
