@@ -2,7 +2,7 @@
 
 Zigard detects **cloned voices in Indian phone-call audio** (Hindi + Indian English in v1).
 Design: `docs/superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md`
-Current plan: `docs/superpowers/plans/2026-12-03-zigard-f22-real-world-recordings.md` (steps 1-3 done 2026-12-04; step 5 and F16 backlog)
+Current plan: `docs/superpowers/plans/2026-12-22-zigard-next-steps.md`
 **Start here (2026-12-18 handoff): `docs/superpowers/2026-12-18-handoff.md`**: status, results, rules and ranked next steps.
 Task board: `docs/TASKS.md`
 
@@ -12,6 +12,7 @@ Task board: `docs/TASKS.md`
 - Labels: **1 = fake/cloned, 0 = real**. Scores: **higher = more likely fake**.
 - Manifest columns (exact): `path,label,speaker,language,system,split,source`. `system = "bonafide"` for real clips.
 - Phone presets (exact names): `clean`, `g711_mulaw`, `g711_alaw`, `opus_nb`, `g722`, `g711_mulaw_noisy`.
+- **Train, encode and score on Kaggle only**, never on the author's Mac (light CSV work there is fine).
 - **Never commit audio.** `data/` and `runs/` are gitignored.
 - **Public datasets only**, no self-recorded audio. Record each source + licence in `data/SOURCES.md`
   (template: `docs/data-sources-template.md`).
