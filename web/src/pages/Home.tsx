@@ -151,6 +151,7 @@ export function Home() {
             <div className="num-card" data-reveal data-delay=".08"><p className="num-big">0 of 20</p><p>real Hindi calls wrongly flagged as cloned.</p></div>
             <div className="num-card" data-reveal data-delay=".16"><p className="num-big">1 in <span data-count="5">5</span></p><p>real English recordings come back "can't tell". It has only learned Hindi so far.</p></div>
           </div>
+          <p className="small" style={{ marginTop: 16 }}>Small research tests with Zigard 2, our internal model (not released). Not a promise about any real call.</p>
           <div className="actions"><a className="btn btn-ghost" href="/results/">Read the results and limits</a></div>
         </div>
       </section>

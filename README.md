@@ -79,9 +79,9 @@ Zigard is built for that gap:
 | Home (light) | Home (dark) |
 |---|---|
 | ![Zigard home page, light theme](.github/readme/home-light.jpg) | ![Zigard home page, dark theme](.github/readme/home-dark.jpg) |
-| **A cloned voice, checked** | **A real voice, checked (dark)** |
+| **A cloned sample, checked with Zigard 2.2 Open** | **A real sample, checked with Zigard 2.2 Open (dark)** |
 | ![Result: sounds like a cloned voice, with the whole call strip marked red](.github/readme/result-cloned.jpg) | ![Result: sounds like a real person, with the call strip marked green](.github/readme/result-real-dark.jpg) |
-| **How it works** | **Results, with the weak spots** |
+| **How it works** | **Results, with the weak spots (internal Zigard 2)** |
 | ![How it works page](.github/readme/how.jpg) | ![Results page with real-world recording conditions](.github/readme/research.jpg) |
 | **For banks and call centres** | **Try your voice** |
 | ![For banks page, dark theme](.github/readme/teams-dark.jpg) | ![Try your voice recorder](.github/readme/voice.jpg) |
@@ -89,7 +89,7 @@ Zigard is built for that gap:
 <table>
 <tr>
 <td align="center"><img src=".github/readme/m-home.jpg" width="230" alt="Phone: home" /><br /><sub>Phone: home</sub></td>
-<td align="center"><img src=".github/readme/m-result.jpg" width="230" alt="Phone: a real voice, checked" /><br /><sub>Phone: a real voice</sub></td>
+<td align="center"><img src=".github/readme/m-result.jpg" width="230" alt="Phone: a real voice, checked" /><br /><sub>Phone: a real sample</sub></td>
 <td align="center"><img src=".github/readme/m-research-dark.jpg" width="230" alt="Phone: results page, dark" /><br /><sub>Phone: results (dark)</sub></td>
 </tr>
 </table>

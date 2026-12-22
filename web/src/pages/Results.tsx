@@ -75,7 +75,7 @@ export function Results() {
             <div className="num-card" data-reveal data-delay=".08"><p className="num-big">0 of 20</p><p>real Hindi phone calls wrongly flagged.</p></div>
             <div className="num-card" data-reveal data-delay=".16"><p className="num-big">3 to 5</p><p>mistakes per 100 clips on cloning tools it never trained on, depending on the phone line.</p></div>
           </div>
-          <p className="small" style={{ marginTop: 16 }}>Calls: 90 one-minute simulated phone calls (20 real). With only 20 real calls, the true false-alarm rate could still be up to about 14 %.</p>
+          <p className="small" style={{ marginTop: 16 }}>Calls: 90 one-minute simulated phone calls (20 real). With only 20 real calls, the true false-alarm rate could still be up to about 14 %. Model: Zigard 2, our internal research model (not released).</p>
         </div>
       </section>
 
@@ -89,7 +89,7 @@ export function Results() {
               {ROWS.map(([n, c, u]) => <tr key={n}><th scope="row">{n}</th><td><Bar v={c} colour="--cloned" /></td><td><Bar v={u} colour="--unsure" /></td></tr>)}
             </tbody>
           </table>
-          <p className="small" style={{ marginTop: 16 }}>Hindi: 800 real test clips with simulated recording conditions. English: 400 Svarah clips (Indian English). Model: Zigard 2.</p>
+          <p className="small" style={{ marginTop: 16 }}>Hindi: 800 real test clips with simulated recording conditions. English: 400 Svarah clips (Indian English). Model: Zigard 2, our internal research model (not released).</p>
         </div>
       </section>
 
