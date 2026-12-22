@@ -39,6 +39,19 @@ So the F42 models are not worse on known tools. They are better on one group of 
    - A candidate passes if none of its six EERs (seen and unseen, clean / G.711 / Opus) is higher than 2.2's.
    - If one passes, propose it as Zigard 2.3 Open; if several pass, prefer half-size for speed, then the lower mean unseen EER.
    - If none passes, keep 2.2.
+
+   **Result (2026-12-22): none passes. Zigard 2.2 Open stays, and training stops here.** EER %, clean / G.711 / Opus, `test_unseen` without OmniVoice:
+
+   | Model (9-seed average) | `test` | `test_unseen` | `test`, tools trained on (577) | `test`, tools not trained on (1,055) |
+   |---|---|---|---|---|
+   | 2.2 Open | 3.42 / 5.02 / 4.84 | 3.54 / 3.91 / 5.05 | 0.04 / 0.13 / 0.32 | 4.55 / 6.73 / 6.16 |
+   | Full, epochs 8-29 | 3.99 / 5.27 / 5.46 | 3.56 / 3.76 / 4.53 | 0.00 / 0.00 / 0.17 | 5.30 / 7.21 / 7.49 |
+   | Full, epochs 18-29 | 3.92 / 5.27 / 5.39 | 3.61 / 3.85 / 4.75 | 0.00 / 0.01 / 0.17 | 5.12 / 7.19 / 7.21 |
+   | Half, epochs 8-29 | 4.53 / 5.88 / 5.82 | 3.08 / 3.61 / 4.29 | 0.00 / 0.00 / 0.03 | 5.69 / 8.05 / 8.34 |
+   | Half, epochs 18-29 | 4.78 / 5.87 / 5.94 | 3.22 / 3.95 / 4.51 | 0.00 / 0.00 / 0.03 | 5.88 / 8.15 / 8.24 |
+   | F42 `swa` + `half-swa` (free) | 4.05 / 5.46 / 5.76 | 3.16 / 3.49 / 4.19 | not computed | not computed |
+
+   Every F43 arm is worse than 2.2 on all three `test` conditions, though each of those CIs crosses 0. A different SWA window does not close the gap: the loss is entirely on tools the models never trained on. Step 3 is therefore skipped; the next step is the paper (step 4).
 3. **If 2.3 goes ahead:** check 8-bit weights on the chosen head (all presets, seen and unseen), calibrate thresholds, run the pseudo-calls, then package. Publishing needs the author's OK.
 4. **Paper:** update it if 2.3 ships, then the author's Overleaf and arXiv steps.
 5. **After that, only if the author wants more:** fresh cloning tools as a new held-out test, then more training tools. Adding tools does not always help (Kokoro did, Veena did not).
