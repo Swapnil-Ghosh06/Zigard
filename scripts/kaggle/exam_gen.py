@@ -70,9 +70,7 @@ def moss():
 
 
 def zonos3():
-    import torch
     from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration
-    from transformers.audio_utils import load_audio
     from transformers.modeling_utils import PreTrainedModel
     from transformers.processing_utils import ProcessorMixin
 
@@ -85,13 +83,8 @@ def zonos3():
 
     def f(text, ref):
         import soundfile as sf
-        sr = proc.feature_extractor.sampling_rate
-        x = proc.feature_extractor(load_audio(ref, sampling_rate=sr), sampling_rate=sr, return_tensors="pt").to(model.device)
-        with torch.no_grad():
-            emb = model.get_speaker_embeddings(x.input_features, x.input_features_mask).speaker_embeddings
-        chat = [{"role": "user", "content": [{"type": "audio"}, {"type": "text", "text": text}]}]
-        inp = proc.apply_chat_template(chat, tokenize=True, return_dict=True,
-                                       processor_kwargs={"language": "hi", "speaker_embeddings": emb}).to(model.device)
+        chat = [{"role": "user", "content": [{"type": "audio", "path": ref}, {"type": "text", "text": text}]}]
+        inp = proc.apply_chat_template(chat, tokenize=True, return_dict=True, processor_kwargs={"language": "hi"}).to(model.device)
         out = model.generate(**inp, return_dict_in_generate=True)
         tmp = f"/tmp/zonos3_{os.getpid()}.wav"
         proc.save_audio(proc.decode(out.audio_sequences, out.sequences), tmp)
