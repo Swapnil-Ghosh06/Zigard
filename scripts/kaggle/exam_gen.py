@@ -1,7 +1,8 @@
 """Zigard F45 on Kaggle (T4 x2): Hindi clips from five cloning tools that appear nowhere in the project (final exam).
 
 Each tool runs in its own virtual environment and process, two at a time (one per GPU); one failing tool does not stop
-the others. F48 uses the same script for two training tools (libra, audio8). References are 4 s real `test` clips from the private zigard-aasist-* datasets; JOBS (speaker, reference
+the others. F48 uses the same script for two training tools (libra, audio8), F49 for a second exam
+(voxtream3, supertonic, kitten: these run on a CPU kernel; svara). References are 4 s real `test` clips from the private zigard-aasist-* datasets; JOBS (speaker, reference
 path, text) is written in by build_exam_gen.py. LIMIT=N: only the first N jobs of each tool.
 Output: exam/<tool>/<job>.wav (as the tool wrote it), jobs.csv, logs/<tool>.log, summary.json. All private.
 """
@@ -32,8 +33,15 @@ REV = {"OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5": "d6c6076c164060c822fbc6e
        "speechbrain/spkrec-ecapa-voxceleb": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286",
        "Ekam/Libra-TTS": "a29b9e64155bffd08966f180502ca412cb358c92",
        "Edge0/Audio8-TTS-Realistic-Air": "1c418ee6cb4f9e49f37e7120551a9d38edfa81e1",
+       "herimor/voxtream3": "85b52c66842b2b6547455be1c258a25d306b09b4",
+       "Supertone/supertonic-3": "724fb5abbf5502583fb520898d45929e62f02c0b",
+       "KittenML/kitten-tts-2-mini": "8e89ae2a718ee4bb893c67d67657e520e6112faf",
+       "kenpath/svara-tts-v1": "db8a02fc1e4eab827ff6dda5bed3b56d4d2dd51e",
+       "hubertsiuzdak/snac_24khz": "d73ad176a12188fcf4f360ba3bf2c2fbbe8f58ec",
+       "PalabraAI/redimnet2": "c5bbe0b76e37df698c403f8844e41304ceab6307",  # GitHub, VoXtream3's speaker encoder
        "openai/whisper-large-v3-turbo": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"}
 EXAM = ["moss", "zonos3", "indic_mio", "pocket_hindi", "maya2"]
+CPU_TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cpu"
 TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cu128"
 PIP = {"moss": "torch==2.9.1 torchaudio==2.9.1 torchcodec==0.8.1 --extra-index-url https://download.pytorch.org/whl/cu128 transformers==5.0.0 "
                "accelerate soundfile librosa==0.11.0 einops==0.8.1 numpy==2.1.0 scipy==1.16.2 tiktoken==0.12.0 orjson==3.11.4 psutil",
@@ -42,7 +50,11 @@ PIP = {"moss": "torch==2.9.1 torchaudio==2.9.1 torchcodec==0.8.1 --extra-index-u
        "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts@796abfa0037a4172e9334566b3cfbf6df8eec240",
        "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native@c6b376868e268551d065c4206193e96257bef4a1",
        "libra": f"{TORCH} git+https://github.com/ekambrar100/Libra-TTS@b5db690a9158d5e83e5f61b359682842f382c0d5 safetensors",
-       "audio8": f"{TORCH} transformers==4.57.3 accelerate soundfile safetensors"}
+       "audio8": f"{TORCH} transformers==4.57.3 accelerate soundfile safetensors",
+       "voxtream3": f"{CPU_TORCH} voxtream==0.3.0",
+       "supertonic": "supertonic==1.3.1",
+       "kitten": f"{CPU_TORCH} kittenml==0.9.9",
+       "svara": f"{TORCH} transformers==4.57.3 accelerate snac==1.2.1 soundfile"}
 
 
 def snap(repo: str) -> str:
@@ -177,6 +189,67 @@ def audio8():
             wav, n = model.decode_audio(out.codes)
         return wav[0, :int(n[0])].float().cpu().numpy(), model.config.codec_sample_rate
     return f
+
+
+def voxtream3():
+    import numpy as np
+    import torch
+    from voxtream.generator import SpeechGenerator, SpeechGeneratorConfig
+    from voxtream.resources import find_file
+
+    hub_load = torch.hub.load  # a commit instead of the "main" branch; torch only checks branch and tag names
+    torch.hub.load = lambda repo, *a, **k: hub_load(repo, *a, **k, skip_validation=True)
+    cfg = json.loads(Path(find_file("configs/generator.json")).read_text())
+    cfg.update(model_repo=snap("herimor/voxtream3"), spk_enc_repo=f"PalabraAI/redimnet2:{REV['PalabraAI/redimnet2']}")
+    config = SpeechGeneratorConfig(**cfg)
+    tts = SpeechGenerator(config, json.loads(Path(find_file("configs/speaking_rate.json")).read_text()))
+    return lambda text, ref: (np.concatenate([a for a, _ in tts.generate_stream(prompt_audio_path=Path(ref), text=text, language="hi")]), config.mimi_sr)
+
+
+def supertonic():
+    from supertonic import TTS
+
+    tts = TTS(model="supertonic-3", model_dir=snap("Supertone/supertonic-3"), auto_download=False)
+    styles = [tts.get_voice_style(voice_name=v) for v in ("F1", "M1", "F2", "M2", "F3", "M3", "F4", "M4", "F5", "M5")]
+    n = iter(range(10**6))
+    return lambda text, ref: (tts.synthesize(text, voice_style=styles[next(n) % len(styles)], lang="hi")[0].squeeze(), tts.sample_rate)
+
+
+def kitten():
+    from kittenml import KittenTTS
+
+    tts, n = KittenTTS(snap("KittenML/kitten-tts-2-mini")), iter(range(10**6))
+    return lambda text, ref: (tts.generate(text, voice=("Priya", "Arjun", "Ananya", "Vikram")[next(n) % 4], language="hi"), 24000)
+
+
+def svara():
+    import torch
+    from snac import SNAC
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    r = snap("kenpath/svara-tts-v1")
+    tok = AutoTokenizer.from_pretrained(r)
+    model = AutoModelForCausalLM.from_pretrained(r, dtype=torch.float16).to("cuda").eval()
+    snac, n = SNAC.from_pretrained(snap("hubertsiuzdak/snac_24khz")).eval().cuda(), iter(range(10**6))
+
+    def f(text, ref):  # prompt and sampling as in github.com/Kenpath/svara-tts-inference
+        words = tok(f"Hindi ({('Female', 'Male')[next(n) % 2]}): {text}", add_special_tokens=False).input_ids
+        ids = torch.tensor([[128000, 128259, 156939, *words, 128260, 128009, 128261, 128257]], device="cuda")
+        out = model.generate(ids, attention_mask=torch.ones_like(ids), max_new_tokens=2048, do_sample=True, temperature=0.75, top_p=0.9, top_k=40,
+                             repetition_penalty=1.1, eos_token_id=128258, pad_token_id=128263)[0][ids.shape[1]:]
+        with torch.inference_mode():
+            return snac.decode(snac_layers(out[(out >= 128266) & (out < 128266 + 7 * 4096)])).float().cpu().numpy().squeeze(), 24000
+    return f
+
+
+def snac_layers(tokens):
+    """Seven tokens a frame, each position with its own offset of 4096 -> SNAC's three code layers."""
+    import torch
+
+    c = tokens[:len(tokens) // 7 * 7].reshape(-1, 7) - 128266 - 4096 * torch.arange(7, device=tokens.device)
+    if len(c) == 0 or c.min() < 0 or c.max() >= 4096:
+        raise ValueError("speech tokens out of order")
+    return [c[:, 0][None], c[:, [1, 4]].reshape(1, -1), c[:, [2, 3, 5, 6]].reshape(1, -1)]
 
 
 def worker(tool: str) -> None:

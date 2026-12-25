@@ -23,6 +23,7 @@ IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
 MAX_CER = 0.5
 TRAIN = False
 SPLIT, SOURCE, PREFIX = ("train", "zigard_gen", "f48") if TRAIN else ("exam", "exam", "exam")
+PRESET_VOICES = {"libra": 8, "supertonic": 10, "kitten": 4, "svara": 2}
 ASR, ASR_REV = "openai/whisper-large-v3-turbo", "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
 ENCODERS = {"300m": ("facebook/wav2vec2-xls-r-300m", (25, 2048)), "1b": ("facebook/wav2vec2-xls-r-1b", (49, 2560))}
 if TRAIN:
@@ -45,14 +46,14 @@ def cer(ref: str, hyp: str) -> float:
 
 
 def exam_rows() -> pd.DataFrame:
-    """One row per clip; Libra speaks with eight preset voices in turn, the other tools clone the job's speaker."""
+    """One row per clip; tools in PRESET_VOICES speak with that many voices in turn, the others clone the job's speaker."""
     rows = []
     for jobs in sorted(IN.rglob("jobs.csv")):
         j = pd.read_csv(jobs, dtype={"speaker": str})
         for wav in sorted(jobs.parent.glob("exam/*/*.wav")):
             r = j.iloc[int(wav.stem)]
             rows.append(dict(path=f"{PREFIX}/{wav.parent.name}/{wav.name}", file=str(wav), label=1,
-                             speaker=f"libra/{int(wav.stem) % 8}" if wav.parent.name == "libra" else r.speaker, language="hi",
+                             speaker=f"{wav.parent.name}/{int(wav.stem) % PRESET_VOICES[wav.parent.name]}" if wav.parent.name in PRESET_VOICES else r.speaker, language="hi",
                              system=wav.parent.name, split=SPLIT, source=SOURCE, text=r.text))
     df = pd.DataFrame(rows)
     assert df.path.is_unique, "a tool appears in two outputs"

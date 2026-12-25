@@ -5,6 +5,7 @@ import types
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 
 
@@ -34,7 +35,7 @@ def test_exam_downloads_are_locked_to_exact_versions():
     code = (Path(__file__).parents[1] / "scripts/kaggle/exam_gen.py").read_text()
     gits = re.findall(r"git\+https://\S+", code)
     assert len(gits) == 5 and all(re.search(r"@[0-9a-f]{40}", g) for g in gits)
-    repos = set(re.findall(r'"((?:OpenMOSS-Team|Zyphra|SPRINGLab|Aratako|saryps-labs|maya-research|kyutai|speechbrain)/[^"]+)"', code))
+    repos = set(re.findall(r'"((?:OpenMOSS-Team|Zyphra|SPRINGLab|Aratako|saryps-labs|maya-research|kyutai|speechbrain|herimor|Supertone|KittenML|kenpath|hubertsiuzdak)/[^"]+)"', code))
     pinned = dict(re.findall(r'"([^"]+/[^"]+)": "([0-9a-f]{40})"', code))
     assert repos <= set(pinned)
 
@@ -160,3 +161,13 @@ def test_f48_test_scores_only_the_nine_new_heads(tmp_path, monkeypatch):
     assert [c[c.index("--run-name") + 1] for c in score] == [f"f48-test-seed{i}" for i in range(9)]
     assert all("f48-new-seed" in c[c.index("--head") + 1] for c in score)
     assert all(c[c.index("--splits") + 1:c.index("--presets")] == ["test", "test_unseen"] for c in score)
+
+
+def test_svara_tokens_become_three_snac_layers():
+    torch = pytest.importorskip("torch")
+    eg = _load("exam_gen")
+    frames = torch.arange(14).reshape(2, 7) + 128266 + 4096 * torch.arange(7)
+    a, b, c = eg.snac_layers(torch.cat([frames.flatten(), torch.tensor([128266])]))  # a cut-off third frame is dropped
+    assert a.tolist() == [[0, 7]] and b.tolist() == [[1, 4, 8, 11]] and c.tolist() == [[2, 3, 5, 6, 9, 10, 12, 13]]
+    with pytest.raises(ValueError):
+        eg.snac_layers(frames.flatten().flip(0))

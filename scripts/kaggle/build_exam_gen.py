@@ -3,6 +3,7 @@
     uv run python scripts/kaggle/build_exam_gen.py --limit 3     # trial; --limit 0 = all 200 jobs per tool
     uv run python scripts/kaggle/build_exam_gen.py --name f45-gen-a --tools maya2 indic_mio pocket_hindi
     uv run python scripts/kaggle/build_exam_gen.py --name f48-gen --tools libra audio8 --train --n 500 --limit 3
+    uv run python scripts/kaggle/build_exam_gen.py --name f49-gen-cpu --tools voxtream3 supertonic kitten --cpu --limit 3
 """
 
 from __future__ import annotations
@@ -36,7 +37,9 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--name", default="f45-gen")
-    ap.add_argument("--tools", nargs="*", default=[], choices=["moss", "zonos3", "indic_mio", "pocket_hindi", "maya2", "libra", "audio8"])
+    ap.add_argument("--tools", nargs="*", default=[], choices=["moss", "zonos3", "indic_mio", "pocket_hindi", "maya2", "libra", "audio8",
+                                                                "voxtream3", "supertonic", "kitten", "svara"])
+    ap.add_argument("--cpu", action="store_true", help="F49: a kernel without a GPU, for tools that run on a CPU")
     ap.add_argument("--train", action="store_true", help="F48: training clips (train references and shorter train texts)")
     a = ap.parse_args()
     out, slug = REPO / f"build/kaggle-xlsr1b/kernel-{a.name}", f"zigard-{a.name}"
@@ -51,9 +54,9 @@ def main() -> None:
         "\nONLY = []  #", f"\nONLY = {a.tools}  #").replace('\nSPLIT = "test"  #', f'\nSPLIT = "{"train" if a.train else "test"}"  #').replace("\nJOBS = []\n", f"\nJOBS = json.loads({json.dumps(json.dumps(jobs))})\n"))
     (out / "kernel-metadata.json").write_text(json.dumps(
         {"id": f"{USER}/{slug}", "title": slug, "code_file": f"{slug}.py", "language": "python",
-         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
+         "kernel_type": "script", "is_private": True, "enable_gpu": not a.cpu, "enable_tpu": False, "enable_internet": True,
          "dataset_sources": [f"{USER}/zigard-aasist-bundle"] + [f"{USER}/zigard-aasist-clips-{i:02d}" for i in range(4)],
-         "competition_sources": [], "kernel_sources": [], "machine_shape": "NvidiaTeslaT4"}, indent=1))
+         "competition_sources": [], "kernel_sources": [], **({} if a.cpu else {"machine_shape": "NvidiaTeslaT4"})}, indent=1))
     print(f"{len(jobs)} jobs, {len({j['speaker'] for j in jobs})} speakers, limit {a.limit}, tools {a.tools or "all"} -> {out}")
 
 
