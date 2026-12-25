@@ -5,6 +5,8 @@ PART "a", "b", "c" (set by build_xlsr1b_bundle.py): three of the nine seeds each
   Trains Zigard 2.2 Open's recipe with SWA (epochs 8-19) and scores test and test_unseen.
 PART "practice": scores the practice exam with the nine 1B heads and with the three heads of Zigard 2.2 Open.
   Inputs: outputs of the three training kernels, zigard-f46-practice (1B) and zigard-f44-features (300M), and the bundle.
+PART "exam" (F45): the same twelve heads on the final exam: its fakes (zigard-f45-features) and the real test_unseen clips
+  (zigard-xlsr1b-eval, zigard-xlsr300m-eval), all as split "exam". Also writes exam_manifest.csv for bootstrap_ci.py.
 Averages (average_runs.py) and intervals (bootstrap_ci.py) are made afterwards from the small scores.csv files.
 """
 
@@ -22,6 +24,16 @@ LARGE, SMALL = "facebook/wav2vec2-xls-r-1b", "facebook/wav2vec2-xls-r-300m"
 def practice_manifest(manifest: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
     """hindi_v5 plus the clips a feature kernel encoded under splits or paths of its own (practice exam, copies)."""
     return pd.concat([manifest, rows.assign(language="hi")[list(manifest.columns)]], ignore_index=True)
+
+
+def exam_reals(src: Path, dst: Path) -> Path:
+    """A view of a feature output holding only its real test_unseen clips, renamed to split "exam"."""
+    dst.mkdir(parents=True)
+    rows = pd.read_csv(src / "rows.csv", dtype=str, keep_default_na=False)
+    rows[(rows.split == "test_unseen") & (rows.label == "0")].assign(split="exam").to_csv(dst / "rows.csv", index=False)
+    for f in [*src.glob("k_*.npy"), *src.glob("feats_*.npy")]:
+        (dst / f.name).symlink_to(f)
+    return dst
 
 
 def main() -> None:
@@ -48,8 +60,25 @@ def main() -> None:
     heads = sorted({p.parent for p in IN.rglob("head.pt") if "f46-large-seed" in p.parent.name}, key=lambda p: p.name)
     if len(heads) != 9:
         sys.exit(f"need nine 1B heads, found {[h.name for h in heads]}")
+    small_heads = [(r / f"mac_seed{i}", f"seed{i}", "f46-v2c2") for i in range(3)]
+    if PART == "exam":
+        for tag, enc_dir, encoder, members in [("xlsr1b-eval", "1b", LARGE, [(h, h.name[-5:], "f45-large") for h in heads]),
+                                               ("xlsr300m-eval", "300m", SMALL, [(h, s, "f45-v2c2") for h, s, _ in small_heads])]:
+            fakes = [d for d in feature_dirs("f45-features") if d.name == enc_dir]
+            reals = feature_dirs(tag)
+            if len(fakes) != 1 or len(reals) != 1:
+                sys.exit(f"need the zigard-f45-features and zigard-{tag} outputs, found {fakes} {reals}")
+            real_dir = exam_reals(reals[0], Path("/tmp") / f"reals_{enc_dir}")
+            rows = pd.concat([pd.read_csv(d / "rows.csv", dtype=str, keep_default_na=False) for d in (fakes[0], real_dir)])
+            m = OUT / "exam_manifest.csv"
+            practice_manifest(pd.read_csv(r / MANIFEST, dtype=str, keep_default_na=False).iloc[:0], rows).to_csv(m, index=False)
+            store([fakes[0], real_dir], m, Path("/tmp") / f"exam_{enc_dir}", encoder)
+            for head, seed, name in members:
+                sh([sys.executable, "scripts/score_cached.py", "--head", head, "--manifest", m, "--features", Path("/tmp") / f"exam_{enc_dir}",
+                    "--splits", "exam", "--presets", *PRESETS, "--run-name", f"{name}-exam-{seed}", "--runs-dir", OUT / "runs"], r)
+        return
     jobs = [("f46-practice", LARGE, [(h, h.name[-5:], "f46-large") for h in heads]),
-            ("f44-features", SMALL, [(r / f"mac_seed{i}", f"seed{i}", "f46-v2c2") for i in range(3)])]
+            ("f44-features", SMALL, small_heads)]
     for tag, encoder, members in jobs:
         srcs = feature_dirs(tag)
         if len(srcs) != 1:

@@ -4,9 +4,16 @@ from pathlib import Path
 
 import pandas as pd
 
-spec = importlib.util.spec_from_file_location("build_exam_gen", Path(__file__).parents[1] / "scripts/kaggle/build_exam_gen.py")
-be = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(be)
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).parents[1] / f"scripts/kaggle/{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+be, ef, lt = _load("build_exam_gen"), _load("exam_features"), _load("large_train")
 
 
 def test_exam_jobs_use_only_real_test_voices_and_test_texts_once_each():
@@ -28,3 +35,17 @@ def test_exam_downloads_are_locked_to_exact_versions():
     repos = set(re.findall(r'"((?:OpenMOSS-Team|Zyphra|SPRINGLab|Aratako|saryps-labs|maya-research|kyutai|speechbrain)/[^"]+)"', code))
     pinned = dict(re.findall(r'"([^"]+/[^"]+)": "([0-9a-f]{40})"', code))
     assert repos <= set(pinned)
+
+
+def test_character_error_rate_ignores_punctuation_and_spaces():
+    assert ef.cer("नमस्ते, आप कैसे हैं?", "नमस्ते आप कैसे हैं") == 0
+    assert ef.cer("abcd", "abxd") == 0.25 and ef.cer("abcd", "") == 1
+
+
+def test_exam_reals_are_only_the_real_test_unseen_clips(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "k_clean.npy").write_bytes(b"x")
+    pd.DataFrame({"path": ["a", "b", "c"], "split": ["test_unseen", "test_unseen", "test"], "label": [0, 1, 0], "k": [1, 2, 1]}).to_csv(src / "rows.csv", index=False)
+    d = lt.exam_reals(src, tmp_path / "dst")
+    assert pd.read_csv(d / "rows.csv").values.tolist() == [["a", "exam", 0, 1]] and (d / "k_clean.npy").read_bytes() == b"x"

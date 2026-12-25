@@ -19,7 +19,7 @@ Mimi was used only in F44's rejected copies, not in Zigard 2.2 Open or the large
 The real clips of `test_unseen`. They have been used before, so only the fake side is new.
 
 ## Checks before scoring
-A clip is kept if it is at least 4 s after trimming and not silent. Whisper transcripts are compared with the text to catch tools that did not speak Hindi. A tool is dropped only for failing to run or failing these checks, decided before any score is seen, and that is reported.
+A clip is kept if it is at least 4 s after trimming and not silent. Whisper transcripts are compared with the text to catch tools that did not speak Hindi. A tool is dropped only for failing to run or failing these checks, decided before any score is seen, and that is reported. Fixed before the check ran: a tool is dropped if its median Whisper (large-v3-turbo) character error rate is 0.5 or more; single clips are not dropped for their transcript.
 
 ## Rule (written before any clip exists)
 Larger model vs Zigard 2.2 Open, all tools pooled, paired speaker-cluster bootstrap. It passes if its EER is lower in at least two of the three conditions (clean, G.711, Opus) and no condition has its 95 % CI wholly above 0. EER per tool is reported too, whatever it shows.

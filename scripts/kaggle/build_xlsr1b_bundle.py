@@ -166,6 +166,9 @@ def main() -> None:
             ("f46-practice", practice, True, True, AUDIO + [BUNDLE], []),
             ("f46-practice-score", large.replace('\nPART = "a"\n', '\nPART = "practice"\n'), False, False, [BUNDLE],
              ["f46-train-a", "f46-train-b", "f46-train-c", "f46-practice", "f44-features"]),
+            ("f45-features", (REPO / "scripts/kaggle/exam_features.py").read_text(), True, True, [BUNDLE], ["f45-gen-a", "f45-gen-b"]),
+            ("f45-score", large.replace('\nPART = "a"\n', '\nPART = "exam"\n'), False, False, [BUNDLE],
+             ["f46-train-a", "f46-train-b", "f46-train-c", "f45-features", "xlsr1b-eval", "xlsr300m-eval"]),
             ("f46-speed", speed.replace("\nLARGE = False\n", "\nLARGE = True\n"), False, True, AUDIO + [BUNDLE], ["xlsr1b-train"])]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)
