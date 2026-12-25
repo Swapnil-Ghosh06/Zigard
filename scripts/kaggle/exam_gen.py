@@ -16,6 +16,7 @@ from pathlib import Path
 from queue import Queue
 
 LIMIT = 3
+ONLY = []  # some tools only; empty = all five
 JOBS = []
 OUT, REFS = Path("/kaggle/working"), Path("/tmp/refs")
 # every download is locked to one version: the exam can be repeated, and a later change upstream cannot run here
@@ -43,8 +44,15 @@ def snap(repo: str) -> str:
 
 
 def moss():
+    import soundfile as sf
     import torch
+    import torchaudio
     from transformers import AutoModel, AutoProcessor
+
+    def load(path, **_):  # torchaudio 2.9 needs FFmpeg libraries Kaggle lacks; the references are plain WAV files
+        x, sr = sf.read(path, dtype="float32", always_2d=True)
+        return torch.from_numpy(x.T), sr
+    torchaudio.load = load
 
     r = "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
     proc = AutoProcessor.from_pretrained(snap(r), trust_remote_code=True, codec_path=snap("OpenMOSS-Team/MOSS-Audio-Tokenizer-v2"),
@@ -65,9 +73,12 @@ def zonos3():
     import torch
     from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration
     from transformers.audio_utils import load_audio
+    from transformers.modeling_utils import PreTrainedModel
     from transformers.processing_utils import ProcessorMixin
 
     ProcessorMixin.__repr__ = lambda self: type(self).__name__  # its log line copies the audio tokenizer and fills a T4
+    # plain PyTorch layers instead of extra compiled code from the Hub, whose publisher could not be verified
+    PreTrainedModel.set_use_kernels = lambda self, *a, **k: None
     r = "Zyphra/ZONOS3-Mini"
     proc = AutoProcessor.from_pretrained(r, revision=REV[r], device_map="cuda")
     model = Zonos3MiniForConditionalGeneration.from_pretrained(r, revision=REV[r], device_map="cuda")
@@ -199,7 +210,7 @@ def main() -> None:
     for g in range(2):
         gpus.put(g)
     with ThreadPoolExecutor(2) as ex:
-        res = list(ex.map(lambda t: run_tool(t, gpus), PIP))
+        res = list(ex.map(lambda t: run_tool(t, gpus), ONLY or PIP))
     (OUT / "summary.json").write_text(json.dumps(res, indent=1))
     print("SUMMARY", res, flush=True)
 

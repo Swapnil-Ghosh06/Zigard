@@ -1,6 +1,7 @@
-"""Write the private Kaggle kernel zigard-f45-gen: exam_gen.py with its jobs (reference clip, speaker, text) written in.
+"""Write the private Kaggle kernel zigard-f45-gen (or --name): exam_gen.py with its jobs (reference clip, speaker, text) written in.
 
     uv run python scripts/kaggle/build_exam_gen.py --limit 3     # trial; --limit 0 = all 200 jobs per tool
+    uv run python scripts/kaggle/build_exam_gen.py --name f45-gen-a --tools maya2 indic_mio pocket_hindi
 """
 
 from __future__ import annotations
@@ -33,21 +34,24 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--out", type=Path, default=REPO / "build/kaggle-xlsr1b/kernel-f45-gen")
+    ap.add_argument("--name", default="f45-gen")
+    ap.add_argument("--tools", nargs="*", default=[], choices=["moss", "zonos3", "indic_mio", "pocket_hindi", "maya2"])
     a = ap.parse_args()
+    out, slug = REPO / f"build/kaggle-xlsr1b/kernel-{a.name}", f"zigard-{a.name}"
     jobs = pick_jobs(read_manifest(REPO / "data/manifests/hindi_v5.csv"),
                      pd.read_csv(REPO / "data/manifests/texts_hi.csv", keep_default_na=False), a.n)
     code = (REPO / "scripts/kaggle/exam_gen.py").read_text()
-    assert "\nLIMIT = 3\nJOBS = []\n" in code
-    a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "zigard-f45-gen.py").write_text(code.replace(
-        "\nLIMIT = 3\nJOBS = []\n", f"\nLIMIT = {a.limit}\nJOBS = json.loads({json.dumps(json.dumps(jobs))})\n"))
-    (a.out / "kernel-metadata.json").write_text(json.dumps(
-        {"id": f"{USER}/zigard-f45-gen", "title": "zigard-f45-gen", "code_file": "zigard-f45-gen.py", "language": "python",
+    for line in ["\nLIMIT = 3\n", "\nONLY = []  #", "\nJOBS = []\n"]:
+        assert code.count(line) == 1, line
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{slug}.py").write_text(code.replace("\nLIMIT = 3\n", f"\nLIMIT = {a.limit}\n").replace(
+        "\nONLY = []  #", f"\nONLY = {a.tools}  #").replace("\nJOBS = []\n", f"\nJOBS = json.loads({json.dumps(json.dumps(jobs))})\n"))
+    (out / "kernel-metadata.json").write_text(json.dumps(
+        {"id": f"{USER}/{slug}", "title": slug, "code_file": f"{slug}.py", "language": "python",
          "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
          "dataset_sources": [f"{USER}/zigard-aasist-bundle"] + [f"{USER}/zigard-aasist-clips-{i:02d}" for i in range(4)],
          "competition_sources": [], "kernel_sources": [], "machine_shape": "NvidiaTeslaT4"}, indent=1))
-    print(f"{len(jobs)} jobs, {len({j['speaker'] for j in jobs})} speakers, limit {a.limit} -> {a.out}")
+    print(f"{len(jobs)} jobs, {len({j['speaker'] for j in jobs})} speakers, limit {a.limit}, tools {a.tools or "all"} -> {out}")
 
 
 if __name__ == "__main__":
