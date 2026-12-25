@@ -173,6 +173,7 @@ def main() -> None:
              ["f46-train-a", "f46-train-b", "f46-train-c", "f45-features", "xlsr1b-eval", "xlsr300m-eval"]),
             ("v2c2l-pack", large.replace('\nPART = "a"\n', '\nPART = "pack"\n'), False, False, [BUNDLE],
              ["f46-train-a", "f46-train-b", "f46-train-c", "xlsr1b-fit", "xlsr1b-eval"]),
+            ("v2c2l-check", (REPO / "scripts/kaggle/release_check.py").read_text(), False, True, AUDIO + [BUNDLE], ["v2c2l-pack"]),
             ("f46-speed", speed.replace("\nLARGE = False\n", "\nLARGE = True\n"), False, True, AUDIO + [BUNDLE], ["xlsr1b-train"])]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)

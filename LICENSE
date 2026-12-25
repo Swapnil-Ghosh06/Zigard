@@ -12,7 +12,7 @@ Requests for permission: https://github.com/Swapnil-Ghosh06/Zigard/issues
 What is allowed without asking:
 - Viewing the code on GitHub. As GitHub's Terms of Service require for public repositories, GitHub
   users may also view and fork this repository on GitHub itself; that grants no other right.
-- Downloading the Zigard 2 Open, Zigard 2.1 Open and Zigard 2.2 Open model files from this repository's GitHub releases and running them
+- Downloading the Zigard 2 Open, Zigard 2.1 Open, Zigard 2.2 Open and Zigard 2.2 Open Large model files from this repository's GitHub releases and running them
   with this repository's code on your own computer, for personal, non-commercial testing only.
 - Using a public Zigard demo, if one is published, for personal, non-commercial testing.
 
@@ -32,9 +32,10 @@ Third-party components
 Zigard builds on work by others. Those parts keep their own licences and notices, and this licence does
 not change, replace or restrict them:
 
-- facebook/wav2vec2-xls-r-300m (Facebook AI; Arun Babu et al., https://arxiv.org/abs/2111.09296),
-  Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Used frozen and downloaded from
-  https://huggingface.co/facebook/wav2vec2-xls-r-300m; it is not redistributed in this repository.
+- facebook/wav2vec2-xls-r-300m and facebook/wav2vec2-xls-r-1b (Facebook AI; Arun Babu et al.,
+  https://arxiv.org/abs/2111.09296), Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0.
+  Used frozen and downloaded from https://huggingface.co/facebook/wav2vec2-xls-r-300m and
+  https://huggingface.co/facebook/wav2vec2-xls-r-1b; they are not redistributed in this repository.
 - Public speech datasets (for example Kathbath, FLEURS, IndicVoices, Lahaja, Svarah, IndicSynth, MLAAD)
   and voice-generation tools (for example Indic Parler-TTS, Chatterbox Multilingual, OpenVoice V2),
   each under its own licence (CC BY 4.0, CC BY-NC 4.0, CC0, Apache-2.0, MIT and others). No audio is

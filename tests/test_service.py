@@ -100,7 +100,7 @@ def test_models_use_product_display_names():
     client, _ = _client()
     labels = {m["id"]: m["label"] for m in client.get("/models").json()["models"]}
     assert labels == {"v2": "Zigard 2", "v1": "Zigard 1", "v2c": "Zigard 2 Open", "v2c1": "Zigard 2.1 Open",
-                      "v2c2": "Zigard 2.2 Open"}
+                      "v2c2": "Zigard 2.2 Open", "v2c2l": "Zigard 2.2 Open Large"}
 
 
 def test_analyze_returns_summary_and_keeps_file_extension():
