@@ -140,3 +140,23 @@ def test_f48_training_adds_the_new_clips_and_never_scores_the_test_sets(tmp_path
     assert [c[c.index("--run-name") + 1] for c in train] == ["f48-new-seed3", "f48-new-seed4", "f48-new-seed5"]
     assert all(c[c.index("--score-splits") + 1:c.index("--run-name")] == ["practice"] for c in train)
     assert not any("eval" in a for a in calls[0])
+
+
+def test_f48_test_scores_only_the_nine_new_heads(tmp_path, monkeypatch):
+    inp = tmp_path / "in"
+    (inp / "xlsr1b-bundle").mkdir(parents=True)
+    (inp / "xlsr1b-bundle/distill_train.py").touch()
+    for name in ("f48-new", "f46-large"):
+        for i in range(9):
+            (inp / f"2026-01-01-{name}-seed{i}").mkdir()
+            (inp / f"2026-01-01-{name}-seed{i}/head.pt").touch()
+    calls = []
+    monkeypatch.setitem(sys.modules, "distill_train", types.SimpleNamespace(
+        MANIFEST="m.csv", PRESETS=["clean"], repo=lambda: tmp_path, sh=lambda cmd, cwd: calls.append(list(map(str, cmd))), feature_dirs=lambda tag: [inp / tag]))
+    for k, v in dict(IN=inp, OUT=tmp_path, PART="f48-test").items():
+        monkeypatch.setattr(lt, k, v)
+    lt.main()
+    score = calls[1:]
+    assert [c[c.index("--run-name") + 1] for c in score] == [f"f48-test-seed{i}" for i in range(9)]
+    assert all("f48-new-seed" in c[c.index("--head") + 1] for c in score)
+    assert all(c[c.index("--splits") + 1:c.index("--presets")] == ["test", "test_unseen"] for c in score)

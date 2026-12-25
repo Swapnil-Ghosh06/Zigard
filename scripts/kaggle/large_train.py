@@ -8,6 +8,8 @@ PART "practice": scores the practice exam with the nine 1B heads and with the th
   Inputs: outputs of the three training kernels, zigard-f46-practice (1B) and zigard-f44-features (300M), and the bundle.
 PART "exam" (F45): the same twelve heads on the final exam: its fakes (zigard-f45-features) and the real test_unseen clips
   (zigard-xlsr1b-eval, zigard-xlsr300m-eval), all as split "exam". Also writes exam_manifest.csv for bootstrap_ci.py.
+PART "f48-test": the nine F48 heads on test and test_unseen, once, after the practice rule passed.
+  Inputs: the three F48 training kernels, zigard-xlsr1b-eval, and the bundle.
 PART "pack": the nine heads as one release candidate (build_ensemble.py), calibrated on the validation reals (G.711), like
   Zigard 2.2 Open. Inputs: the three training kernels, zigard-xlsr1b-fit and -eval, and the bundle.
 Averages (average_runs.py) and intervals (bootstrap_ci.py) are made afterwards from the small scores.csv files.
@@ -70,9 +72,20 @@ def main() -> None:
                 "--presets", *PRESETS, "--score-splits", *(["practice"] if NEW else ["test", "test_unseen"]),
                 "--run-name", f"{'f48-new' if NEW else 'f46-large'}-seed{s}", "--runs-dir", OUT / "runs"], r)
         return
-    heads = sorted({p.parent for p in IN.rglob("head.pt") if "f46-large-seed" in p.parent.name}, key=lambda p: p.name)
+    member = "f48-new-seed" if PART == "f48-test" else "f46-large-seed"
+    heads = sorted({p.parent for p in IN.rglob("head.pt") if member in p.parent.name}, key=lambda p: p.name)
     if len(heads) != 9:
         sys.exit(f"need nine 1B heads, found {[h.name for h in heads]}")
+    if PART == "f48-test":
+        srcs = feature_dirs("xlsr1b-eval")
+        if len(srcs) != 1:
+            sys.exit(f"need one zigard-xlsr1b-eval output, found {srcs}")
+        store(srcs, MANIFEST, Path("/tmp/large"), LARGE)
+        for h in heads:
+            sh([sys.executable, "scripts/score_cached.py", "--head", h, "--manifest", MANIFEST, "--features", "/tmp/large",
+                "--splits", "test", "test_unseen", "--presets", *PRESETS, "--run-name", f"f48-test-{h.name[-5:]}",
+                "--runs-dir", OUT / "runs"], r)
+        return
     if PART == "pack":
         srcs = feature_dirs("xlsr1b-fit") + feature_dirs("xlsr1b-eval")
         if len(srcs) != 2:
