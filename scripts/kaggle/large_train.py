@@ -46,7 +46,7 @@ def main() -> None:
             "--manifest", manifest, "--out", out, "--encoder", encoder], r)
 
     r = repo()
-    if PART != "practice":
+    if PART in SEEDS:
         srcs = feature_dirs("xlsr1b-fit") + feature_dirs("xlsr1b-eval")
         if len(srcs) != 2:
             sys.exit(f"need the zigard-xlsr1b-fit and -eval outputs, found {srcs}")

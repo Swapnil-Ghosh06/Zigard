@@ -1,5 +1,7 @@
 import importlib.util
 import re
+import sys
+import types
 from pathlib import Path
 
 import pandas as pd
@@ -49,3 +51,32 @@ def test_exam_reals_are_only_the_real_test_unseen_clips(tmp_path):
     pd.DataFrame({"path": ["a", "b", "c"], "split": ["test_unseen", "test_unseen", "test"], "label": [0, 1, 0], "k": [1, 2, 1]}).to_csv(src / "rows.csv", index=False)
     d = lt.exam_reals(src, tmp_path / "dst")
     assert pd.read_csv(d / "rows.csv").values.tolist() == [["a", "exam", 0, 1]] and (d / "k_clean.npy").read_bytes() == b"x"
+
+
+def test_exam_part_scores_twelve_heads_and_trains_nothing(tmp_path, monkeypatch):
+    inp, out, repo, bundle = (tmp_path / d for d in ("in", "out", "repo", "in/xlsr1b-bundle"))
+    for d in (inp, out, repo, bundle):
+        d.mkdir(parents=True, exist_ok=True)
+    (bundle / "distill_train.py").touch()
+    cols = ["path", "label", "speaker", "language", "system", "split", "source"]
+    pd.DataFrame(columns=cols).to_csv(repo / "m.csv", index=False)
+    for i in range(9):
+        (inp / f"runs/f46-large-seed{i}").mkdir(parents=True)
+        (inp / f"runs/f46-large-seed{i}/head.pt").touch()
+    for d, row in [("f45-features/1b", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]), ("f45-features/300m", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]),
+                   ("xlsr1b-eval", ["r", 0, "s", "hi", "bonafide", "test_unseen", "x", 0]), ("xlsr300m-eval", ["r", 0, "s", "hi", "bonafide", "test_unseen", "x", 0])]:
+        (inp / d).mkdir(parents=True)
+        pd.DataFrame([row], columns=[*cols, "k"]).to_csv(inp / d / "rows.csv", index=False)
+    calls = []
+    stub = types.SimpleNamespace(MANIFEST="m.csv", PRESETS=["clean"], repo=lambda: repo, sh=lambda cmd, cwd: calls.append(list(map(str, cmd))),
+                                 feature_dirs=lambda tag: sorted(p.parent for p in inp.rglob("rows.csv") if tag in str(p.relative_to(inp))))
+    monkeypatch.setitem(sys.modules, "distill_train", stub)
+    monkeypatch.setattr(lt, "IN", inp)
+    monkeypatch.setattr(lt, "OUT", out)
+    monkeypatch.setattr(lt, "PART", "exam")
+    monkeypatch.setattr(lt, "exam_reals", lambda s, d, real=lt.exam_reals: real(s, tmp_path / d.name))
+    lt.main()
+    names = [c[c.index("--run-name") + 1] for c in calls if "scripts/score_cached.py" in c]
+    assert names == [f"f45-large-exam-seed{i}" for i in range(9)] + [f"f45-v2c2-exam-seed{i}" for i in range(3)]
+    assert not any("scripts/train_head.py" in c for c in calls)
+    assert pd.read_csv(out / "exam_manifest.csv").split.tolist() == ["exam", "exam"]
