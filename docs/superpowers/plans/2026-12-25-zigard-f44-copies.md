@@ -25,3 +25,20 @@ Real train clips (400 each from Kathbath, FLEURS, IndicVoices) passed through SN
 
 ## Where it runs
 Kaggle only, private: `zigard-f44-features` (GPU) then `zigard-f44-train` (CPU). Code: `scripts/kaggle/copies_features.py`, `scripts/kaggle/copies_train.py`.
+
+## Result (2026-12-25): no arm passes, 2.2 Open stays
+Practice exam, 9-seed averages, EER % (clean / G.711 / Opus); change vs `base` in points with the paired 95 % CI:
+
+| Arm | Clean | G.711 | Opus | Seeds below the `base` seed mean | Passes |
+|---|---|---|---|---|---|
+| `base` | 4.96 | 7.00 | 7.09 | | |
+| `copies` | 8.47 (+3.51 [+1.68, +5.39]) | 10.65 (+3.65 [+1.36, +6.23]) | 10.17 (+3.09 [+1.01, +6.39]) | 0 of 9 | no |
+| `codecs` | 4.89 (-0.07 [-1.01, +0.46]) | 6.55 (-0.46 [-1.31, +0.26]) | 6.68 (-0.41 [-1.40, +0.84]) | 5 of 9 | no |
+| `vocoders` | 9.29 (+4.33 [+1.87, +6.70]) | 10.61 (+3.60 [+1.37, +6.47]) | 10.17 (+3.09 [+1.00, +6.78]) | 0 of 9 | no |
+
+Voxtral alone: `base` 9.78 / 16.33 / 16.88, `copies` 19.86 / 32.19 / 29.47, `codecs` 9.10 / 14.23 / 15.04, `vocoders` 21.97 / 31.10 / 28.96. Veena alone is at most 0.33 % in every arm. The other tools stay at or below 1.2 % in every arm.
+
+- `codecs` is lower than `base` in all three conditions, but every CI crosses 0 and only 5 of 9 seeds are better: no evidence of a real gain.
+- Both arms with vocoder copies are clearly worse. `codecs` has the same sham copies and is not worse, so the sham alone does not explain it. Why vocoder copies hurt was not tested.
+- The practice exam mostly measures Voxtral: every fake `base` misses at its EER threshold is Voxtral.
+- As the rule says: nothing was scored on `test` / `test_unseen`, and this round stops here. F45 has no candidate to judge, so it is on hold. CIs: `runs/2026-12-25-bootstrap-ci-f44-{copies,codecs,vocoders}`.
