@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 
 LIMIT = 0
+COPIES = True  # False (F46): the practice exam only
+ENCODER, FEAT_SHAPE = "facebook/wav2vec2-xls-r-300m", (25, 2048)
 PER_SOURCE = 400  # real train clips per corpus (Kathbath, FLEURS, IndicVoices)
 PAD = 4000  # 0.25 s of mirrored audio on each side while a model runs, cut off again: no edge transients in the copy
 SEED, BATCH = 44, 8
@@ -121,7 +123,8 @@ def load_models(device: str = "cuda") -> dict:
 
 
 def main() -> None:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "snac==1.2.1"], check=True)
+    if COPIES:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "snac==1.2.1"], check=True)
     bundle = next(p for p in Path("/kaggle/input").rglob("xlsr1b_features.py") if "xlsr1b" in str(p.parent))
     sys.path.insert(0, str(bundle.parent))
     import torch
@@ -132,8 +135,8 @@ def main() -> None:
 
     t0 = time.time()
     torch.set_num_threads(2)
-    xf.ENCODER, xf.FEAT_SHAPE = "facebook/wav2vec2-xls-r-300m", (25, 2048)
-    info = {"limit": LIMIT, "ffmpeg": xf.ensure_ffmpeg(), "torch": torch.__version__, "revisions": REV,
+    xf.ENCODER, xf.FEAT_SHAPE = ENCODER, FEAT_SHAPE
+    info = {"limit": LIMIT, "encoder": ENCODER, "copies": COPIES, "ffmpeg": xf.ensure_ffmpeg(), "torch": torch.__version__, "revisions": REV,
             "gpus": torch.cuda.device_count()}
     print(info, flush=True)
     rows = xf.load_rows()
@@ -146,7 +149,7 @@ def main() -> None:
     print("sources:", src.source.value_counts().to_dict(), "| practice:", prac.system.value_counts().to_dict(), flush=True)
 
     x, new_clips, new_rows, qc, base = xf.CLIPS[src.k.to_numpy()], [], [], [], len(xf.CLIPS)
-    for name, load in load_models().items():
+    for name, load in (load_models() if COPIES else {}).items():
         t = time.time()
         fn, sr = load()
         y = make_copies(x, fn, sr, lambda c: normalize(band_limit(c)))
@@ -164,7 +167,8 @@ def main() -> None:
         new_clips.append(y)
         del fn
         torch.cuda.empty_cache()
-    pd.concat(qc).to_csv(OUT / "qc.csv", index=False)
+    if qc:
+        pd.concat(qc).to_csv(OUT / "qc.csv", index=False)
     xf.CLIPS = np.concatenate([xf.CLIPS, *new_clips])
     sel = pd.concat([*new_rows, prac], ignore_index=True)
     sel.to_csv(OUT / "rows.csv", index=False)

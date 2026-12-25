@@ -2,7 +2,7 @@
 
 Zigard detects **cloned voices in Indian phone-call audio** (Hindi + Indian English in v1).
 Design: `docs/superpowers/specs/2026-11-30-zigard-voice-clone-detector-design.md`
-Current plan: `docs/superpowers/plans/2026-12-25-zigard-f44-copies.md` (before it: `2026-12-22-zigard-next-steps.md`)
+Current plan: `docs/superpowers/plans/2026-12-25-zigard-f46-large.md` (before it: `2026-12-25-zigard-f44-copies.md`)
 **Start here (2026-12-18 handoff): `docs/superpowers/2026-12-18-handoff.md`**: status, results, rules and ranked next steps.
 Task board: `docs/TASKS.md`
 

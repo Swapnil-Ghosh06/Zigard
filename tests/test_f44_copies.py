@@ -14,7 +14,7 @@ def _load(name):
     return mod
 
 
-cf, ct = _load("copies_features"), _load("copies_train")
+cf, ct, lt = _load("copies_features"), _load("copies_train"), _load("large_train")
 
 
 def _rows():
@@ -53,3 +53,10 @@ def test_copies_are_added_as_commercial_train_rows():
     rows = pd.DataFrame({"split": ["train"], "path": ["copies/snac/7"], "label": ["1"], "system": ["copy/snac"], "source": ["zigard_gen"], "speaker": ["1"], "k": ["9"]})
     out = ct.extend_manifest(man, rows)
     assert list(out.columns) == list(man.columns) and out.path.tolist() == ["a", "copies/snac/7"] and out.language.tolist() == ["hi", "hi"]
+
+
+def test_f46_parts_cover_nine_seeds_once_and_the_practice_rows_join_the_manifest():
+    assert sorted(s for p in lt.SEEDS.values() for s in p) == list(range(9))
+    man = pd.DataFrame({"path": ["a"], "label": ["0"], "speaker": ["1"], "language": ["hi"], "system": ["bonafide"], "split": ["val"], "source": ["fleurs"]})
+    out = lt.practice_manifest(man, man.drop(columns="language").assign(split="practice", k="3"))
+    assert list(out.columns) == list(man.columns) and out.split.tolist() == ["val", "practice"]

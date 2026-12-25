@@ -19,6 +19,7 @@ Writes:
   <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
   <out>/kernel-f44-features/ copies_features.py (F44, GPU): vocoder/codec copies of real clips + the practice exam (honours --limit)
   <out>/kernel-f44-train-<arm>/ copies_train.py (F44, CPU): one kernel per arm, 9 seeds, scored on the practice exam only
+  <out>/kernel-f46-*/    the larger model (F46): train-{a,b,c}, practice (GPU), practice-score, speed
 The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
@@ -152,6 +153,28 @@ def main() -> None:
             {"id": f"{USER}/zigard-{name}", "title": f"zigard-{name}", "code_file": f"zigard-{name}.py",
              "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
              "enable_internet": gpu, "dataset_sources": data, "competition_sources": [], "kernel_sources": kernels,
+             **({"machine_shape": "NvidiaTeslaT4"} if gpu else {})}, indent=1))
+    large = (REPO / "scripts/kaggle/large_train.py").read_text()
+    speed = (REPO / "scripts/kaggle/speed_check.py").read_text()
+    enc_300m = 'ENCODER, FEAT_SHAPE = "facebook/wav2vec2-xls-r-300m", (25, 2048)'
+    assert '\nPART = "a"\n' in large and "\nLARGE = False\n" in speed and "\nCOPIES = True" in feats and enc_300m in feats
+    practice = feats.replace("\nCOPIES = True", "\nCOPIES = False").replace("\nLIMIT = 0\n", f"\nLIMIT = {args.limit}\n").replace(
+        enc_300m, 'ENCODER, FEAT_SHAPE = "facebook/wav2vec2-xls-r-1b", (49, 2560)')
+    for name, code, gpu, net, data, kernels in [
+            *[(f"f46-train-{p}", large.replace('\nPART = "a"\n', f'\nPART = "{p}"\n'), False, False, [BUNDLE],
+               ["xlsr1b-fit", "xlsr1b-eval"]) for p in "abc"],
+            ("f46-practice", practice, True, True, AUDIO + [BUNDLE], []),
+            ("f46-practice-score", large.replace('\nPART = "a"\n', '\nPART = "practice"\n'), False, False, [BUNDLE],
+             ["f46-train-a", "f46-train-b", "f46-train-c", "f46-practice", "f44-features"]),
+            ("f46-speed", speed.replace("\nLARGE = False\n", "\nLARGE = True\n"), False, True, AUDIO + [BUNDLE], ["xlsr1b-train"])]:
+        k = args.out / f"kernel-{name}"
+        k.mkdir(parents=True, exist_ok=True)
+        (k / f"zigard-{name}.py").write_text(code)
+        (k / "kernel-metadata.json").write_text(json.dumps(
+            {"id": f"{USER}/zigard-{name}", "title": f"zigard-{name}", "code_file": f"zigard-{name}.py",
+             "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+             "enable_internet": net, "dataset_sources": data, "competition_sources": [],
+             "kernel_sources": [f"{USER}/zigard-{s}" for s in kernels],
              **({"machine_shape": "NvidiaTeslaT4"} if gpu else {})}, indent=1))
     k = args.out / "kernel-speed"
     k.mkdir(parents=True, exist_ok=True)
