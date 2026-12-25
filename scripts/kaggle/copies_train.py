@@ -15,6 +15,7 @@ IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
 SEEDS = range(9)
 CODECS, VOCODERS = ["copies/snac", "copies/mimi"], ["copies/bigvgan", "copies/hifigan"]
 ARMS = {"base": ["copies/"], "copies": [], "codecs": VOCODERS, "vocoders": CODECS}  # what each arm leaves out
+ONLY = None  # one arm per kernel (set by build_xlsr1b_bundle.py), so the four run side by side
 
 
 def extend_manifest(manifest: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
@@ -40,6 +41,8 @@ def main() -> None:
     sh([sys.executable, "scripts/import_kaggle_features.py", *[a for s in srcs for a in ("--src", s)], "--manifest", m,
         "--out", store, "--encoder", "facebook/wav2vec2-xls-r-300m"], r)
     for arm, out in ARMS.items():
+        if ONLY and arm != ONLY:
+            continue
         runs = []
         for s in SEEDS:
             name = f"f44-{arm}-seed{s}"

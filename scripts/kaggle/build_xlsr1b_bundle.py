@@ -18,7 +18,7 @@ Writes:
   <out>/kernel-torch-check/ the same with PIN_TORCH = "2.15.0" (the Mac's torch): plain seeds 0-2
   <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
   <out>/kernel-f44-features/ copies_features.py (F44, GPU): vocoder/codec copies of real clips + the practice exam (honours --limit)
-  <out>/kernel-f44-train/ copies_train.py (F44, CPU): 4 arms x 9 seeds, scored on the practice exam only
+  <out>/kernel-f44-train-<arm>/ copies_train.py (F44, CPU): one kernel per arm, 9 seeds, scored on the practice exam only
 The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
@@ -139,11 +139,12 @@ def main() -> None:
              "enable_internet": net, "dataset_sources": [BUNDLE], "competition_sources": [],
              "kernel_sources": [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-xlsr300m-eval"]}, indent=1))
     feats = (REPO / "scripts/kaggle/copies_features.py").read_text()
-    assert "\nLIMIT = 0\n" in feats
+    train = (REPO / "scripts/kaggle/copies_train.py").read_text()
+    assert "\nLIMIT = 0\n" in feats and "\nONLY = None" in train
     for name, code, gpu, data, kernels in [
             ("f44-features", feats.replace("\nLIMIT = 0\n", f"\nLIMIT = {args.limit}\n"), True, AUDIO + [BUNDLE], []),
-            ("f44-train", (REPO / "scripts/kaggle/copies_train.py").read_text(), False, [BUNDLE],
-             [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-f44-features"])]:
+            *[(f"f44-train-{arm}", train.replace("\nONLY = None", f'\nONLY = "{arm}"'), False, [BUNDLE],
+               [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-f44-features"]) for arm in ["base", "copies", "codecs", "vocoders"]]]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)
         (k / f"zigard-{name}.py").write_text(code)
