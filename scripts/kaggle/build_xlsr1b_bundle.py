@@ -17,6 +17,8 @@ Writes:
   <out>/kernel-f42/       the same with F42 = True: min-epochs / SWA arms, plain and half, 9 seeds each
   <out>/kernel-torch-check/ the same with PIN_TORCH = "2.15.0" (the Mac's torch): plain seeds 0-2
   <out>/kernel-distill/  distill_train.py (F41): 1B teacher scores, then 300M plain/distil/half arms (push after the 300M kernels)
+  <out>/kernel-f44-features/ copies_features.py (F44, GPU): vocoder/codec copies of real clips + the practice exam (honours --limit)
+  <out>/kernel-f44-train/ copies_train.py (F44, CPU): 4 arms x 9 seeds, scored on the practice exam only
 The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
@@ -76,6 +78,8 @@ def main() -> None:
     shutil.copy(args.manifest, b / "hindi_v5.csv")
     for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:  # top level: the CLI skips subfolders
         shutil.copy(REPO / "scripts" / name, b / name)
+    for name in ["xlsr1b_features.py", "distill_train.py"]:  # imported by the F44 kernels
+        shutil.copy(REPO / "scripts/kaggle" / name, b / name)
     v2c2 = REPO / "runs/2026-12-20-xlsr-head-v2c2-oc-ens3"  # Zigard 2.2 Open, for speed_check.py (F41)
     shutil.copy(v2c2 / "head.pt", b / "v2c2_head.pt")
     shutil.copy(v2c2 / "config.json", b / "v2c2_config.json")
@@ -134,6 +138,20 @@ def main() -> None:
              "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
              "enable_internet": net, "dataset_sources": [BUNDLE], "competition_sources": [],
              "kernel_sources": [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-xlsr300m-eval"]}, indent=1))
+    feats = (REPO / "scripts/kaggle/copies_features.py").read_text()
+    assert "\nLIMIT = 0\n" in feats
+    for name, code, gpu, data, kernels in [
+            ("f44-features", feats.replace("\nLIMIT = 0\n", f"\nLIMIT = {args.limit}\n"), True, AUDIO + [BUNDLE], []),
+            ("f44-train", (REPO / "scripts/kaggle/copies_train.py").read_text(), False, [BUNDLE],
+             [f"{USER}/zigard-xlsr300m-fit", f"{USER}/zigard-f44-features"])]:
+        k = args.out / f"kernel-{name}"
+        k.mkdir(parents=True, exist_ok=True)
+        (k / f"zigard-{name}.py").write_text(code)
+        (k / "kernel-metadata.json").write_text(json.dumps(
+            {"id": f"{USER}/zigard-{name}", "title": f"zigard-{name}", "code_file": f"zigard-{name}.py",
+             "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+             "enable_internet": gpu, "dataset_sources": data, "competition_sources": [], "kernel_sources": kernels,
+             **({"machine_shape": "NvidiaTeslaT4"} if gpu else {})}, indent=1))
     k = args.out / "kernel-speed"
     k.mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO / "scripts/kaggle/speed_check.py", k / "zigard-speed.py")

@@ -42,6 +42,7 @@ def main() -> None:
     args = ap.parse_args()
     manifest = read_manifest(args.manifest)
     store = FeatureStore.open(args.out, args.encoder, args.manifest, clip_seconds=4.0)
+    parts: dict[tuple[str, str], list] = {}  # (split, preset) -> memmap + rows from each --src that holds some of it
     for src in args.src:
         rows = pd.read_csv(src / "rows.csv")
         for preset_file in sorted(src.glob("k_*.npy")):
@@ -55,8 +56,13 @@ def main() -> None:
                 sub = manifest[manifest.split == split].reset_index(drop=True)
                 idx, fr = store_rows(sub, r, ks)
                 order = np.argsort(fr)  # read the memmap in file order
-                store.write(split, preset, np.asarray(feats[fr[order]]), idx[order])
-                print(f"{split}/{preset}: {len(idx)} of {len(sub)} clips", flush=True)
+                parts.setdefault((split, preset), []).append((feats, fr[order], idx[order], len(sub)))
+    for (split, preset), ps in parts.items():
+        idx = np.concatenate([i for _, _, i, _ in ps])
+        if len(np.unique(idx)) != len(idx):
+            raise ValueError(f"{split}/{preset}: two --src folders hold the same clip")
+        store.write(split, preset, np.concatenate([f[fr] for f, fr, _, _ in ps]), idx)
+        print(f"{split}/{preset}: {len(idx)} of {ps[0][3]} clips", flush=True)
 
 
 if __name__ == "__main__":

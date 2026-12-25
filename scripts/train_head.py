@@ -18,7 +18,7 @@ import torch
 from zigard.channel.simulator import PRESETS
 from zigard.data.manifest import read_manifest
 from zigard.provenance import run_provenance
-from zigard.data.sources import commercial_mask, family_mask
+from zigard.data.sources import commercial_mask, family_mask, path_prefix_mask
 from zigard.eval.harness import save_run, summarize, summarize_by_system
 from zigard.features.cache import FeatureStore
 from zigard.models.ssl import DEFAULT_ENCODER
@@ -41,6 +41,9 @@ def main() -> None:
                     help="train and score on these cached presets (the cache must hold them for train/test splits)")
     ap.add_argument("--loss", choices=["bce", "ocsoftmax"], default="bce", help="ocsoftmax = one-class head")
     ap.add_argument("--exclude-family", help="leave this tool family out of train/val (leave-one-family-out)")
+    ap.add_argument("--exclude-paths", nargs="+", default=[], metavar="PREFIX",
+                    help="F44: leave train/val clips whose path starts with PREFIX out (e.g. copies/snac)")
+    ap.add_argument("--score-splits", nargs="+", default=["test", "test_unseen"], help="F44: splits to score after training")
     ap.add_argument("--encoder", default=DEFAULT_ENCODER, help="the frozen encoder the --features cache was built with")
     ap.add_argument("--layers", type=int, help="F41: use hidden states 0..N only (half-size encoder test)")
     ap.add_argument("--teacher", type=Path, help="F41: CSV split,preset,path,score of a teacher on the train split")
@@ -63,16 +66,18 @@ def main() -> None:
         mask &= commercial_mask(manifest)
     if args.exclude_family:
         mask &= family_mask(manifest, args.exclude_family)
+    if args.exclude_paths:
+        mask &= path_prefix_mask(manifest, args.exclude_paths)
     teacher = pd.read_csv(args.teacher) if args.teacher else None
     head, history = train_head(store, manifest, cfg, train_mask=mask, teacher=teacher)
     print(history.to_string(index=False))
 
-    frame = score_features(head, store, manifest, cfg.presets)
+    frame = score_features(head, store, manifest, cfg.presets, splits=tuple(args.score_splits))
     run_dir = args.runs_dir / f"{date.today().isoformat()}-{args.run_name}"
     results = summarize(frame)
     save_run(run_dir, results, {"model": "xlsr-head", "encoder": args.encoder, "manifest": str(args.manifest),
                                 **dataclasses.asdict(cfg), "commercial_only": args.commercial_only,
-                                "exclude_family": args.exclude_family, "n_train_val_masked": int((~mask).sum()),
+                                "exclude_family": args.exclude_family, "exclude_paths": args.exclude_paths, "n_train_val_masked": int((~mask).sum()),
                                 "teacher": str(args.teacher) if args.teacher else None},
              store_meta=store.meta, provenance=provenance)
     summarize_by_system(frame).to_csv(run_dir / "metrics_by_system.csv", index=False)

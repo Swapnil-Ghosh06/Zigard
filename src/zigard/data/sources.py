@@ -49,6 +49,15 @@ def family_mask(df: pd.DataFrame, family: str) -> pd.Series:
     return ~((fam == family) & df.split.isin(["train", "val"]))
 
 
+def path_prefix_mask(df: pd.DataFrame, prefixes: list[str]) -> pd.Series:
+    """False for train/val rows whose path starts with one of `prefixes` (left out of training); test rows stay True."""
+    hit = df.path.str.startswith(tuple(prefixes))
+    unused = [p for p in prefixes if not df.path.str.startswith(p).any()]
+    if unused:
+        raise ValueError(f"no path in the manifest starts with {unused}")
+    return ~(hit & df.split.isin(["train", "val"]))
+
+
 def speaker_key(speaker_id: int | float, lang: str = LANG) -> str:
     return f"{lang}-{int(speaker_id)}"
 
