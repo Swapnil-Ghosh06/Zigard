@@ -52,7 +52,7 @@ PIP = {"moss": "torch==2.9.1 torchaudio==2.9.1 torchcodec==0.8.1 --extra-index-u
        "libra": f"{TORCH} git+https://github.com/ekambrar100/Libra-TTS@b5db690a9158d5e83e5f61b359682842f382c0d5 safetensors",
        "audio8": f"{TORCH} transformers==4.57.3 accelerate soundfile safetensors",
        "voxtream3": f"{CPU_TORCH} voxtream==0.3.0",
-       "supertonic": "supertonic==1.3.1",
+       "supertonic": f"{CPU_TORCH} supertonic==1.3.1",
        "kitten": f"{CPU_TORCH} kittenml==0.9.9",
        "svara": f"{TORCH} transformers==4.57.3 accelerate snac==1.2.1 soundfile"}
 
@@ -306,6 +306,8 @@ def main() -> None:
     import soundfile as sf
 
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    if "voxtream3" in ONLY:  # its phonemizer needs the system's espeak-ng
+        subprocess.run("apt-get update -qq && apt-get install -y -qq espeak-ng", shell=True, check=True)
     inp = Path("/kaggle/input")
     rows = pd.read_csv(next(inp.rglob("aasist_rows.csv"))).drop_duplicates("path").set_index("path")
     clips = np.concatenate([sf.read(p, dtype="int16")[0] for p in sorted(inp.rglob("aasist_clips_*.flac"), key=lambda p: p.name)]).reshape(-1, 64000)
