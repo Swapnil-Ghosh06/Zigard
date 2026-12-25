@@ -4,6 +4,7 @@ Inputs: outputs of zigard-f45-gen-a and -b (clips + jobs.csv) and the zigard-xls
 Checks, made before any score exists: a clip needs 4 s after trimming and must not be silent; a tool is dropped if the median
 character error rate of Whisper's transcripts against the texts is 0.5 or more (MAX_CER), i.e. it did not speak the Hindi text.
 Clips go through zigard.data.dataset.ClipDataset (same trimming, band-limit and 4 s crop as every other test clip).
+TRAIN = True (F48): the same for the training clips of zigard-f48-gen: split train, source zigard_gen, 1B features only.
 Output: qc.csv, tools.json, and per encoder <300m|1b>/feats_<preset>.npy, k_<preset>.npy, rows.csv.
 """
 
@@ -20,8 +21,12 @@ import pandas as pd
 
 IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
 MAX_CER = 0.5
+TRAIN = False
+SPLIT, SOURCE, PREFIX = ("train", "zigard_gen", "f48") if TRAIN else ("exam", "exam", "exam")
 ASR, ASR_REV = "openai/whisper-large-v3-turbo", "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
 ENCODERS = {"300m": ("facebook/wav2vec2-xls-r-300m", (25, 2048)), "1b": ("facebook/wav2vec2-xls-r-1b", (49, 2560))}
+if TRAIN:
+    del ENCODERS["300m"]
 
 
 def plain(text: str) -> str:
@@ -40,13 +45,15 @@ def cer(ref: str, hyp: str) -> float:
 
 
 def exam_rows() -> pd.DataFrame:
+    """One row per clip; Libra speaks with eight preset voices in turn, the other tools clone the job's speaker."""
     rows = []
     for jobs in sorted(IN.rglob("jobs.csv")):
         j = pd.read_csv(jobs, dtype={"speaker": str})
         for wav in sorted(jobs.parent.glob("exam/*/*.wav")):
             r = j.iloc[int(wav.stem)]
-            rows.append(dict(path=f"exam/{wav.parent.name}/{wav.name}", file=str(wav), label=1, speaker=r.speaker, language="hi",
-                             system=wav.parent.name, split="exam", source="exam", text=r.text))
+            rows.append(dict(path=f"{PREFIX}/{wav.parent.name}/{wav.name}", file=str(wav), label=1,
+                             speaker=f"libra/{int(wav.stem) % 8}" if wav.parent.name == "libra" else r.speaker, language="hi",
+                             system=wav.parent.name, split=SPLIT, source=SOURCE, text=r.text))
     df = pd.DataFrame(rows)
     assert df.path.is_unique, "a tool appears in two outputs"
     return df
@@ -90,7 +97,7 @@ def main() -> None:
     print("TOOLS", tools, flush=True)
 
     good = df[df.kept & df.system.isin([t for t, v in tools.items() if v["in_exam"]])].reset_index(drop=True)
-    ds = ClipDataset(good.assign(path=good.file), "exam", channel="clean", clip_seconds=4.0)
+    ds = ClipDataset(good.assign(path=good.file), SPLIT, channel="clean", clip_seconds=4.0)
     xf.CLIPS = np.stack([np.clip(np.round(ds[i]["wav"].numpy() * 32767), -32768, 32767).astype(np.int16) for i in range(len(ds))])
     ks, audio = np.arange(len(good)), {"clean": xf.CLIPS}
     for p in xf.PRESETS[1:]:

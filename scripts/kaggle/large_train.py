@@ -3,6 +3,7 @@
 PART "a", "b", "c" (set by build_xlsr1b_bundle.py): three of the nine seeds each, so the kernels run side by side.
   Inputs: outputs of zigard-xlsr1b-fit and zigard-xlsr1b-eval, and the zigard-xlsr1b-bundle dataset.
   Trains Zigard 2.2 Open's recipe with SWA (epochs 8-19) and scores test and test_unseen.
+NEW = True (F48) with PART "a", "b", "c": the same training plus the clips of zigard-f48-features, scored on the practice exam only.
 PART "practice": scores the practice exam with the nine 1B heads and with the three heads of Zigard 2.2 Open.
   Inputs: outputs of the three training kernels, zigard-f46-practice (1B) and zigard-f44-features (300M), and the bundle.
 PART "exam" (F45): the same twelve heads on the final exam: its fakes (zigard-f45-features) and the real test_unseen clips
@@ -21,6 +22,7 @@ import pandas as pd
 IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
 PART = "a"
 SEEDS = {"a": [0, 1, 2], "b": [3, 4, 5], "c": [6, 7, 8]}
+NEW = False
 LARGE, SMALL = "facebook/wav2vec2-xls-r-1b", "facebook/wav2vec2-xls-r-300m"
 PACKED = "xlsr1b-head-v2c2l-oc-ens9"  # Zigard 2.2 Open Large
 
@@ -51,15 +53,22 @@ def main() -> None:
 
     r = repo()
     if PART in SEEDS:
-        srcs = feature_dirs("xlsr1b-fit") + feature_dirs("xlsr1b-eval")
-        if len(srcs) != 2:
-            sys.exit(f"need the zigard-xlsr1b-fit and -eval outputs, found {srcs}")
-        store(srcs, MANIFEST, Path("/tmp/large"), LARGE)
+        tags = ["xlsr1b-fit", "f48-features", "f46-practice"] if NEW else ["xlsr1b-fit", "xlsr1b-eval"]
+        srcs, m = [d for t in tags for d in feature_dirs(t)], MANIFEST
+        if len(srcs) != len(tags):
+            sys.exit(f"need one output of each of {tags}, found {srcs}")
+        if NEW:
+            man, m = pd.read_csv(r / MANIFEST, dtype=str, keep_default_na=False), r / "data/manifests/hindi_v5_f48.csv"
+            for d in srcs[1:]:
+                man = practice_manifest(man, pd.read_csv(d / "rows.csv", dtype=str, keep_default_na=False))
+            man.to_csv(m, index=False)
+            print(man.groupby(["split", "label"]).size(), flush=True)
+        store(srcs, m, Path("/tmp/large"), LARGE)
         for s in SEEDS[PART]:
-            sh([sys.executable, "scripts/train_head.py", "--features", "/tmp/large", "--manifest", MANIFEST, "--encoder", LARGE,
+            sh([sys.executable, "scripts/train_head.py", "--features", "/tmp/large", "--manifest", m, "--encoder", LARGE,
                 "--loss", "ocsoftmax", "--commercial-only", "--epochs", "20", "--swa-from", "8", "--seed", s,
-                "--presets", *PRESETS, "--score-splits", "test", "test_unseen",
-                "--run-name", f"f46-large-seed{s}", "--runs-dir", OUT / "runs"], r)
+                "--presets", *PRESETS, "--score-splits", *(["practice"] if NEW else ["test", "test_unseen"]),
+                "--run-name", f"{'f48-new' if NEW else 'f46-large'}-seed{s}", "--runs-dir", OUT / "runs"], r)
         return
     heads = sorted({p.parent for p in IN.rglob("head.pt") if "f46-large-seed" in p.parent.name}, key=lambda p: p.name)
     if len(heads) != 9:

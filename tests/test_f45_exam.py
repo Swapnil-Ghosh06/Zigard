@@ -33,7 +33,7 @@ def test_exam_jobs_use_only_real_test_voices_and_test_texts_once_each():
 def test_exam_downloads_are_locked_to_exact_versions():
     code = (Path(__file__).parents[1] / "scripts/kaggle/exam_gen.py").read_text()
     gits = re.findall(r"git\+https://\S+", code)
-    assert len(gits) == 4 and all(re.search(r"@[0-9a-f]{40}", g) for g in gits)
+    assert len(gits) == 5 and all(re.search(r"@[0-9a-f]{40}", g) for g in gits)
     repos = set(re.findall(r'"((?:OpenMOSS-Team|Zyphra|SPRINGLab|Aratako|saryps-labs|maya-research|kyutai|speechbrain)/[^"]+)"', code))
     pinned = dict(re.findall(r'"([^"]+/[^"]+)": "([0-9a-f]{40})"', code))
     assert repos <= set(pinned)
@@ -109,3 +109,34 @@ def test_pack_part_builds_one_calibrated_run_from_nine_heads(tmp_path, monkeypat
     run = f"runs/2026-01-01-{lt.PACKED}"
     assert calls[2][calls[2].index("--head") + 1] == calls[3][calls[3].index("--run") + 1] == run
     assert (out / run).is_dir() and (out / "runs/2026-01-01-v2c2l-on-v5-val").is_dir()
+
+
+def test_f48_jobs_use_train_voices_and_train_texts():
+    man = pd.DataFrame([("tr", 0, "a", "train", "fleurs"), ("te", 0, "b", "test", "fleurs"), ("f", 1, "c", "train", "x")],
+                       columns=["path", "label", "speaker", "split", "source"])
+    texts = pd.DataFrame({"path": ["p", "q", "r"], "split": ["train", "test", "train"], "text": ["क" * 80, "ख" * 80, "ग" * 150]})
+    assert be.pick_jobs(man, texts, 1, split="train", chars=(70, 110)) == [dict(path="tr", speaker="a", text="क" * 80)]
+
+
+def test_f48_training_adds_the_new_clips_and_never_scores_the_test_sets(tmp_path, monkeypatch):
+    inp, repo = tmp_path / "in", tmp_path / "repo"
+    (inp / "xlsr1b-bundle").mkdir(parents=True)
+    (inp / "xlsr1b-bundle/distill_train.py").touch()
+    (repo / "data/manifests").mkdir(parents=True)
+    cols = ["path", "label", "speaker", "language", "system", "split", "source"]
+    pd.DataFrame([["old", 0, "s", "hi", "bonafide", "train", "fleurs"]], columns=cols).to_csv(repo / "m.csv", index=False)
+    for d, row in [("xlsr1b-fit", ["old", 0, "s", "hi", "bonafide", "train", "fleurs", 0]), ("f48-features", ["new", 1, "v", "hi", "libra", "train", "zigard_gen", 0]),
+                   ("f46-practice", ["p", 1, "w", "hi", "mlaad/Voxtral", "practice", "mlaad", 0])]:
+        (inp / d).mkdir()
+        pd.DataFrame([row], columns=[*cols, "k"]).to_csv(inp / d / "rows.csv", index=False)
+    calls = []
+    monkeypatch.setitem(sys.modules, "distill_train", types.SimpleNamespace(
+        MANIFEST="m.csv", PRESETS=["clean"], repo=lambda: repo, sh=lambda cmd, cwd: calls.append(list(map(str, cmd))), feature_dirs=lambda tag: [inp / tag]))
+    for k, v in dict(IN=inp, OUT=tmp_path, PART="b", NEW=True).items():
+        monkeypatch.setattr(lt, k, v)
+    lt.main()
+    assert pd.read_csv(repo / "data/manifests/hindi_v5_f48.csv").path.tolist() == ["old", "new", "p"]
+    train = calls[1:]
+    assert [c[c.index("--run-name") + 1] for c in train] == ["f48-new-seed3", "f48-new-seed4", "f48-new-seed5"]
+    assert all(c[c.index("--score-splits") + 1:c.index("--run-name")] == ["practice"] for c in train)
+    assert not any("eval" in a for a in calls[0])

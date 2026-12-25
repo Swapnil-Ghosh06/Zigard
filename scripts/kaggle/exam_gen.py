@@ -1,7 +1,7 @@
 """Zigard F45 on Kaggle (T4 x2): Hindi clips from five cloning tools that appear nowhere in the project (final exam).
 
 Each tool runs in its own virtual environment and process, two at a time (one per GPU); one failing tool does not stop
-the others. References are 4 s real `test` clips from the private zigard-aasist-* datasets; JOBS (speaker, reference
+the others. F48 uses the same script for two training tools (libra, audio8). References are 4 s real `test` clips from the private zigard-aasist-* datasets; JOBS (speaker, reference
 path, text) is written in by build_exam_gen.py. LIMIT=N: only the first N jobs of each tool.
 Output: exam/<tool>/<job>.wav (as the tool wrote it), jobs.csv, logs/<tool>.log, summary.json. All private.
 """
@@ -16,7 +16,8 @@ from pathlib import Path
 from queue import Queue
 
 LIMIT = 3
-ONLY = []  # some tools only; empty = all five
+ONLY = []  # some tools only; empty = the five exam tools
+SPLIT = "test"  # split of the reference clips: "test" for the exam, "train" for F48's training clips
 JOBS = []
 OUT, REFS = Path("/kaggle/working"), Path("/tmp/refs")
 # every download is locked to one version: the exam can be repeated, and a later change upstream cannot run here
@@ -28,14 +29,20 @@ REV = {"OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5": "d6c6076c164060c822fbc6e
        "OpenMOSS-Team/MOSS-Audio-Tokenizer-v2": "f6e20e543b33d2c252a7ef71bdf8aa71e5ff9169",
        "maya-research/maya2-native": "87a83efdd6551e038246b6b37836a6264713eec3",
        "kyutai/mimi": "89091b3e466eb6a9d11e537bf26b144f194978f7",
-       "speechbrain/spkrec-ecapa-voxceleb": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"}
+       "speechbrain/spkrec-ecapa-voxceleb": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286",
+       "Ekam/Libra-TTS": "a29b9e64155bffd08966f180502ca412cb358c92",
+       "Edge0/Audio8-TTS-Realistic-Air": "1c418ee6cb4f9e49f37e7120551a9d38edfa81e1",
+       "openai/whisper-large-v3-turbo": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"}
+EXAM = ["moss", "zonos3", "indic_mio", "pocket_hindi", "maya2"]
 TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cu128"
 PIP = {"moss": "torch==2.9.1 torchaudio==2.9.1 torchcodec==0.8.1 --extra-index-url https://download.pytorch.org/whl/cu128 transformers==5.0.0 "
                "accelerate soundfile librosa==0.11.0 einops==0.8.1 numpy==2.1.0 scipy==1.16.2 tiktoken==0.12.0 orjson==3.11.4 psutil",
        "zonos3": f"{TORCH} git+https://github.com/huggingface/transformers@f49b28caecaa62d8ada68f639d06aad8b2aea7b6 zyphra-textnorm accelerate soundfile librosa",
        "indic_mio": f"{TORCH} transformers==5.6.2 accelerate soundfile git+https://github.com/Aratako/MioCodec@f41765d4d6f48649461fbb0c67add80169ce0f00",
        "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts@796abfa0037a4172e9334566b3cfbf6df8eec240",
-       "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native@c6b376868e268551d065c4206193e96257bef4a1"}
+       "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native@c6b376868e268551d065c4206193e96257bef4a1",
+       "libra": f"{TORCH} git+https://github.com/ekambrar100/Libra-TTS@b5db690a9158d5e83e5f61b359682842f382c0d5 safetensors",
+       "audio8": f"{TORCH} transformers==4.57.3 accelerate soundfile safetensors"}
 
 
 def snap(repo: str) -> str:
@@ -134,6 +141,44 @@ def maya2():
     return f
 
 
+def libra():
+    from libra_tts import LibraTTS
+
+    tts = LibraTTS(model=snap("Ekam/Libra-TTS"), backend="cuda")
+    n = iter(range(10**6))
+
+    def f(text, ref):  # eight preset voices in turn; the reference clip is not used
+        i = next(n)
+        return tts.synthesize(text, voice=tts.voices[i % len(tts.voices)], lang="hi", seed=i), tts.sample_rate
+    return f
+
+
+def audio8():
+    import soundfile as sf
+    import torch
+    from transformers import AutoModel, AutoProcessor, pipeline
+
+    w, r = "openai/whisper-large-v3-turbo", snap("Edge0/Audio8-TTS-Realistic-Air")
+    asr = pipeline("automatic-speech-recognition", model=w, revision=REV[w], device="cuda:0", torch_dtype=torch.float16)
+    refs = [j["ref"] for j in json.loads(Path("/tmp/jobs.json").read_text())]
+    hyps = asr([{"raw": sf.read(p, dtype="float32")[0], "sampling_rate": 16000} for p in refs], batch_size=8,
+               generate_kwargs={"language": "hindi", "task": "transcribe"})
+    words = {p: h["text"].strip() for p, h in zip(refs, hyps)}  # it clones from a clip plus the words spoken in it
+    del asr
+    torch.cuda.empty_cache()
+    proc = AutoProcessor.from_pretrained(r, trust_remote_code=True)
+    model = AutoModel.from_pretrained(r, trust_remote_code=True, dtype=torch.bfloat16).eval().to("cuda")
+
+    def f(text, ref):
+        inp = proc(text=[text], reference_audio=[ref], reference_text=[words[ref]], return_tensors="pt")
+        with torch.inference_mode():
+            out = model.generate(**{k: v.to("cuda") for k, v in inp.items()}, max_new_tokens=400, temperature=0.8, top_p=0.95, top_k=50,
+                                 do_sample=True, return_dict_in_generate=True)
+            wav, n = model.decode_audio(out.codes)
+        return wav[0, :int(n[0])].float().cpu().numpy(), model.config.codec_sample_rate
+    return f
+
+
 def worker(tool: str) -> None:
     import numpy as np
     import soundfile as sf
@@ -194,7 +239,7 @@ def main() -> None:
     REFS.mkdir(exist_ok=True)
     jobs = [dict(j, ref=str(REFS / f"{i:03d}.wav")) for i, j in enumerate(JOBS[:LIMIT or None])]
     for j in jobs:
-        assert rows.label[j["path"]] == 0 and rows.split[j["path"]].startswith("test"), j["path"]
+        assert rows.label[j["path"]] == 0 and rows.split[j["path"]].startswith(SPLIT), j["path"]
         sf.write(j["ref"], clips[rows.k[j["path"]]], 16000)
     Path("/tmp/jobs.json").write_text(json.dumps(jobs))
     pd.DataFrame(jobs).to_csv(OUT / "jobs.csv", index_label="job")
@@ -203,7 +248,7 @@ def main() -> None:
     for g in range(2):
         gpus.put(g)
     with ThreadPoolExecutor(2) as ex:
-        res = list(ex.map(lambda t: run_tool(t, gpus), ONLY or PIP))
+        res = list(ex.map(lambda t: run_tool(t, gpus), ONLY or EXAM))
     (OUT / "summary.json").write_text(json.dumps(res, indent=1))
     print("SUMMARY", res, flush=True)
 
