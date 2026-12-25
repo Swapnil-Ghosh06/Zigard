@@ -55,6 +55,7 @@ def exam_rows() -> pd.DataFrame:
 def main() -> None:
     bundle = next(p for p in IN.rglob("xlsr1b_features.py") if "xlsr1b" in str(p.parent))
     sys.path.insert(0, str(bundle.parent))
+    import soundfile as sf
     import torch
     import xlsr1b_features as xf
     from transformers import pipeline
@@ -68,7 +69,7 @@ def main() -> None:
     full = []
     for f in df.file:
         try:
-            full.append(load_clip(f, max_seconds=30.0))
+            full.append(load_clip(f, max_seconds=30.0) if sf.info(f).frames else np.zeros(0, np.float32))
         except ValueError:  # ClipTooShortError
             full.append(np.zeros(0, np.float32))
     df["seconds"] = [len(x) / 16000 for x in full]

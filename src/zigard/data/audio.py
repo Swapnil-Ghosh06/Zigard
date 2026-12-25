@@ -100,6 +100,8 @@ def load_clip_with_offset(
     the time in the original file (F23)."""
     path = Path(path)
     wav, sr = _read(path, target_sr)
+    if not len(wav):
+        raise ClipTooShortError(f"{path} is empty, minimum is {min_seconds}s")
     wav = quantize_16bit(wav)
     if sr != target_sr:
         wav = AF.resample(torch.from_numpy(np.ascontiguousarray(wav)), sr, target_sr).numpy()

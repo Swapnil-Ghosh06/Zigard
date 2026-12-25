@@ -146,3 +146,9 @@ def _write(tmp_path, wav):
     p = tmp_path / "loud.wav"
     sf.write(p, wav, 16000, subtype="PCM_16")
     return p
+
+
+def test_empty_file_is_reported_as_too_short(tmp_path):
+    sf.write(tmp_path / "empty.wav", np.zeros(0, np.float32), 24000)  # not 16 kHz: resampling an empty clip crashed (F45)
+    with pytest.raises(ClipTooShortError):
+        load_clip(tmp_path / "empty.wav")
