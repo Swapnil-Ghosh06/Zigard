@@ -8,6 +8,7 @@ PART "practice": scores the practice exam with the nine 1B heads and with the th
   Inputs: outputs of the three training kernels, zigard-f46-practice (1B) and zigard-f44-features (300M), and the bundle.
 PART "exam" (F45): the same twelve heads on the final exam: its fakes (zigard-f45-features) and the real test_unseen clips
   (zigard-xlsr1b-eval, zigard-xlsr300m-eval), all as split "exam". Also writes exam_manifest.csv for bootstrap_ci.py.
+PART "exam2" (F49): the same on the second exam (zigard-f49-features), with the nine F48 heads as well.
 PART "f48-test": the nine F48 heads on test and test_unseen, once, after the practice rule passed.
   Inputs: the three F48 training kernels, zigard-xlsr1b-eval, and the bundle.
 PART "pack": the nine heads as one release candidate (build_ensemble.py), calibrated on the validation reals (G.711), like
@@ -103,13 +104,16 @@ def main() -> None:
             shutil.copytree(r / d, OUT / d)
         return
     small_heads = [(r / f"mac_seed{i}", f"seed{i}", "f46-v2c2") for i in range(3)]
-    if PART == "exam":
-        for tag, enc_dir, encoder, members in [("xlsr1b-eval", "1b", LARGE, [(h, h.name[-5:], "f45-large") for h in heads]),
-                                               ("xlsr300m-eval", "300m", SMALL, [(h, s, "f45-v2c2") for h, s, _ in small_heads])]:
-            fakes = [d for d in feature_dirs("f45-features") if d.name == enc_dir]
+    if PART in ("exam", "exam2"):
+        x, new = ("f45", []) if PART == "exam" else ("f49", sorted({p.parent for p in IN.rglob("head.pt") if "f48-new-seed" in p.parent.name}, key=lambda p: p.name))
+        if len(new) != (9 if PART == "exam2" else 0):
+            sys.exit(f"need nine F48 heads, found {[h.name for h in new]}")
+        for tag, enc_dir, encoder, members in [("xlsr1b-eval", "1b", LARGE, [(h, h.name[-5:], f"{x}-large") for h in heads] + [(h, h.name[-5:], f"{x}-new") for h in new]),
+                                               ("xlsr300m-eval", "300m", SMALL, [(h, s, f"{x}-v2c2") for h, s, _ in small_heads])]:
+            fakes = [d for d in feature_dirs(f"{x}-features") if d.name == enc_dir]
             reals = feature_dirs(tag)
             if len(fakes) != 1 or len(reals) != 1:
-                sys.exit(f"need the zigard-f45-features and zigard-{tag} outputs, found {fakes} {reals}")
+                sys.exit(f"need the zigard-{x}-features and zigard-{tag} outputs, found {fakes} {reals}")
             real_dir = exam_reals(reals[0], Path("/tmp") / f"reals_{enc_dir}")
             rows = pd.concat([pd.read_csv(d / "rows.csv", dtype=str, keep_default_na=False) for d in (fakes[0], real_dir)])
             m = OUT / "exam_manifest.csv"

@@ -54,7 +54,8 @@ def test_exam_reals_are_only_the_real_test_unseen_clips(tmp_path):
     assert pd.read_csv(d / "rows.csv").values.tolist() == [["a", "exam", 0, 1]] and (d / "k_clean.npy").read_bytes() == b"x"
 
 
-def test_exam_part_scores_twelve_heads_and_trains_nothing(tmp_path, monkeypatch):
+@pytest.mark.parametrize("part, x, new", [("exam", "f45", 0), ("exam2", "f49", 9)])
+def test_exam_parts_score_the_fixed_heads_and_train_nothing(tmp_path, monkeypatch, part, x, new):
     inp, out, repo, bundle = (tmp_path / d for d in ("in", "out", "repo", "in/xlsr1b-bundle"))
     for d in (inp, out, repo, bundle):
         d.mkdir(parents=True, exist_ok=True)
@@ -62,9 +63,10 @@ def test_exam_part_scores_twelve_heads_and_trains_nothing(tmp_path, monkeypatch)
     cols = ["path", "label", "speaker", "language", "system", "split", "source"]
     pd.DataFrame(columns=cols).to_csv(repo / "m.csv", index=False)
     for i in range(9):
-        (inp / f"runs/f46-large-seed{i}").mkdir(parents=True)
-        (inp / f"runs/f46-large-seed{i}/head.pt").touch()
-    for d, row in [("f45-features/1b", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]), ("f45-features/300m", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]),
+        for name in ["f46-large", *(["f48-new"] if new else [])]:
+            (inp / f"runs/{name}-seed{i}").mkdir(parents=True)
+            (inp / f"runs/{name}-seed{i}/head.pt").touch()
+    for d, row in [(f"{x}-features/1b", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]), (f"{x}-features/300m", ["f", 1, "s", "hi", "maya2", "exam", "exam", 0]),
                    ("xlsr1b-eval", ["r", 0, "s", "hi", "bonafide", "test_unseen", "x", 0]), ("xlsr300m-eval", ["r", 0, "s", "hi", "bonafide", "test_unseen", "x", 0])]:
         (inp / d).mkdir(parents=True)
         pd.DataFrame([row], columns=[*cols, "k"]).to_csv(inp / d / "rows.csv", index=False)
@@ -74,11 +76,11 @@ def test_exam_part_scores_twelve_heads_and_trains_nothing(tmp_path, monkeypatch)
     monkeypatch.setitem(sys.modules, "distill_train", stub)
     monkeypatch.setattr(lt, "IN", inp)
     monkeypatch.setattr(lt, "OUT", out)
-    monkeypatch.setattr(lt, "PART", "exam")
+    monkeypatch.setattr(lt, "PART", part)
     monkeypatch.setattr(lt, "exam_reals", lambda s, d, real=lt.exam_reals: real(s, tmp_path / d.name))
     lt.main()
     names = [c[c.index("--run-name") + 1] for c in calls if "scripts/score_cached.py" in c]
-    assert names == [f"f45-large-exam-seed{i}" for i in range(9)] + [f"f45-v2c2-exam-seed{i}" for i in range(3)]
+    assert names == [f"{x}-large-exam-seed{i}" for i in range(9)] + [f"{x}-new-exam-seed{i}" for i in range(new)] + [f"{x}-v2c2-exam-seed{i}" for i in range(3)]
     assert not any("scripts/train_head.py" in c for c in calls)
     assert pd.read_csv(out / "exam_manifest.csv").split.tolist() == ["exam", "exam"]
 

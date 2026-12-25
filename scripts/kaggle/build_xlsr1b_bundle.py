@@ -179,6 +179,9 @@ def main() -> None:
                False, False, [BUNDLE], ["xlsr1b-fit", "f48-features", "f46-practice"]) for p in "abc"],
             ("f48-test", large.replace('\nPART = "a"\n', '\nPART = "f48-test"\n'), False, False, [BUNDLE],
              ["f48-train-a", "f48-train-b", "f48-train-c", "xlsr1b-eval"]),
+            ("f49-features", (REPO / "scripts/kaggle/exam_features.py").read_text(), True, True, [BUNDLE], ["f49-gen-cpu", "f49-gen-kitten", "f49-gen-gpu"]),
+            ("f49-score", large.replace('\nPART = "a"\n', '\nPART = "exam2"\n'), False, False, [BUNDLE],
+             ["f46-train-a", "f46-train-b", "f46-train-c", "f48-train-a", "f48-train-b", "f48-train-c", "f49-features", "xlsr1b-eval", "xlsr300m-eval"]),
             ("v2c2l-check", (REPO / "scripts/kaggle/release_check.py").read_text(), False, True, AUDIO + [BUNDLE], ["v2c2l-pack"]),
             ("f46-speed", speed.replace("\nLARGE = False\n", "\nLARGE = True\n"), False, True, AUDIO + [BUNDLE], ["xlsr1b-train"])]:
         k = args.out / f"kernel-{name}"
