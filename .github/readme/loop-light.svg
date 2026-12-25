@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="324" viewBox="0 0 1200 324" role="img" aria-label="Learning from its own mistakes: test it, find the misses, make similar clips with other tools, train again, then a fresh exam on tools it has never met.">
+<rect width="1200" height="324" rx="24" fill="#F5F5F3"/>
+<text x="60.0" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#121212">Learning from its own mistakes</text>
+<text x="60.0" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">One round of the loop. The clips it missed are never trained on: only new clips from other tools.</text>
+<rect x="60" y="116" width="200" height="132" rx="16" fill="#FFFFFF" stroke="#E3E3DF" stroke-width="1"/>
+<text x="78.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#D4157C">1</text>
+<text x="78.0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#121212">Test it</text>
+<text x="78.0" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">Score clips from many</text>
+<text x="78.0" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">voice-cloning tools</text>
+<path d="M266 182 h8 m-4 -4 l4 4 l-4 4" fill="none" stroke="#8C8C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="280" y="116" width="200" height="132" rx="16" fill="#FFFFFF" stroke="#E3E3DF" stroke-width="1"/>
+<text x="298.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#D4157C">2</text>
+<text x="298.0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#121212">Find the misses</text>
+<text x="298.0" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">Which fakes were</text>
+<text x="298.0" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">called real?</text>
+<path d="M486 182 h8 m-4 -4 l4 4 l-4 4" fill="none" stroke="#8C8C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="500" y="116" width="200" height="132" rx="16" fill="#FFFFFF" stroke="#E3E3DF" stroke-width="1"/>
+<text x="518.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#D4157C">3</text>
+<text x="518.0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#121212">Make similar clips</text>
+<text x="518.0" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">1,000 new ones from two</text>
+<text x="518.0" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">other, open-licence tools</text>
+<path d="M706 182 h8 m-4 -4 l4 4 l-4 4" fill="none" stroke="#8C8C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="720" y="116" width="200" height="132" rx="16" fill="#FFFFFF" stroke="#E3E3DF" stroke-width="1"/>
+<text x="738.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#D4157C">4</text>
+<text x="738.0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#121212">Train again</text>
+<text x="738.0" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">Nine runs, averaged</text>
+<text x="738.0" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">into one score</text>
+<path d="M926 182 h8 m-4 -4 l4 4 l-4 4" fill="none" stroke="#8C8C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="940" y="116" width="200" height="132" rx="16" fill="#FFFFFF" stroke="#D4157C" stroke-width="2"/>
+<text x="958.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#D4157C">5</text>
+<text x="958.0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#121212">Fresh exam</text>
+<text x="958.0" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">Tools it has never met,</text>
+<text x="958.0" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#4A4A48">rule written first</text>
+<path d="M820 248 v22 a10 10 0 0 1 -10 10 h-640 a10 10 0 0 1 -10 -10 v-14 m-5 5 l5 -5 l5 5" fill="none" stroke="#8C8C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="490.0" y="302" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#4A4A48">and round again</text>
+</svg>
