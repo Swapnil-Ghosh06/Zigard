@@ -80,3 +80,32 @@ def test_exam_part_scores_twelve_heads_and_trains_nothing(tmp_path, monkeypatch)
     assert names == [f"f45-large-exam-seed{i}" for i in range(9)] + [f"f45-v2c2-exam-seed{i}" for i in range(3)]
     assert not any("scripts/train_head.py" in c for c in calls)
     assert pd.read_csv(out / "exam_manifest.csv").split.tolist() == ["exam", "exam"]
+
+
+def test_pack_part_builds_one_calibrated_run_from_nine_heads(tmp_path, monkeypatch):
+    inp, out, repo = (tmp_path / d for d in ("in", "out", "repo"))
+    (inp / "xlsr1b-bundle").mkdir(parents=True)
+    (inp / "xlsr1b-bundle/distill_train.py").touch()
+    (repo / "runs").mkdir(parents=True)
+    for i in range(9):
+        (inp / f"runs/f46-large-seed{i}").mkdir(parents=True)
+        (inp / f"runs/f46-large-seed{i}/head.pt").touch()
+    calls = []
+
+    def sh(cmd, cwd):
+        cmd = list(map(str, cmd))
+        calls.append(cmd)
+        if "--run-name" in cmd:
+            (repo / "runs" / f"2026-01-01-{cmd[cmd.index('--run-name') + 1]}").mkdir()
+
+    monkeypatch.setitem(sys.modules, "distill_train", types.SimpleNamespace(
+        MANIFEST="m.csv", PRESETS=["clean"], repo=lambda: repo, sh=sh, feature_dirs=lambda tag: [inp / tag]))
+    monkeypatch.setattr(lt, "IN", inp)
+    monkeypatch.setattr(lt, "OUT", out)
+    monkeypatch.setattr(lt, "PART", "pack")
+    lt.main()
+    assert [c[1] for c in calls] == [f"scripts/{s}.py" for s in ("import_kaggle_features", "build_ensemble", "score_cached", "calibrate")]
+    assert sum("f46-large-seed" in a for a in calls[1]) == 9
+    run = f"runs/2026-01-01-{lt.PACKED}"
+    assert calls[2][calls[2].index("--head") + 1] == calls[3][calls[3].index("--run") + 1] == run
+    assert (out / run).is_dir() and (out / "runs/2026-01-01-v2c2l-on-v5-val").is_dir()

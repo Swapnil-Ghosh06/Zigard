@@ -7,9 +7,12 @@ PART "practice": scores the practice exam with the nine 1B heads and with the th
   Inputs: outputs of the three training kernels, zigard-f46-practice (1B) and zigard-f44-features (300M), and the bundle.
 PART "exam" (F45): the same twelve heads on the final exam: its fakes (zigard-f45-features) and the real test_unseen clips
   (zigard-xlsr1b-eval, zigard-xlsr300m-eval), all as split "exam". Also writes exam_manifest.csv for bootstrap_ci.py.
+PART "pack": the nine heads as one release candidate (build_ensemble.py), calibrated on the validation reals (G.711), like
+  Zigard 2.2 Open. Inputs: the three training kernels, zigard-xlsr1b-fit and -eval, and the bundle.
 Averages (average_runs.py) and intervals (bootstrap_ci.py) are made afterwards from the small scores.csv files.
 """
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -19,6 +22,7 @@ IN, OUT = Path("/kaggle/input"), Path("/kaggle/working")
 PART = "a"
 SEEDS = {"a": [0, 1, 2], "b": [3, 4, 5], "c": [6, 7, 8]}
 LARGE, SMALL = "facebook/wav2vec2-xls-r-1b", "facebook/wav2vec2-xls-r-300m"
+PACKED = "xlsr1b-head-v2c2l-oc-ens9"  # Zigard 2.2 Open Large
 
 
 def practice_manifest(manifest: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
@@ -60,6 +64,22 @@ def main() -> None:
     heads = sorted({p.parent for p in IN.rglob("head.pt") if "f46-large-seed" in p.parent.name}, key=lambda p: p.name)
     if len(heads) != 9:
         sys.exit(f"need nine 1B heads, found {[h.name for h in heads]}")
+    if PART == "pack":
+        srcs = feature_dirs("xlsr1b-fit") + feature_dirs("xlsr1b-eval")
+        if len(srcs) != 2:
+            sys.exit(f"need the zigard-xlsr1b-fit and -eval outputs, found {srcs}")
+        store(srcs, MANIFEST, Path("/tmp/large"), LARGE)
+        members = [shutil.copytree(h, r / "runs" / h.name).relative_to(r) for h in heads]
+        sh([sys.executable, "scripts/build_ensemble.py", "--runs", *members, "--manifest", MANIFEST, "--features", "/tmp/large",
+            "--encoder", LARGE, "--commercial-only", "--run-name", PACKED], r)
+        run = next((r / "runs").glob(f"*-{PACKED}")).relative_to(r)
+        sh([sys.executable, "scripts/score_cached.py", "--head", run, "--manifest", MANIFEST, "--features", "/tmp/large",
+            "--splits", "val", "--presets", "g711_mulaw", "--run-name", "v2c2l-on-v5-val"], r)
+        val = next((r / "runs").glob("*-v2c2l-on-v5-val")).relative_to(r)
+        sh([sys.executable, "scripts/calibrate.py", "--run", run, "--scores", val / "scores.csv", "--presets", "g711_mulaw"], r)
+        for d in (run, val):
+            shutil.copytree(r / d, OUT / d)
+        return
     small_heads = [(r / f"mac_seed{i}", f"seed{i}", "f46-v2c2") for i in range(3)]
     if PART == "exam":
         for tag, enc_dir, encoder, members in [("xlsr1b-eval", "1b", LARGE, [(h, h.name[-5:], "f45-large") for h in heads]),

@@ -63,7 +63,8 @@ def repo() -> Path:
     (r / "data/manifests").mkdir(parents=True)
     shutil.copy(root / "hindi_v5.csv", r / MANIFEST)
     (r / "scripts").mkdir()
-    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:
+    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py",
+                 "build_ensemble.py", "calibrate.py"]:
         shutil.copy(root / name, r / "scripts" / name)
     for i in range(3):  # the Mac-trained Zigard 2.2 members, for SEED_CHECK
         if (root / f"mac_seed{i}_head.pt").exists():

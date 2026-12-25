@@ -33,6 +33,7 @@ def main() -> None:
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--features", type=Path, default=Path("data/features/xlsr300m_v5"))  # v4 deleted 2026-12-20 (F38)
+    ap.add_argument("--encoder", default=DEFAULT_ENCODER, help="the encoder the features and heads were made with")
     ap.add_argument("--val-presets", nargs="+", default=["clean", "g711_mulaw"])
     ap.add_argument("--commercial-only", action="store_true", help="z-score stats only from commercially licensed val")
     ap.add_argument("--run-name", required=True)
@@ -41,11 +42,13 @@ def main() -> None:
 
     provenance = run_provenance()
     cfgs = [json.loads((r / "config.json").read_text()) for r in a.runs]
+    if {c.get("encoder", DEFAULT_ENCODER) for c in cfgs} != {a.encoder}:
+        raise SystemExit(f"member runs were not all trained on {a.encoder}")
     if len({(c.get("loss"), c.get("hidden"), c.get("dropout"), c.get("commercial_only")) for c in cfgs}) != 1:
         raise SystemExit("member runs differ in loss/hidden/dropout/commercial_only")
     heads = [load_head(r) for r in a.runs]
     manifest = read_manifest(a.manifest)
-    store = FeatureStore.open(a.features, DEFAULT_ENCODER, a.manifest, clip_seconds=4.0)
+    store = FeatureStore.open(a.features, a.encoder, a.manifest, clip_seconds=4.0)
     mask = commercial_mask(manifest) if a.commercial_only else None
     val_x, _, _ = load_split(store, manifest, "val", a.val_presets, mask=mask)
     flat = val_x.reshape(-1, *val_x.shape[2:])

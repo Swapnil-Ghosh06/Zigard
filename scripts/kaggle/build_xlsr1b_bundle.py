@@ -20,7 +20,8 @@ Writes:
   <out>/kernel-f44-features/ copies_features.py (F44, GPU): vocoder/codec copies of real clips + the practice exam (honours --limit)
   <out>/kernel-f44-train-<arm>/ copies_train.py (F44, CPU): one kernel per arm, 9 seeds, scored on the practice exam only
   <out>/kernel-f46-*/    the larger model (F46): train-{a,b,c}, practice (GPU), practice-score, speed
-The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py for the train kernels.
+The bundle also carries hindi_v5.csv and train_head.py, import_kaggle_features.py, average_runs.py, score_cached.py,
+build_ensemble.py, calibrate.py for the train and pack kernels.
 The v4 audio stays in the existing private zigard-aasist-* datasets.
 """
 
@@ -77,7 +78,8 @@ def main() -> None:
     with tarfile.open(b / "zigard_src.tar", "w") as t:
         t.add(REPO / "src/zigard", arcname="zigard", filter=lambda i: None if "__pycache__" in i.name else i)
     shutil.copy(args.manifest, b / "hindi_v5.csv")
-    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py"]:  # top level: the CLI skips subfolders
+    for name in ["train_head.py", "import_kaggle_features.py", "average_runs.py", "score_cached.py",
+                 "build_ensemble.py", "calibrate.py"]:  # top level: the CLI skips subfolders
         shutil.copy(REPO / "scripts" / name, b / name)
     for name in ["xlsr1b_features.py", "distill_train.py"]:  # imported by the F44 kernels
         shutil.copy(REPO / "scripts/kaggle" / name, b / name)
@@ -169,6 +171,8 @@ def main() -> None:
             ("f45-features", (REPO / "scripts/kaggle/exam_features.py").read_text(), True, True, [BUNDLE], ["f45-gen-a", "f45-gen-b"]),
             ("f45-score", large.replace('\nPART = "a"\n', '\nPART = "exam"\n'), False, False, [BUNDLE],
              ["f46-train-a", "f46-train-b", "f46-train-c", "f45-features", "xlsr1b-eval", "xlsr300m-eval"]),
+            ("v2c2l-pack", large.replace('\nPART = "a"\n', '\nPART = "pack"\n'), False, False, [BUNDLE],
+             ["f46-train-a", "f46-train-b", "f46-train-c", "xlsr1b-fit", "xlsr1b-eval"]),
             ("f46-speed", speed.replace("\nLARGE = False\n", "\nLARGE = True\n"), False, True, AUDIO + [BUNDLE], ["xlsr1b-train"])]:
         k = args.out / f"kernel-{name}"
         k.mkdir(parents=True, exist_ok=True)
