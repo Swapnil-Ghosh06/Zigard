@@ -29,7 +29,8 @@ REV = {"OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5": "d6c6076c164060c822fbc6e
        "kyutai/mimi": "89091b3e466eb6a9d11e537bf26b144f194978f7",
        "speechbrain/spkrec-ecapa-voxceleb": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"}
 TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cu128"
-PIP = {"moss": f"{TORCH} transformers==5.6.2 accelerate soundfile librosa einops",
+PIP = {"moss": "torch==2.9.1 torchaudio==2.9.1 torchcodec==0.8.1 --extra-index-url https://download.pytorch.org/whl/cu128 transformers==5.0.0 "
+               "accelerate soundfile librosa==0.11.0 einops==0.8.1 numpy==2.1.0 scipy==1.16.2 tiktoken==0.12.0 orjson==3.11.4 psutil",
        "zonos3": f"{TORCH} git+https://github.com/huggingface/transformers@f49b28caecaa62d8ada68f639d06aad8b2aea7b6 zyphra-textnorm accelerate soundfile librosa",
        "indic_mio": f"{TORCH} transformers==5.6.2 accelerate soundfile git+https://github.com/Aratako/MioCodec@f41765d4d6f48649461fbb0c67add80169ce0f00",
        "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts@796abfa0037a4172e9334566b3cfbf6df8eec240",
@@ -46,7 +47,8 @@ def moss():
     from transformers import AutoModel, AutoProcessor
 
     r = "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
-    proc = AutoProcessor.from_pretrained(snap(r), trust_remote_code=True, codec_path=snap("OpenMOSS-Team/MOSS-Audio-Tokenizer-v2"))
+    proc = AutoProcessor.from_pretrained(snap(r), trust_remote_code=True, codec_path=snap("OpenMOSS-Team/MOSS-Audio-Tokenizer-v2"),
+                                         codec_attention_implementation="sdpa")
     proc.audio_tokenizer = proc.audio_tokenizer.to("cuda")
     model = AutoModel.from_pretrained(r, revision=REV[r], trust_remote_code=True, attn_implementation="sdpa",
                                       torch_dtype=torch.bfloat16).to("cuda").eval()
@@ -63,7 +65,9 @@ def zonos3():
     import torch
     from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration
     from transformers.audio_utils import load_audio
+    from transformers.processing_utils import ProcessorMixin
 
+    ProcessorMixin.__repr__ = lambda self: type(self).__name__  # its log line copies the audio tokenizer and fills a T4
     r = "Zyphra/ZONOS3-Mini"
     proc = AutoProcessor.from_pretrained(r, revision=REV[r], device_map="cuda")
     model = Zonos3MiniForConditionalGeneration.from_pretrained(r, revision=REV[r], device_map="cuda")
