@@ -1,0 +1,193 @@
+"""Zigard F45 on Kaggle (T4 x2): Hindi clips from five cloning tools that appear nowhere in the project (final exam).
+
+Each tool runs in its own virtual environment and process, two at a time (one per GPU); one failing tool does not stop
+the others. References are 4 s real `test` clips from the private zigard-aasist-* datasets; JOBS (speaker, reference
+path, text) is written in by build_exam_gen.py. LIMIT=N: only the first N jobs of each tool.
+Output: exam/<tool>/<job>.wav (as the tool wrote it), jobs.csv, logs/<tool>.log, summary.json. All private.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from queue import Queue
+
+LIMIT = 3
+JOBS = []
+OUT, REFS = Path("/kaggle/working"), Path("/tmp/refs")
+REV = {"OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5": "d6c6076c164060c822fbc6ef9fce409cb5f99cc6",
+       "Zyphra/ZONOS3-Mini": "8843977b1f3340c2bd8d7082692809ad5189e33c",
+       "SPRINGLab/Indic-Mio": "25feace00ca76c71c40b1e8d921fd3c2943c545e",
+       "Aratako/MioCodec-25Hz-24kHz": "3a737f0de2c6324cb2fe40c1fbd1056c7add423d",
+       "saryps-labs/pocket-tts-hindi": "6bff9c1e776bb90c68dd05c2467c62d1ecdf1b51"}
+TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cu128"
+PIP = {"moss": f"{TORCH} transformers==5.6.2 accelerate soundfile librosa einops",
+       "zonos3": f"{TORCH} git+https://github.com/huggingface/transformers zyphra-textnorm accelerate soundfile librosa",
+       "indic_mio": f"{TORCH} transformers==5.6.2 accelerate soundfile git+https://github.com/Aratako/MioCodec",
+       "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts",
+       "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native"}
+
+
+def moss():
+    import torch
+    from transformers import AutoModel, AutoProcessor
+
+    r = "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
+    proc = AutoProcessor.from_pretrained(r, revision=REV[r], trust_remote_code=True)
+    proc.audio_tokenizer = proc.audio_tokenizer.to("cuda")
+    model = AutoModel.from_pretrained(r, revision=REV[r], trust_remote_code=True, attn_implementation="sdpa",
+                                      torch_dtype=torch.bfloat16).to("cuda").eval()
+
+    def f(text, ref):
+        b = proc([[proc.build_user_message(text=text, reference=[ref], language="Hindi")]], mode="generation")
+        out = model.generate(input_ids=b["input_ids"].to("cuda"), attention_mask=b["attention_mask"].to("cuda"), max_new_tokens=400,
+                             do_sample=True, audio_temperature=1.7, audio_top_p=0.8, audio_top_k=25, audio_repetition_penalty=1.0)
+        return proc.decode(out)[0].audio_codes_list[0].float().cpu().numpy().mean(0), proc.model_config.sampling_rate
+    return f
+
+
+def zonos3():
+    import torch
+    from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration
+    from transformers.audio_utils import load_audio
+
+    r = "Zyphra/ZONOS3-Mini"
+    proc = AutoProcessor.from_pretrained(r, revision=REV[r], device_map="cuda")
+    model = Zonos3MiniForConditionalGeneration.from_pretrained(r, revision=REV[r], device_map="cuda")
+
+    def f(text, ref):
+        import soundfile as sf
+        sr = proc.feature_extractor.sampling_rate
+        x = proc.feature_extractor(load_audio(ref, sampling_rate=sr), sampling_rate=sr, return_tensors="pt").to(model.device)
+        with torch.no_grad():
+            emb = model.get_speaker_embeddings(x.input_features, x.input_features_mask).speaker_embeddings
+        chat = [{"role": "user", "content": [{"type": "audio"}, {"type": "text", "text": text}]}]
+        inp = proc.apply_chat_template(chat, tokenize=True, return_dict=True,
+                                       processor_kwargs={"language": "hi", "speaker_embeddings": emb}).to(model.device)
+        out = model.generate(**inp, return_dict_in_generate=True)
+        tmp = f"/tmp/zonos3_{os.getpid()}.wav"
+        proc.save_audio(proc.decode(out.audio_sequences, out.sequences), tmp)
+        return sf.read(tmp, dtype="float32")
+    return f
+
+
+def indic_mio():
+    import torch
+    from miocodec import MioCodecModel, load_audio
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    r, c = "SPRINGLab/Indic-Mio", "Aratako/MioCodec-25Hz-24kHz"
+    tok = AutoTokenizer.from_pretrained(r, revision=REV[r])
+    model = AutoModelForCausalLM.from_pretrained(r, revision=REV[r], dtype=torch.float16).to("cuda").eval()
+    codec = MioCodecModel.from_pretrained(c, revision=REV[c]).eval().cuda()
+
+    def f(text, ref):
+        prompt = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True)
+        inp = tok(prompt, return_tensors="pt").to("cuda")
+        out = model.generate(**inp, max_new_tokens=700, do_sample=True, temperature=0.9, top_p=0.9)[0][inp.input_ids.shape[1]:]
+        codes = out[(out >= 151669) & (out < 151669 + 12800)] - 151669
+        g = codec.encode(load_audio(ref, sample_rate=codec.config.sample_rate).cuda(), return_content=False).global_embedding
+        return codec.decode(global_embedding=g, content_token_indices=codes).float().cpu().numpy().squeeze(), codec.config.sample_rate
+    return f
+
+
+def pocket_hindi():
+    from pocket_tts import TTSModel
+
+    r = "saryps-labs/pocket-tts-hindi"
+    model = TTSModel.load_model(config=f"hf://{r}/config.yaml@{REV[r]}")
+    return lambda text, ref: (model.generate_audio(model.get_state_for_audio_prompt(Path(ref)), text).cpu().numpy(), model.sample_rate)
+
+
+def maya2():
+    from maya3 import Maya3TTS
+
+    tts = Maya3TTS.from_pretrained("maya-research/maya2-native", max_seats=1)
+    n = iter(range(10**6))
+
+    def f(text, ref):
+        name = f"v{next(n)}"
+        tts.register_voice(name, ref_audio=ref, mode="spk")  # speaker embedding only: the 4 s crop has no exact transcript
+        return tts.generate(text, lang="hi", voice=name), 24000
+    return f
+
+
+def worker(tool: str) -> None:
+    import numpy as np
+    import soundfile as sf
+    import torch
+
+    torch.manual_seed(45)
+    t = time.time()
+    f, d = globals()[tool](), OUT / "exam" / tool
+    d.mkdir(parents=True, exist_ok=True)
+    print("loaded in", round(time.time() - t), "s", flush=True)
+    bad = 0
+    for i, job in enumerate(json.loads(Path("/tmp/jobs.json").read_text())):
+        t = time.time()
+        try:
+            wav, sr = f(job["text"], job["ref"])
+            wav = np.asarray(wav, np.float32)
+            sf.write(d / f"{i:03d}.wav", wav, sr)
+            print(i, round(len(wav) / sr, 1), "s of audio in", round(time.time() - t, 1), "s", flush=True)
+        except Exception as e:  # noqa: BLE001 - logged; a tool that keeps failing stops
+            bad += 1
+            print(i, "FAILED", repr(e)[:600], flush=True)
+            if bad >= 10 or bad == i + 1 == 3:
+                raise
+    os._exit(0)  # some engines keep background threads alive
+
+
+def run_tool(tool: str, gpus: Queue) -> dict:
+    env_dir, log, gpu, t = Path(f"/tmp/env_{tool}"), OUT / "logs" / f"{tool}.log", gpus.get(), time.time()
+    try:
+        with open(log, "w") as lf:
+            cmds = [f"uv venv --seed --python 3.12 {env_dir}", f"uv pip install --python {env_dir}/bin/python --index-strategy unsafe-best-match {PIP[tool]}",
+                    f"{env_dir}/bin/python {__file__ if '__file__' in globals() else '/kaggle/src/script.py'} {tool}"]
+            code = 0
+            for c in cmds:
+                code = subprocess.run(c, shell=True, stdout=lf, stderr=subprocess.STDOUT, timeout=3 * 3600,
+                                      env={**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "PYTHONUNBUFFERED": "1"}).returncode
+                if code:
+                    break
+    except subprocess.TimeoutExpired:
+        code = "timeout"
+    finally:
+        gpus.put(gpu)
+        subprocess.run(f"rm -rf {env_dir}", shell=True)
+    res = {"tool": tool, "exit": code, "clips": len(list((OUT / "exam" / tool).glob("*.wav"))), "s": round(time.time() - t)}
+    print(res, "\n", "\n".join(log.read_text(errors="replace").splitlines()[-12:]), flush=True)
+    return res
+
+
+def main() -> None:
+    import numpy as np
+    import pandas as pd
+    import soundfile as sf
+
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    inp = Path("/kaggle/input")
+    rows = pd.read_csv(next(inp.rglob("aasist_rows.csv"))).drop_duplicates("path").set_index("path")
+    clips = np.concatenate([sf.read(p, dtype="int16")[0] for p in sorted(inp.rglob("aasist_clips_*.flac"), key=lambda p: p.name)]).reshape(-1, 64000)
+    REFS.mkdir(exist_ok=True)
+    jobs = [dict(j, ref=str(REFS / f"{i:03d}.wav")) for i, j in enumerate(JOBS[:LIMIT or None])]
+    for j in jobs:
+        assert rows.label[j["path"]] == 0 and rows.split[j["path"]].startswith("test"), j["path"]
+        sf.write(j["ref"], clips[rows.k[j["path"]]], 16000)
+    Path("/tmp/jobs.json").write_text(json.dumps(jobs))
+    pd.DataFrame(jobs).to_csv(OUT / "jobs.csv", index_label="job")
+    (OUT / "logs").mkdir(exist_ok=True)
+    gpus: Queue = Queue()
+    for g in range(2):
+        gpus.put(g)
+    with ThreadPoolExecutor(2) as ex:
+        res = list(ex.map(lambda t: run_tool(t, gpus), PIP))
+    (OUT / "summary.json").write_text(json.dumps(res, indent=1))
+    print("SUMMARY", res, flush=True)
+
+
+if __name__ == "__main__":
+    worker(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] in PIP else main()

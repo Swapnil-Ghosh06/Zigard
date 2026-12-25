@@ -1,0 +1,31 @@
+# Zigard: F45 plan, final exam for the larger model (2026-12-25)
+
+F46's larger model passed on test sets that earlier rounds have used many times. This exam uses cloning tools that appear nowhere in the project, and it is scored once.
+
+## Fakes
+200 Hindi clips from each of 5 voice-cloning tools, none used before in any split:
+
+| Tool | Licence (model card) | Speech decoder |
+|---|---|---|
+| MOSS-TTS-Local-Transformer v1.5 | Apache-2.0 | MOSS-Audio-Tokenizer v2 |
+| ZONOS3-Mini | Apache-2.0 | its own codec |
+| Indic-Mio | Apache-2.0 | MioCodec (MIT) |
+| Pocket TTS Hindi | CC BY 4.0 | small Mimi-style decoder |
+| Maya 2 Native | Apache-2.0 | Mimi |
+
+Mimi was used only in F44's rejected copies, not in Zigard 2.2 Open or the larger model. Reference voices: real `test` clips (Kathbath, IndicVoices, FLEURS, Lahaja), one clip per job. Texts: `texts_hi.csv`, `test` rows, 70-160 characters. For private research only; the clips stay in private Kaggle outputs and are never published or trained on.
+
+## Reals
+The real clips of `test_unseen`. They have been used before, so only the fake side is new.
+
+## Checks before scoring
+A clip is kept if it is at least 4 s after trimming and not silent. Whisper transcripts are compared with the text to catch tools that did not speak Hindi. A tool is dropped only for failing to run or failing these checks, decided before any score is seen, and that is reported.
+
+## Rule (written before any clip exists)
+Larger model vs Zigard 2.2 Open, all tools pooled, paired speaker-cluster bootstrap. It passes if its EER is lower in at least two of the three conditions (clean, G.711, Opus) and no condition has its 95 % CI wholly above 0. EER per tool is reported too, whatever it shows.
+- Pass: prepare a release of the larger model (nothing is published without the author's OK).
+- Fail: no release; report.
+- After scoring, this set is no longer a final exam. It may be used to find weaknesses, never for another release decision as if new.
+
+## Where it runs
+Kaggle only, private: `zigard-f45-gen` (GPU; a 3-clip trial per tool first), then features for both encoders and scoring.
