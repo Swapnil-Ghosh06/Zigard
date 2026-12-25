@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -18,3 +19,12 @@ def test_exam_jobs_use_only_real_test_voices_and_test_texts_once_each():
     assert len(jobs) == 6 and all(j["path"].startswith("r") for j in jobs)
     assert len({j["path"] for j in jobs}) == 6 and len({j["speaker"] for j in jobs}) == 5
     assert len({j["text"] for j in jobs}) == 6 and not {j["text"][:2] for j in jobs} & {"10", "11"}
+
+
+def test_exam_downloads_are_locked_to_exact_versions():
+    code = (Path(__file__).parents[1] / "scripts/kaggle/exam_gen.py").read_text()
+    gits = re.findall(r"git\+https://\S+", code)
+    assert len(gits) == 4 and all(re.search(r"@[0-9a-f]{40}", g) for g in gits)
+    repos = set(re.findall(r'"((?:OpenMOSS-Team|Zyphra|SPRINGLab|Aratako|saryps-labs|maya-research|kyutai|speechbrain)/[^"]+)"', code))
+    pinned = dict(re.findall(r'"([^"]+/[^"]+)": "([0-9a-f]{40})"', code))
+    assert repos <= set(pinned)

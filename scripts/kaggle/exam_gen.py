@@ -18,17 +18,27 @@ from queue import Queue
 LIMIT = 3
 JOBS = []
 OUT, REFS = Path("/kaggle/working"), Path("/tmp/refs")
+# every download is locked to one version: the exam can be repeated, and a later change upstream cannot run here
 REV = {"OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5": "d6c6076c164060c822fbc6ef9fce409cb5f99cc6",
        "Zyphra/ZONOS3-Mini": "8843977b1f3340c2bd8d7082692809ad5189e33c",
        "SPRINGLab/Indic-Mio": "25feace00ca76c71c40b1e8d921fd3c2943c545e",
        "Aratako/MioCodec-25Hz-24kHz": "3a737f0de2c6324cb2fe40c1fbd1056c7add423d",
-       "saryps-labs/pocket-tts-hindi": "6bff9c1e776bb90c68dd05c2467c62d1ecdf1b51"}
+       "saryps-labs/pocket-tts-hindi": "6bff9c1e776bb90c68dd05c2467c62d1ecdf1b51",
+       "OpenMOSS-Team/MOSS-Audio-Tokenizer-v2": "f6e20e543b33d2c252a7ef71bdf8aa71e5ff9169",
+       "maya-research/maya2-native": "87a83efdd6551e038246b6b37836a6264713eec3",
+       "kyutai/mimi": "89091b3e466eb6a9d11e537bf26b144f194978f7",
+       "speechbrain/spkrec-ecapa-voxceleb": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"}
 TORCH = "torch==2.8.0 torchaudio==2.8.0 --extra-index-url https://download.pytorch.org/whl/cu128"
 PIP = {"moss": f"{TORCH} transformers==5.6.2 accelerate soundfile librosa einops",
-       "zonos3": f"{TORCH} git+https://github.com/huggingface/transformers zyphra-textnorm accelerate soundfile librosa",
-       "indic_mio": f"{TORCH} transformers==5.6.2 accelerate soundfile git+https://github.com/Aratako/MioCodec",
-       "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts",
-       "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native"}
+       "zonos3": f"{TORCH} git+https://github.com/huggingface/transformers@f49b28caecaa62d8ada68f639d06aad8b2aea7b6 zyphra-textnorm accelerate soundfile librosa",
+       "indic_mio": f"{TORCH} transformers==5.6.2 accelerate soundfile git+https://github.com/Aratako/MioCodec@f41765d4d6f48649461fbb0c67add80169ce0f00",
+       "pocket_hindi": f"{TORCH} soundfile git+https://github.com/kyutai-labs/pocket-tts@796abfa0037a4172e9334566b3cfbf6df8eec240",
+       "maya2": f"{TORCH} git+https://github.com/MayaResearch/maya2-native@c6b376868e268551d065c4206193e96257bef4a1"}
+
+
+def snap(repo: str) -> str:
+    from huggingface_hub import snapshot_download
+    return snapshot_download(repo, revision=REV[repo])
 
 
 def moss():
@@ -36,7 +46,7 @@ def moss():
     from transformers import AutoModel, AutoProcessor
 
     r = "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
-    proc = AutoProcessor.from_pretrained(r, revision=REV[r], trust_remote_code=True)
+    proc = AutoProcessor.from_pretrained(snap(r), trust_remote_code=True, codec_path=snap("OpenMOSS-Team/MOSS-Audio-Tokenizer-v2"))
     proc.audio_tokenizer = proc.audio_tokenizer.to("cuda")
     model = AutoModel.from_pretrained(r, revision=REV[r], trust_remote_code=True, attn_implementation="sdpa",
                                       torch_dtype=torch.bfloat16).to("cuda").eval()
@@ -105,7 +115,8 @@ def pocket_hindi():
 def maya2():
     from maya3 import Maya3TTS
 
-    tts = Maya3TTS.from_pretrained("maya-research/maya2-native", max_seats=1)
+    os.environ["MAYA3_MIMI_DIR"], os.environ["MAYA3_ECAPA_DIR"] = snap("kyutai/mimi"), snap("speechbrain/spkrec-ecapa-voxceleb")
+    tts = Maya3TTS.from_pretrained(snap("maya-research/maya2-native"), max_seats=1)
     n = iter(range(10**6))
 
     def f(text, ref):
