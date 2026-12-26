@@ -1,4 +1,4 @@
-"""Draw the README's larger-model graphics (light and dark SVG) from the result files in runs/ (light CSV work, no audio).
+"""Draw the README's results graphics (light and dark SVG) from the result files in runs/ (light CSV work, no audio).
 
     uv run python scripts/readme_charts.py
 """
@@ -42,25 +42,73 @@ def unseen() -> pd.DataFrame:
     return pd.concat([a, b[b.model == "new"]]).set_index(["preset", "model"])[["eer", "ci_low", "ci_high"]] * 100
 
 
-def progress(d: pd.DataFrame, c: dict) -> str:
-    rows = [("v2c2", "2.2 Open (public)"), ("large", "2.2 Open Large"), ("new", "Large, retrained")]
-    label = "Research measurement. Equal error rate on cloning tools no model trained on. " + " ".join(
-        f"{name}: " + ", ".join(f"{t} {d.eer[p, m]:.2f}%" for m, t in rows) + "." for p, name in PRESETS.items())
-    b = [text(60, 56, "A bigger model, then another round to fix its misses", c["ink"], 22, 700),
-         text(60, 84, "Research measurement · cloning tools none of them trained on · equal error rate, lower is better · line = 95 % confidence interval", c["soft"], 14)]
+ROWS = [("v2c2", "2.2 Open (public)"), ("large", "2.2 Open Large"), ("new", "Large, retrained")]
+
+
+def dots(d: pd.DataFrame, c: dict, title: str, sub: str, foot: str, ticks: tuple, what: str) -> str:
+    """Three models x three phone conditions: dot = EER, line = 95 % CI; the retrained model in the accent colour."""
+    u = 250 / ticks[-1]
+    label = f"Research measurement. {what} " + " ".join(
+        f"{name}: " + ", ".join(f"{t} {d.eer[p, m]:.2f}%" for m, t in ROWS) + "." for p, name in PRESETS.items())
+    b = [text(60, 56, title, c["ink"], 22, 700), text(60, 84, sub, c["soft"], 14)]
     for k, (p, name) in enumerate(PRESETS.items()):
         x0 = 220 + 325 * k
         b.append(text(x0, 134, name, c["ink"], 16, 600))
-        for v in (0, 2, 4, 6):
-            b += [line(x0 + v * 41.6, 152, x0 + v * 41.6, 308, c["grid"]), text(x0 + v * 41.6, 328, f"{v} %", c["soft"], 13, anchor="middle")]
-        for i, (m, t) in enumerate(rows):
+        for v in ticks:
+            b += [line(x0 + v * u, 152, x0 + v * u, 308, c["grid"]), text(x0 + v * u, 328, f"{v} %", c["soft"], 13, anchor="middle")]
+        for i, (m, t) in enumerate(ROWS):
             y, r, new = 186 + 50 * i, d.loc[(p, m)], m == "new"
             if k == 0:
                 b.append(text(60, y + 5, t, c["ink"], 15, 700 if new else 400))
-            b += [line(x0 + r.ci_low * 41.6, y, x0 + r.ci_high * 41.6, y, c["new" if new else "old"], 2), dot(x0 + r.eer * 41.6, y, c["new" if new else "old"], c["bg"]),
-                  text(x0 + r.eer * 41.6, y - 13, f"{r.eer:.2f}", c["ink"], 13, 700 if new else 400, "middle")]
-    b.append(text(60, 362, "Neither larger model is released. These test sets have been used in many rounds; the retrained model still has a fresh exam to pass.", c["soft"], 13))
+            b += [line(x0 + r.ci_low * u, y, x0 + r.ci_high * u, y, c["new" if new else "old"], 2), dot(x0 + r.eer * u, y, c["new" if new else "old"], c["bg"]),
+                  text(x0 + r.eer * u, y - 13, f"{r.eer:.2f}", c["ink"], 13, 700 if new else 400, "middle")]
+    b.append(text(60, 362, foot, c["soft"], 13))
     return svg(384, label, b, c)
+
+
+def progress(d: pd.DataFrame, c: dict) -> str:
+    return dots(d, c, "A bigger model, then another round to fix its misses",
+                "Research measurement · cloning tools none of them trained on · equal error rate, lower is better · line = 95 % confidence interval",
+                "Neither larger model is released. These test sets were used in many rounds, so the fresh exams below matter more.",
+                (0, 2, 4, 6), "Equal error rate on cloning tools no model trained on.")
+
+
+def exam2_table() -> pd.DataFrame:
+    a = pd.read_csv(RUNS / "2026-12-26-bootstrap-ci-f49-exam/bootstrap_ci.csv")
+    return a.set_index(["preset", "model"])[["eer", "ci_low", "ci_high"]] * 100
+
+
+def exam2(d: pd.DataFrame, c: dict) -> str:
+    return dots(d, c, "Second exam: four more new tools, scored once",
+                "Research measurement · VoXtream3, Supertonic 3, Kitten TTS 2, svara · 789 cloned and 6,395 real clips · line = 95 % confidence interval",
+                "Rule written before any clip existed: the retrained model replaces Large only if it is lower in two of three conditions. It was lower in all three.",
+                (0, 1, 2, 3, 4), "Equal error rate on four new cloning tools, scored once.")
+
+
+# Zigard 2 Open, 2.1 Open and 2.2 Open on test_unseen over G.711 (the README's full table, docs/TASKS.md F21/F33/F38).
+RELEASES = [("Zigard 2 Open", "v0.1.0", 6.74), ("Zigard 2.1 Open", "v0.2.0", 4.53), ("Zigard 2.2 Open", "v0.3.0", 3.91)]
+
+
+def journey(d: pd.DataFrame, c: dict) -> str:
+    """One measurement, every Open model in order: test_unseen over a G.711 phone line."""
+    bars = RELEASES + [("2.2 Open Large", "not released", d.eer["g711_mulaw", "large"]), ("Large, retrained", "not released", d.eer["g711_mulaw", "new"])]
+    u, x0 = 100, 330
+    label = "Research measurement. Equal error rate over a G.711 phone line on cloning tools no model trained on: " + ", ".join(
+        f"{n} {v:.2f}%" for n, _, v in bars) + f". {100 * (1 - bars[-1][2] / bars[0][2]):.0f}% fewer errors than the first Open release."
+    b = [text(60, 56, "Every Open model, the same hard test", c["ink"], 22, 700),
+         text(60, 84, "Research measurement · cloning tools none of them trained on · phone line (G.711) · equal error rate, lower is better", c["soft"], 14)]
+    for v in (0, 2, 4, 6):
+        b += [line(x0 + v * u, 112, x0 + v * u, 392, c["grid"]), text(x0 + v * u, 414, f"{v} %", c["soft"], 13, anchor="middle")]
+    for i, (n, tag, v) in enumerate(bars):
+        y, last = 122 + 54 * i, i == len(bars) - 1
+        b += [text(60, y + 20, n, c["ink"], 15, 700 if last else 400), text(60, y + 38, tag, c["soft"], 12),
+              f'<rect x="{x0}" y="{y + 6}" width="{v * u:.1f}" height="30" rx="4" fill="{c["new" if last else "old"]}"/>',
+              text(x0 + v * u + 10, y + 26, f"{v:.2f} %", c["ink"], 14, 700 if last else 400)]
+    drop = 100 * (1 - bars[-1][2] / bars[0][2])
+    b += [f'<rect x="900" y="286" width="240" height="96" rx="16" fill="{c["card"]}" stroke="{c["new"]}" stroke-width="2"/>',
+          text(1020, 332, f"{drop:.0f} % fewer", c["new"], 26, 700, "middle"), text(1020, 358, "errors than the first", c["soft"], 13, anchor="middle"),
+          text(1020, 374, "Open release", c["soft"], 13, anchor="middle")]
+    return svg(436, label, b, c)
 
 
 def exam_table() -> pd.DataFrame:
@@ -113,11 +161,11 @@ def loop(c: dict) -> str:
 
 
 def main() -> None:
-    d, e = unseen(), exam_table()
+    d, e, e2 = unseen(), exam_table(), exam2_table()
     for theme, c in THEMES.items():
-        for name, s in [("larger", progress(d, c)), ("exam", exam(e, c)), ("loop", loop(c))]:
+        for name, s in [("larger", progress(d, c)), ("exam", exam(e, c)), ("exam2", exam2(e2, c)), ("journey", journey(d, c)), ("loop", loop(c))]:
             (OUT / f"{name}-{theme}.svg").write_text(s)
-    print(d.round(2), e.round(2), sep="\n")
+    print(d.round(2), e.round(2), e2.round(2), sep="\n")
 
 
 if __name__ == "__main__":
