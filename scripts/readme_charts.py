@@ -42,7 +42,7 @@ def unseen() -> pd.DataFrame:
     return pd.concat([a, b[b.model == "new"]]).set_index(["preset", "model"])[["eer", "ci_low", "ci_high"]] * 100
 
 
-ROWS = [("v2c2", "2.2 Open (public)"), ("large", "2.2 Open Large"), ("new", "Large, retrained")]
+ROWS = [("v2c2", "2.2 Open"), ("large", "Large, first version"), ("new", "2.2 Open Large")]
 
 
 def dots(d: pd.DataFrame, c: dict, title: str, sub: str, foot: str, ticks: tuple, what: str) -> str:
@@ -69,7 +69,7 @@ def dots(d: pd.DataFrame, c: dict, title: str, sub: str, foot: str, ticks: tuple
 def progress(d: pd.DataFrame, c: dict) -> str:
     return dots(d, c, "A bigger model, then another round to fix its misses",
                 "Research measurement · cloning tools none of them trained on · equal error rate, lower is better · line = 95 % confidence interval",
-                "Neither larger model is released. These test sets were used in many rounds, so the fresh exams below matter more.",
+                "The retrained model is released as Zigard 2.2 Open Large (v0.4.0). These test sets were used in many rounds, so the fresh exams matter more.",
                 (0, 2, 4, 6), "Equal error rate on cloning tools no model trained on.")
 
 
@@ -91,7 +91,7 @@ RELEASES = [("Zigard 2 Open", "v0.1.0", 6.74), ("Zigard 2.1 Open", "v0.2.0", 4.5
 
 def journey(d: pd.DataFrame, c: dict) -> str:
     """One measurement, every Open model in order: test_unseen over a G.711 phone line."""
-    bars = RELEASES + [("2.2 Open Large", "not released", d.eer["g711_mulaw", "large"]), ("Large, retrained", "not released", d.eer["g711_mulaw", "new"])]
+    bars = RELEASES + [("Large, first version", "not released", d.eer["g711_mulaw", "large"]), ("2.2 Open Large", "v0.4.0", d.eer["g711_mulaw", "new"])]
     u, x0 = 100, 330
     label = "Research measurement. Equal error rate over a G.711 phone line on cloning tools no model trained on: " + ", ".join(
         f"{n} {v:.2f}%" for n, _, v in bars) + f". {100 * (1 - bars[-1][2] / bars[0][2]):.0f}% fewer errors than the first Open release."
@@ -127,11 +127,11 @@ def eer(s: pd.DataFrame) -> float:
 def exam(d: pd.DataFrame, c: dict) -> str:
     names = {"all": "All five together", **TOOLS}
     label = "Research measurement. Equal error rate over a G.711 phone line on five new cloning tools, scored once. " + " ".join(
-        f"{t}: 2.2 Open {d.old[k]:.2f}%, 2.2 Open Large {d.new[k]:.2f}%." for k, t in names.items())
+        f"{t}: 2.2 Open {d.old[k]:.2f}%, Large, first version {d.new[k]:.2f}%." for k, t in names.items())
     x = lambda v: 260 + v * 52  # noqa: E731
     b = [text(60, 56, "Five new cloning tools, scored once", c["ink"], 22, 700),
          text(60, 84, "Research measurement over a phone line (G.711) · equal error rate, lower is better · about 200 clips per tool", c["soft"], 14),
-         dot(850, 51, c["old"], c["bg"]), text(866, 56, "2.2 Open (public)", c["ink"], 14), dot(1010, 51, c["new"], c["bg"]), text(1026, 56, "2.2 Open Large", c["ink"], 14, 700)]
+         dot(850, 51, c["old"], c["bg"]), text(866, 56, "2.2 Open", c["ink"], 14), dot(1010, 51, c["new"], c["bg"]), text(1026, 56, "Large, first version", c["ink"], 14, 700)]
     for v in (0, 4, 8, 12, 16):
         b += [line(x(v), 112, x(v), 412, c["grid"]), text(x(v), 434, f"{v} %", c["soft"], 13, anchor="middle")]
     for i, (k, t) in enumerate(names.items()):

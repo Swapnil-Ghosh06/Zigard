@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="384" viewBox="0 0 1200 384" role="img" aria-label="Research measurement. Equal error rate on four new cloning tools, scored once. Clean audio: 2.2 Open (public) 1.24%, 2.2 Open Large 0.64%, Large, retrained 0.26%. Phone line (G.711): 2.2 Open (public) 1.77%, 2.2 Open Large 1.02%, Large, retrained 0.76%. Compressed (Opus narrowband): 2.2 Open (public) 2.65%, 2.2 Open Large 1.27%, Large, retrained 0.88%.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="384" viewBox="0 0 1200 384" role="img" aria-label="Research measurement. Equal error rate on four new cloning tools, scored once. Clean audio: 2.2 Open 1.24%, Large, first version 0.64%, 2.2 Open Large 0.26%. Phone line (G.711): 2.2 Open 1.77%, Large, first version 1.02%, 2.2 Open Large 0.76%. Compressed (Opus narrowband): 2.2 Open 2.65%, Large, first version 1.27%, 2.2 Open Large 0.88%.">
 <rect width="1200" height="384" rx="24" fill="#0F1110"/>
 <text x="60.0" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#E8E8E3">Second exam: four more new tools, scored once</text>
 <text x="60.0" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#A3A7A1">Research measurement · VoXtream3, Supertonic 3, Kitten TTS 2, svara · 789 cloned and 6,395 real clips · line = 95 % confidence interval</text>
@@ -13,15 +13,15 @@
 <text x="407.5" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">3 %</text>
 <line x1="470.0" y1="152" x2="470.0" y2="308" stroke="#2C322F" stroke-width="1" stroke-linecap="round"/>
 <text x="470.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#A3A7A1">4 %</text>
-<text x="60.0" y="191" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">2.2 Open (public)</text>
+<text x="60.0" y="191" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">2.2 Open</text>
 <line x1="268.8" y1="186" x2="350.0" y2="186" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
 <circle cx="297.2" cy="186" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
 <text x="297.2" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">1.24</text>
-<text x="60.0" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">2.2 Open Large</text>
+<text x="60.0" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#E8E8E3">Large, first version</text>
 <line x1="238.7" y1="236" x2="278.9" y2="236" stroke="#7D817C" stroke-width="2" stroke-linecap="round"/>
 <circle cx="259.8" cy="236" r="7" fill="#7D817C" stroke="#0F1110" stroke-width="2"/>
 <text x="259.8" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#E8E8E3">0.64</text>
-<text x="60.0" y="291" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#E8E8E3">Large, retrained</text>
+<text x="60.0" y="291" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#E8E8E3">2.2 Open Large</text>
 <line x1="224.1" y1="286" x2="251.9" y2="286" stroke="#F0449A" stroke-width="2" stroke-linecap="round"/>
 <circle cx="236.2" cy="286" r="7" fill="#F0449A" stroke="#0F1110" stroke-width="2"/>
 <text x="236.2" y="273" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#E8E8E3">0.26</text>

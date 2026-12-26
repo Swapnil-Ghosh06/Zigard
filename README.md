@@ -14,7 +14,7 @@
 [![Data](https://img.shields.io/badge/data-public%20only-12804B?style=flat-square)](docs/licences.md)
 [![Exams](https://img.shields.io/badge/one--time%20exams-2%20passed-12804B?style=flat-square)](#-results)
 [![Licence: all rights reserved](https://img.shields.io/badge/licence-all%20rights%20reserved-121212?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/badge/release-Zigard%202.2%20Open-121212?style=flat-square)](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0)
+[![Release](https://img.shields.io/badge/release-v0.4.0%20%C2%B7%202.2%20Open%20Large-121212?style=flat-square)](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.4.0)
 [![Status](https://img.shields.io/badge/status-research%20preview-D4157C?style=flat-square)](#-limits)
 
 **Zigard listens to a phone call and says, in plain words, whether the voice sounds real or cloned, and which parts sounded wrong.**<br />
@@ -40,7 +40,7 @@ Zigard is built for that gap:
 - **Open about its misses.** The weak spots and the experiments that failed are written down here too.
 
 > [!IMPORTANT]
-> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The current public model is **Zigard 2.2 Open**; Zigard 2.1 Open and Zigard 2 Open are earlier releases, and the larger models described below are not released. Every number in this README is a research measurement on fixed test sets, with its limits under [Results](#-results) and [Limits](#-limits); none is a performance or commercial claim.
+> **Research preview.** Zigard's results are probabilistic and can be wrong in both directions: real voices can be flagged and cloned voices missed. Treat a result as a signal, never as proof, and never as the only basis for a legal, financial, employment or other decision. The current public models are **Zigard 2.2 Open** (the light model) and **Zigard 2.2 Open Large** (for finished recordings); Zigard 2.1 Open and Zigard 2 Open are earlier releases, and the internal Zigard 2 and the first version of the Large model are not released. Every number in this README is a research measurement on fixed test sets, with its limits under [Results](#-results) and [Limits](#-limits); none is a performance or commercial claim.
 
 <br />
 
@@ -49,15 +49,15 @@ Zigard is built for that gap:
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/journey-dark.svg" />
-  <img src=".github/readme/journey-light.svg" width="100%" alt="Research measurement. Equal error rate over a G.711 phone line on cloning tools no model trained on: Zigard 2 Open 6.74%, Zigard 2.1 Open 4.53%, Zigard 2.2 Open 3.91%, 2.2 Open Large 3.19%, Large retrained 2.50%. 63% fewer errors than the first Open release." />
+  <img src=".github/readme/journey-light.svg" width="100%" alt="Research measurement. Equal error rate over a G.711 phone line on cloning tools no model trained on: Zigard 2 Open 6.74%, Zigard 2.1 Open 4.53%, Zigard 2.2 Open 3.91%, Large first version 3.19%, 2.2 Open Large (v0.4.0) 2.50%. 63% fewer errors than the first Open release." />
 </picture>
 </div>
 
 On the same hard test (cloning tools none of these models trained on, heard through a G.711 phone line), every Open model so far has made fewer errors than the one before it:
 
-| | First Open release | Today's public model | Newest candidate |
+| | First Open release | Light public model | Newest release |
 |---|---|---|---|
-| Model | Zigard 2 Open (v0.1.0) | Zigard 2.2 Open (v0.3.0) | Zigard 2.2 Open Large, retrained (not released) |
+| Model | Zigard 2 Open (v0.1.0) | Zigard 2.2 Open (v0.3.0) | **Zigard 2.2 Open Large (v0.4.0)** |
 | Error rate, tools never trained on, phone line | 6.74 % | 3.91 % | **2.50 %** |
 | Error rate, second one-time exam, phone line | – | 1.77 % | **0.76 %** |
 
@@ -154,7 +154,7 @@ Record yourself in the browser and watch your voice turn into characters while y
 
 | | During the call | After the call |
 |---|---|---|
-| Model | **Zigard 2.2 Open** (public) | **Zigard 2.2 Open Large** (release candidate) |
+| Model | **Zigard 2.2 Open** (v0.3.0) | **Zigard 2.2 Open Large** (v0.4.0) |
 | Backbone | XLS-R 300M, frozen | XLS-R 1B, frozen |
 | Trained heads | 3 runs, averaged | 9 runs, averaged |
 | Job | A quick first signal while the voice is still talking | A second, more careful look at the full recording |
@@ -195,11 +195,11 @@ The idea: the light model gives an early warning, and the finished recording goe
 
 | Model | Status | What it is | Get it |
 |---|---|---|---|
-| **Zigard 2.2 Open** (`v2c2`) | **Current public release** | 2.1's recipe plus voices from a fourth licence-clean tool, Kokoro-82M. The light, live-call model | [v0.3.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) |
-| **Zigard 2.2 Open Large** (`v2c2l`) | **Release candidate, not released** | The XLS-R 1B backbone, nine runs combined, retrained on about 1,000 clips chosen to fix its misses. Passed both one-time exams. For checking a finished recording | – |
+| **Zigard 2.2 Open** (`v2c2`) | **Current release: light model** | 2.1's recipe plus voices from a fourth licence-clean tool, Kokoro-82M. The light, live-call model | [v0.3.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) |
+| **Zigard 2.2 Open Large** (`v2c2l`) | **Current release: large model** | The XLS-R 1B backbone, nine runs combined, retrained on about 1,000 clips chosen to fix its misses. Passed both one-time exams. For checking a finished recording | [v0.4.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.4.0) |
 | Zigard 2.1 Open (`v2c1`) | Earlier release | One-class training, three runs combined into one model | [v0.2.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.2.0) |
 | Zigard 2 Open (`v2c`) | Earlier release | The first model trained only on licence-clean data | [v0.1.0](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.1.0) |
-| Large, first version | Replaced | The same backbone before retraining. Passed the first exam, then lost to its retrained version on the second | – |
+| Large, first version | Replaced, not released | The same backbone before retraining. Passed the first exam, then lost to its retrained version on the second | – |
 | Zigard 2 (`v2`) | Internal research, not released | Also trained on non-commercial data | – |
 
 "Licence-clean" means every *training* source allows commercial use. It does not change the [licence of Zigard itself](#licence): the released models are free for personal, non-commercial testing on your own computer.
@@ -208,7 +208,7 @@ The idea: the light model gives an early warning, and the finished recording goe
 
 ## ✦ What's new
 
-**December 2026: a larger model, a way for it to learn from its mistakes, and two exams it passed.**
+**December 2026: a larger model, a way for it to learn from its mistakes, two exams it passed, and its release (v0.4.0).**
 
 <div align="center">
 <picture>
@@ -220,8 +220,8 @@ The idea: the light model gives an early warning, and the finished recording goe
 - **Two sizes for two jobs.** Zigard 2.2 Open stays the light model. Zigard 2.2 Open Large is slower and checks a recording once the call is over.
 - **First one-time exam: passed.** The Large model was scored once on five cloning tools the project had never used. It beat 2.2 Open on all five together, on clean audio, G.711 and Opus. [See the exam](#first-exam-five-new-tools).
 - **Learning from misses.** The Large model most often missed Voxtral and VoxCPM2. Instead of training on them, about 1,000 clips were made with two *other* tools under open licences (Libra TTS and Audio8), and the model was trained again. Voxtral errors over a phone line fell from 13.76 % to 3.85 %. [See what changed](#the-larger-models).
-- **Second one-time exam: passed.** The retrained model then met four more tools it had never heard (VoXtream3, Supertonic 3, Kitten TTS 2, svara). It made fewer errors than the first Large model in all three phone conditions, and now replaces it as the release candidate. [See the exam](#second-exam-four-more-new-tools).
-- **Packed and checked.** The candidate passed the same "does it work on real audio files" check as before. One trade-off came with it: [more false alarms on unheard accents](#-limits). Publishing it is the author's decision.
+- **Second one-time exam: passed.** The retrained model then met four more tools it had never heard (VoXtream3, Supertonic 3, Kitten TTS 2, svara). It made fewer errors than the first Large model in all three phone conditions, and replaced it. [See the exam](#second-exam-four-more-new-tools).
+- **Released as v0.4.0.** The retrained model passed the "does it work on real audio files" check and is out as [Zigard 2.2 Open Large](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.4.0). One trade-off came with it: [more false alarms on unheard accents](#-limits).
 
 <br />
 
@@ -245,7 +245,7 @@ Each release made fewer errors than the last in every phone condition. The step 
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/larger-dark.svg" />
-  <img src=".github/readme/larger-light.svg" width="100%" alt="Research measurement: equal error rate on cloning tools no model trained on. Clean audio: 2.2 Open 3.54%, 2.2 Open Large 2.79%, Large retrained 1.99%. G.711 phone line: 3.91%, 3.19%, 2.50%. Opus narrowband: 5.05%, 3.74%, 3.00%. Lines show 95% confidence intervals." />
+  <img src=".github/readme/larger-light.svg" width="100%" alt="Research measurement: equal error rate on cloning tools no model trained on. Clean audio: 2.2 Open 3.54%, Large first version 2.79%, 2.2 Open Large (v0.4.0) 1.99%. G.711 phone line: 3.91%, 3.19%, 2.50%. Opus narrowband: 5.05%, 3.74%, 3.00%. Lines show 95% confidence intervals." />
 </picture>
 </div>
 
@@ -259,24 +259,24 @@ On tools no model trained on, each step down is larger than chance alone would e
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/exam-dark.svg" />
-  <img src=".github/readme/exam-light.svg" width="100%" alt="Research measurement over a G.711 phone line on five new cloning tools, scored once. All five together: 2.2 Open 6.14%, 2.2 Open Large 4.74%. MOSS-TTS 15.50% to 10.00%, ZONOS3-Mini 3.09% to 2.06%, Indic-Mio 3.11% to 1.50%, Maya 2 Native 2.00% to 0.95%, Pocket TTS Hindi 1.13% to 0.44%." />
+  <img src=".github/readme/exam-light.svg" width="100%" alt="Research measurement over a G.711 phone line on five new cloning tools, scored once. All five together: 2.2 Open 6.14%, Large first version 4.74%. MOSS-TTS 15.50% to 10.00%, ZONOS3-Mini 3.09% to 2.06%, Indic-Mio 3.11% to 1.50%, Maya 2 Native 2.00% to 0.95%, Pocket TTS Hindi 1.13% to 0.44%." />
 </picture>
 </div>
 
-The Large model passed: fewer errors on all five tools together, on clean audio (5.74 → 3.83 %), G.711 (6.14 → 4.74 %) and Opus (7.35 → 5.52 %), and fewer on every single tool over the phone line. **MOSS-TTS is the weak spot of both models.** This exam set is now used up: no later model is scored on it.
+The first Large model passed: fewer errors on all five tools together, on clean audio (5.74 → 3.83 %), G.711 (6.14 → 4.74 %) and Opus (7.35 → 5.52 %), and fewer on every single tool over the phone line. **MOSS-TTS is the weak spot of both models.** This exam set is now used up: no later model is scored on it.
 
 ### Second exam: four more new tools
 
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/exam2-dark.svg" />
-  <img src=".github/readme/exam2-light.svg" width="100%" alt="Research measurement. Equal error rate on four new cloning tools, scored once. Clean audio: 2.2 Open 1.24%, 2.2 Open Large 0.64%, Large retrained 0.26%. Phone line (G.711): 1.77%, 1.02%, 0.76%. Compressed (Opus narrowband): 2.65%, 1.27%, 0.88%." />
+  <img src=".github/readme/exam2-light.svg" width="100%" alt="Research measurement. Equal error rate on four new cloning tools, scored once. Clean audio: 2.2 Open 1.24%, Large first version 0.64%, 2.2 Open Large (v0.4.0) 0.26%. Phone line (G.711): 1.77%, 1.02%, 0.76%. Compressed (Opus narrowband): 2.65%, 1.27%, 0.88%." />
 </picture>
 </div>
 
 The retrained model met **789 cloned clips from four tools it had never heard**, against 6,395 real clips. The pass rule, fixed before any clip existed: lower than the first Large model in at least two of the three conditions, and clearly worse in none. **It was lower in all three.**
 
-| Condition | 2.2 Open | Large, first version | **Large, retrained** | Difference, retrained − first [95 % CI] |
+| Condition | 2.2 Open | Large, first version | **2.2 Open Large (v0.4.0)** | Difference, retrained − first [95 % CI] |
 |---|---:|---:|---:|---|
 | Clean | 1.24 | 0.64 | **0.26** | −0.38 [−0.61, −0.08] |
 | Phone line (G.711) | 1.77 | 1.02 | **0.76** | −0.25 [−0.59, +0.18] |
@@ -290,7 +290,7 @@ Clean and Opus are clear gains; on G.711 it is probably better but the interval 
 
 EER in %. About 200 clips per tool; reals are the same 6,395 clips for every tool.
 
-| Tool | Licence | Condition | 2.2 Open | Large, first | Large, retrained |
+| Tool | Licence | Condition | 2.2 Open | Large, first | 2.2 Open Large (v0.4.0) |
 |---|---|---|---:|---:|---:|
 | **VoXtream3** (clones the reference voice) | CC BY-NC 4.0, evaluation only | clean | 2.92 | 1.00 | **0.50** |
 | | | G.711 | 3.50 | 2.10 | **2.00** |
@@ -317,7 +317,7 @@ EER in %. About 200 clips per tool; reals are the same 6,395 clips for every too
 
 EER in %, lower is better.
 
-| Test | Phone line | Zigard 2.2 Open | Large, first version | Large, retrained |
+| Test | Phone line | Zigard 2.2 Open | Large, first version | 2.2 Open Large (v0.4.0) |
 |---|---|---:|---:|---:|
 | `test`: new speakers | clean | 3.42 | 3.25 | **1.03** |
 | | G.711 μ-law | 5.02 | 4.66 | **1.72** |
@@ -446,10 +446,13 @@ uv run pytest -q        # 277 tests, offline, under a minute
 
 **Get the model:** download `zigard-2.2-open-v0.3.0.zip` from the [v0.3.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.3.0) and unzip it in the repo folder (it creates `runs/2026-12-20-xlsr-head-v2c2-oc-ens3/`). The XLS-R backbone downloads from Hugging Face on first use. Zigard 2 (`v2`, the default in code) is not released, so pass `--run`.
 
+**The larger model:** download `zigard-2.2-open-large-v0.4.0.zip` from the [v0.4.0 release](https://github.com/Swapnil-Ghosh06/Zigard/releases/tag/v0.4.0) and unzip it the same way (it creates `runs/2026-12-26-xlsr1b-head-v2c2l-oc-ens9/`). Its XLS-R 1B backbone is a download of several GB the first time, and it is clearly slower: use it for finished recordings.
+
 **Check a recording from the command line**
 
 ```bash
 uv run python scripts/predict.py call.m4a --run runs/2026-12-20-xlsr-head-v2c2-oc-ens3   # Zigard 2.2 Open
+uv run python scripts/predict.py call.m4a --run runs/2026-12-26-xlsr1b-head-v2c2l-oc-ens9 # Zigard 2.2 Open Large
 ```
 
 **From Python**
@@ -517,7 +520,7 @@ uv run python scripts/realworld_check.py
 | Route | What it does |
 |---|---|
 | `GET /health` | Liveness check |
-| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2.2 Open` (`v2c2`), `Zigard 2.2 Open Large` (`v2c2l`, needs its unreleased model folder), `Zigard 2.1 Open` (`v2c1`), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
+| `GET /models` | Models you can pick: `Zigard 2` (`v2`, default), `Zigard 2.2 Open` (`v2c2`), `Zigard 2.2 Open Large` (`v2c2l`, from the v0.4.0 download), `Zigard 2.1 Open` (`v2c1`), `Zigard 2 Open` (`v2c`), `Zigard 1` (`v1`) |
 | `GET /samples` | Public test-split samples (`real`, `cloned`) with credits |
 | `GET`/`HEAD /samples/{id}` | Stream a sample's audio |
 | `POST /analyze` | Upload a recording (`file`, optional `model`): verdict, headline, reason, notes, 4-second timeline and the parts that sounded wrong |
@@ -586,7 +589,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 | MLAAD v9 (`fake/hi`) | Cloned Hindi voices, 9 tools | CC BY-NC 4.0 | ❌ |
 
 > [!IMPORTANT]
-> **Zigard 2** (`v2`) trains on IndicSynth and MLAAD (non-commercial), so it is for research. The **Open** models (2, 2.1, 2.2 and the unreleased larger ones) train only on sources that allow commercial use.
+> **Zigard 2** (`v2`) trains on IndicSynth and MLAAD (non-commercial), so it is for research. The **Open** models (2, 2.1, 2.2 and 2.2 Large) train only on sources that allow commercial use.
 >
 > **The Open models' test numbers are research results, not a sales claim.** Their *training* data allows commercial use, but both main test sets (`test` and `test_unseen`) include clones from MLAAD or IndicSynth (CC BY-NC 4.0), and MLAAD forbids any commercial use, evaluation included; the second exam includes VoXtream3 (CC BY-NC 4.0). Don't quote these numbers in commercial material; a commercial claim needs a re-test on commercially usable data only ([licences](docs/licences.md)).
 
@@ -612,7 +615,6 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 
 ## ✦ What's next
 
-- **Publishing the Large candidate.** The nine retrained runs are packed into one model and passed the check on real audio files (20 of 20 fakes caught; same scores as in testing). Publishing is the author's decision.
 - **Fewer false alarms on new accents.** Bring the retrained model's false alarms on unheard accents back down without losing what it gained.
 - **After-the-call checking in the app.** Send a finished recording to the larger model for a second opinion.
 - **More real-world sound.** Real phone recordings, more accents, and noisier conditions.
@@ -655,9 +657,9 @@ Swapnil Ghosh directs the work and uses two AI coding agents as tools, under the
 
 ## Licence
 
-© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open, Zigard 2.1 Open and Zigard 2.2 Open models on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
+© 2026 Swapnil Ghosh. **All rights reserved** ([LICENSE](LICENSE)). The code, trained model weights, website and docs are Swapnil Ghosh's property: you may view the code on GitHub and run the released Zigard 2 Open, Zigard 2.1 Open, Zigard 2.2 Open and Zigard 2.2 Open Large models on your own computer for personal, non-commercial testing, but copying, modifying, distributing, deploying or any other use needs prior written permission (ask via [GitHub Issues](https://github.com/Swapnil-Ghosh06/Zigard/issues)). Commits from 2026-12-04 to 2026-12-05 carried the MIT licence, and copies of those keep it.
 
-Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbones (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only the Open models (**Zigard 2.2 Open**, 2.1 Open and 2 Open) are public.
+Third-party parts keep their own licences and notices, which this licence does not change: the XLS-R backbones (Apache-2.0), the datasets and the voice tools (see [Data and licences](#-data-and-licences), [`docs/licences.md`](docs/licences.md) and [`docs/deployment-licences.md`](docs/deployment-licences.md)). **Zigard 2** (`v2`) learned from CC BY-NC 4.0 data and stays non-commercial research; only the Open models (**Zigard 2.2 Open**, **Zigard 2.2 Open Large**, 2.1 Open and 2 Open) are public.
 
 ## Built on open source
 
