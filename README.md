@@ -221,7 +221,7 @@ The idea: the light model gives an early warning, and the finished recording goe
 - **First one-time exam: passed.** The Large model was scored once on five cloning tools the project had never used. It beat 2.2 Open on all five together, on clean audio, G.711 and Opus. [See the exam](#first-exam-five-new-tools).
 - **Learning from misses.** The Large model most often missed Voxtral and VoxCPM2. Instead of training on them, about 1,000 clips were made with two *other* tools under open licences (Libra TTS and Audio8), and the model was trained again. Voxtral errors over a phone line fell from 13.76 % to 3.85 %. [See what changed](#the-larger-models).
 - **Second one-time exam: passed.** The retrained model then met four more tools it had never heard (VoXtream3, Supertonic 3, Kitten TTS 2, svara). It made fewer errors than the first Large model in all three phone conditions, and now replaces it as the release candidate. [See the exam](#second-exam-four-more-new-tools).
-- **Still to come.** The packed candidate goes through the same "does it work on real audio files" check as before. Publishing it is the author's decision.
+- **Packed and checked.** The candidate passed the same "does it work on real audio files" check as before. One trade-off came with it: [more false alarms on unheard accents](#-limits). Publishing it is the author's decision.
 
 <br />
 
@@ -597,6 +597,7 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 - **Brand-new cloning tools** can slip through. With Voxtral held out of training entirely, Zigard 2 scored 26–39 % EER, and MOSS-TTS was still hard for both 2.2 Open and the first Large model (10–15.5 % over a phone line).
 - **Cloning a real person is the hard case.** On the second exam, VoXtream3, the only tool that copies the reference voice, caused most of the errors; the preset-voice tools were caught almost every time.
 - **Retraining can move errors around.** It fixed Voxtral and VoxCPM2 but made our IndicF5 clips and svara over Opus worse.
+- **More false alarms on unheard accents.** At its answer settings, the retrained Large model calls real voices "cloned" more often than its first version did (on single 4-second pieces over a phone line, 2.8 % vs 1.3 %), mostly for accents it never trained on (Lahaja), while it almost never calls a fake real (under 0.1 %). A lower error rate overall does not mean fewer false alarms at every setting.
 - **Studio-style fakes.** The exam clones are clean generated speech, then put through simulated phone lines, not recordings of real scam calls.
 - **Hindi first.** On Indian English, Zigard 2 still tells real from cloned well (4.7 % EER over phone audio, against 15 cloning tools it never saw, including ElevenLabs, Cartesia and Gemini), but its Hindi threshold misses most English clones on single clips, and real English recordings come back "can't tell" about 18 % of the time. Full-call answers caught 150 of 150 English clone calls. No English training is planned for now. [Details](docs/results/english-baseline.md).
 - **Noise suppression** in browsers and apps doubles false "cloned" answers (4.1 % vs 2.2 %).
@@ -611,7 +612,8 @@ Public datasets only, no self-recorded audio. Every source and its licence is re
 
 ## ✦ What's next
 
-- **Release check for the Large candidate.** The nine retrained runs are packed into one model, which then has to give the same answers from real audio files as in testing.
+- **Publishing the Large candidate.** The nine retrained runs are packed into one model and passed the check on real audio files (20 of 20 fakes caught; same scores as in testing). Publishing is the author's decision.
+- **Fewer false alarms on new accents.** Bring the retrained model's false alarms on unheard accents back down without losing what it gained.
 - **After-the-call checking in the app.** Send a finished recording to the larger model for a second opinion.
 - **More real-world sound.** Real phone recordings, more accents, and noisier conditions.
 - **A paper.** A write-up of the method and both exams.

@@ -38,3 +38,6 @@ Clip checks: Kitten 198/200 kept, Supertonic 191/198, VoXtream3 200/200, svara 2
 | Opus | 2.65 | 1.27 | 0.88 | −0.39 [−0.90, −0.12] |
 
 Lower in all three conditions, no CI wholly above 0: **F48 replaces F47 as the candidate.** Per tool (EER %, F46 → F48, clean/G.711/Opus): VoXtream3 1.00/2.10/3.00 → 0.50/2.00/1.50; svara 0.02/0.05/0.12 → 0.00/0.04/0.46 (worse on Opus); Kitten and Supertonic at most 0.02 for both. Source: `runs/2026-12-26-bootstrap-ci-f49-exam/` (`table.md`, `per_tool.csv`). Packing: kernel `zigard-f48-pack` (`large_train.py` PART "pack" with NEW = True), then `zigard-f48-check`. Publishing waits for the author.
+
+## Packing and check (2026-12-26)
+Packed run `runs/2026-12-26-xlsr1b-head-v2c2l-oc-ens9` (nine F48 heads, calibrated on 1,453 validation reals over G.711); from-audio check passed (20/20 fakes likely cloned, reals 17 likely real + 3 unsure, median score difference 0.00005). At the calibrated cut-offs the retrained model calls more real `test_unseen` clips cloned than F47 (2.0 / 2.8 / 3.3 % vs 1.1 / 1.3 / 2.4 %, mostly Lahaja's unseen accents) and almost no fakes real (0.1 / 0.0 / 0.1 % vs 0.3 / 0.4 / 0.3 %). The cut-offs are not retuned on test data. Reported to the author before any publishing decision.
