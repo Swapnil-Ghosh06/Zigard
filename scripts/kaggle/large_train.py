@@ -13,6 +13,7 @@ PART "f48-test": the nine F48 heads on test and test_unseen, once, after the pra
   Inputs: the three F48 training kernels, zigard-xlsr1b-eval, and the bundle.
 PART "pack": the nine heads as one release candidate (build_ensemble.py), calibrated on the validation reals (G.711), like
   Zigard 2.2 Open. Inputs: the three training kernels, zigard-xlsr1b-fit and -eval, and the bundle.
+  With NEW = True (after F49 passed) it packs the nine F48 heads instead, from the three F48 training kernels.
 Averages (average_runs.py) and intervals (bootstrap_ci.py) are made afterwards from the small scores.csv files.
 """
 
@@ -73,7 +74,7 @@ def main() -> None:
                 "--presets", *PRESETS, "--score-splits", *(["practice"] if NEW else ["test", "test_unseen"]),
                 "--run-name", f"{'f48-new' if NEW else 'f46-large'}-seed{s}", "--runs-dir", OUT / "runs"], r)
         return
-    member = "f48-new-seed" if PART == "f48-test" else "f46-large-seed"
+    member = "f48-new-seed" if PART == "f48-test" or (PART == "pack" and NEW) else "f46-large-seed"
     heads = sorted({p.parent for p in IN.rglob("head.pt") if member in p.parent.name}, key=lambda p: p.name)
     if len(heads) != 9:
         sys.exit(f"need nine 1B heads, found {[h.name for h in heads]}")

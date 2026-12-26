@@ -85,14 +85,16 @@ def test_exam_parts_score_the_fixed_heads_and_train_nothing(tmp_path, monkeypatc
     assert pd.read_csv(out / "exam_manifest.csv").split.tolist() == ["exam", "exam"]
 
 
-def test_pack_part_builds_one_calibrated_run_from_nine_heads(tmp_path, monkeypatch):
+@pytest.mark.parametrize("new,member", [(False, "f46-large-seed"), (True, "f48-new-seed")])
+def test_pack_part_builds_one_calibrated_run_from_nine_heads(tmp_path, monkeypatch, new, member):
     inp, out, repo = (tmp_path / d for d in ("in", "out", "repo"))
     (inp / "xlsr1b-bundle").mkdir(parents=True)
     (inp / "xlsr1b-bundle/distill_train.py").touch()
     (repo / "runs").mkdir(parents=True)
-    for i in range(9):
-        (inp / f"runs/f46-large-seed{i}").mkdir(parents=True)
-        (inp / f"runs/f46-large-seed{i}/head.pt").touch()
+    for m in ("f46-large-seed", "f48-new-seed"):
+        for i in range(9):
+            (inp / f"runs/{m}{i}").mkdir(parents=True)
+            (inp / f"runs/{m}{i}/head.pt").touch()
     calls = []
 
     def sh(cmd, cwd):
@@ -106,9 +108,10 @@ def test_pack_part_builds_one_calibrated_run_from_nine_heads(tmp_path, monkeypat
     monkeypatch.setattr(lt, "IN", inp)
     monkeypatch.setattr(lt, "OUT", out)
     monkeypatch.setattr(lt, "PART", "pack")
+    monkeypatch.setattr(lt, "NEW", new)
     lt.main()
     assert [c[1] for c in calls] == [f"scripts/{s}.py" for s in ("import_kaggle_features", "build_ensemble", "score_cached", "calibrate")]
-    assert sum("f46-large-seed" in a for a in calls[1]) == 9
+    assert sum(member in a for a in calls[1]) == 9 and sum("seed" in a for a in calls[1]) == 9
     run = f"runs/2026-01-01-{lt.PACKED}"
     assert calls[2][calls[2].index("--head") + 1] == calls[3][calls[3].index("--run") + 1] == run
     assert (out / run).is_dir() and (out / "runs/2026-01-01-v2c2l-on-v5-val").is_dir()

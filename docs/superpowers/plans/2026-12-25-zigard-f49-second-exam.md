@@ -27,3 +27,14 @@ F48 nine-seed average vs the F47 candidate's nine-seed average (F46), all tools 
 
 ## Where it runs
 Kaggle only, private: `zigard-f49-gen-cpu` (VoXtream3, Supertonic, Kitten; no GPU hours), `zigard-f49-gen-gpu` (svara), a 3-clip trial first; then features (GPU) and scoring (CPU).
+
+## Result (2026-12-26): pass
+Clip checks: Kitten 198/200 kept, Supertonic 191/198, VoXtream3 200/200, svara 200/200 (9 clips under 4 s); median Whisper CER 0.059 / 0.047 / 0.064 / 0.081, so every tool stays. 789 fakes, 6,395 real `test_unseen` clips per condition.
+
+| Condition | 2.2 Open | Large (F46) | Retrained (F48) | Δ F48 − F46 (pp) [95 % CI] |
+|---|---|---|---|---|
+| clean | 1.24 | 0.64 | 0.26 | −0.38 [−0.61, −0.08] |
+| G.711 | 1.77 | 1.02 | 0.76 | −0.25 [−0.59, +0.18] |
+| Opus | 2.65 | 1.27 | 0.88 | −0.39 [−0.90, −0.12] |
+
+Lower in all three conditions, no CI wholly above 0: **F48 replaces F47 as the candidate.** Per tool (EER %, F46 → F48, clean/G.711/Opus): VoXtream3 1.00/2.10/3.00 → 0.50/2.00/1.50; svara 0.02/0.05/0.12 → 0.00/0.04/0.46 (worse on Opus); Kitten and Supertonic at most 0.02 for both. Source: `runs/2026-12-26-bootstrap-ci-f49-exam/` (`table.md`, `per_tool.csv`). Packing: kernel `zigard-f48-pack` (`large_train.py` PART "pack" with NEW = True), then `zigard-f48-check`. Publishing waits for the author.
