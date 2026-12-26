@@ -144,6 +144,15 @@ Full tables: [docs/results/one-class.md](results/one-class.md).
 
 ---
 
+## Unpublished Candidate: Larger Model
+
+A larger, slower model (**Zigard 2.2 Open Large**, internal ID `v2c2l`, built on the frozen `facebook/wav2vec2-xls-r-1b` encoder, `Apache-2.0`) exists in the repository as an **unpublished candidate** for checking recordings after a call rather than live-call screening. It uses the same licence-clean training recipe as **Zigard 2.2 Open** (`v2c2`).
+
+- **Status:** Research preview only; **not published** and awaiting the author's approval. **Zigard 2.2 Open** (`v2c2`) remains the current public licence-clean release.
+- **Details:** No metrics or claims are included in this card while the model remains unpublished; see [docs/results/larger-model.md](results/larger-model.md) for the research notes.
+
+---
+
 ## Earlier Model: Zigard 1 (`v1`)
 
 > Historical record for **Zigard 1** (`runs/2026-12-02-xlsr-head-v1`), trained on `data/manifests/hindi_v2.csv` (Kathbath + FLEURS real Hindi speech; IndicSynth + MLAAD fakes; `16,958` clips).
